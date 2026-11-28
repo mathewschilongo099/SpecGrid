@@ -24,6 +24,8 @@ const MODEL =
   provider === 'anthropic'
     ? process.env.ANTHROPIC_MODEL || 'claude-haiku-5-5'
     : process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+// The Gemini free tier allows only a handful of requests per minute.
+const DELAY_MS = Number(process.env.AI_DELAY_MS) || (provider === 'gemini' ? 6500 : 400);
 
 const SYSTEM =
   'You write short, neutral buying notes for a gadget specification website. ' +
@@ -108,7 +110,7 @@ for (const slug of await listSlugs()) {
     failed++;
     if (/\b(401|403|429)\b/.test(e.message)) break; // key or quota problem: stop early
   }
-  await sleep(400);
+  await sleep(DELAY_MS);
 }
 console.log(`Done: ${done} analysed, ${failed} failed.`);
 if (failed && !done) process.exit(1);
