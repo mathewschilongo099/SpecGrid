@@ -1,5 +1,6 @@
 ---
 import Base from '../../layouts/Base.astro';
+import '../../styles/analysis.css';
 import { allDevices, slugOf, urlFor, type Device } from '../../lib/devices';
 import { CATEGORIES, GROUPS, METRICS } from '../../lib/metrics';
 import { fmtMetric, fmtPrice, fmtValue, hue, keySpecs, releaseLabel, releaseTs, slugify } from '../../lib/format';
@@ -17,6 +18,7 @@ const d = device.data;
 const slug = slugOf(device);
 const info = CATEGORIES[d.category];
 const tiles = keySpecs(d);
+const analysis = d.analysis;
 
 const subline = [
   `Released ${releaseLabel(d.released)}`,
@@ -47,7 +49,7 @@ const sections = GROUPS.map((group) => {
 
 <Base
   title={d.name}
-  description={`${d.name} full specifications, release date and price. Compare it with other ${info.label.toLowerCase()}.`}
+  description={analysis?.summary ?? `${d.name} full specifications, release date and price. Compare it with other ${info.label.toLowerCase()}.`}
 >
   <div class="container">
     <nav class="crumbs" aria-label="Breadcrumb">
@@ -80,6 +82,36 @@ const sections = GROUPS.map((group) => {
 
     {d.source === 'sample' && (
       <p class="notice">This entry is sample data used to demonstrate the layout. Run the ingestion pipeline to replace it with live data.</p>
+    )}
+
+    {analysis && (
+      <section class="spec-block">
+        <h2>Our take</h2>
+        <div class="analysis">
+          <p>{analysis.summary}</p>
+          <div class="analysis-cols">
+            {analysis.pros.length > 0 && (
+              <div>
+                <h3>Strengths</h3>
+                <ul class="pros">{analysis.pros.map((p) => <li>{p}</li>)}</ul>
+              </div>
+            )}
+            {analysis.cons.length > 0 && (
+              <div>
+                <h3>Trade-offs</h3>
+                <ul class="cons">{analysis.cons.map((c) => <li>{c}</li>)}</ul>
+              </div>
+            )}
+            {analysis.bestFor.length > 0 && (
+              <div>
+                <h3>Best for</h3>
+                <ul>{analysis.bestFor.map((b) => <li>{b}</li>)}</ul>
+              </div>
+            )}
+          </div>
+          <p class="ai-note">AI-generated from the specifications below{analysis.generated ? ` on ${analysis.generated}` : ''}. Check details with the manufacturer before buying.</p>
+        </div>
+      </section>
     )}
 
     {sections.map((s) => (
