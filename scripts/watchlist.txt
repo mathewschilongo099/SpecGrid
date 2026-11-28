@@ -1,0 +1,9 @@
+# Phones the weekly refresh looks up, one search term per line.
+# Lines starting with # are ignored. Add or remove models any time.
+iPhone 16 Pro
+Galaxy S25 Ultra
+Pixel 9 Pro
+Xiaomi 15
+OnePlus 13
+Tecno Camon 40
+Infinix Note 50
