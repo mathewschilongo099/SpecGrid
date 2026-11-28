@@ -1,13 +1,15 @@
 // Usage:
 //   npm run ingest -- "Galaxy S24" "MacBook Air" [--limit 3] [--dry]
-//   npm run ingest -- --file scripts/watchlist.txt --prune-samples
+//   npm run ingest -- --file scripts/watchlist.txt,scripts/watchlist.auto.txt --skip-existing --prune-samples
 // Options:
-//   --source all|mobileapi|phone-specs-api   (comma list allowed; default: all configured sources)
-//   --file <path>      read search terms from a file, one per line
+//   --source all|mobileapi|phone-specs-api|gemini-web   (comma list allowed; default: all configured sources)
+//   --file <a,b>       read search terms from one or more files, one per line (missing files are ignored)
 //   --limit <n>        results per search term and source (default 3)
+//   --skip-existing    skip terms that already have a live (non-sample) device, saving API credits
 //   --dry              show what would change without writing files
 //   --prune-samples    after a successful run, delete leftover demo files in categories that now have live data
-// Env: MOBILEAPI_KEY enables the MobileAPI.dev source. phone-specs-api needs no key.
+// Env: MOBILEAPI_KEY enables MobileAPI.dev. GEMINI_API_KEY enables the web-search fallback.
+//      phone-specs-api needs no key.
 import { readFile, unlink } from 'node:fs/promises';
 import { join } from 'node:path';
 import { validateDevice, slugify } from './lib/schema.mjs';
@@ -18,18 +20,28 @@ const valueOf = (name) => (args.includes(name) ? args[args.indexOf(name) + 1] : 
 const limit = Number(valueOf('--limit')) || 3;
 const dry = args.includes('--dry');
 const prune = args.includes('--prune-samples');
-const file = valueOf('--file');
+const skipExisting = args.includes('--skip-existing');
+const files = (valueOf('--file') || '').split(',').map((s) => s.trim()).filter(Boolean);
 const requested = valueOf('--source') || 'all';
 const TODAY = new Date().toISOString().slice(0, 10);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-const ALL = { 'phone-specs-api': './sources/phone-specs-api.mjs', mobileapi: './sources/mobileapi.mjs' };
-// Lower-priority sources run first, so the primary source (last) wins when values differ.
-const ORDER = ['phone-specs-api', 'mobileapi'];
+const ALL = {
+  'phone-specs-api': './sources/phone-specs-api.mjs',
+  mobileapi: './sources/mobileapi.mjs',
+  'gemini-web': './sources/gemini-web.mjs',
+};
+// Lower-priority sources run first so the primary source wins when values differ.
+// Fallback sources (gemini-web) only run for terms nothing else could answer.
+const ORDER = ['phone-specs-api', 'mobileapi', 'gemini-web'];
+const NEEDS_KEY = { mobileapi: 'MOBILEAPI_KEY', 'gemini-web': 'GEMINI_API_KEY' };
 
 let names;
 if (requested === 'all') {
-  names = ORDER.filter((n) => n !== 'mobileapi' || process.env.MOBILEAPI_KEY);
-  if (!process.env.MOBILEAPI_KEY) console.warn('! MOBILEAPI_KEY not set: skipping MobileAPI (no laptops or tablets without it).');
+  names = ORDER.filter((n) => !NEEDS_KEY[n] || process.env[NEEDS_KEY[n]]);
+  for (const [n, k] of Object.entries(NEEDS_KEY)) {
+    if (!process.env[k]) console.warn(`! ${k} not set: skipping ${n}.`);
+  }
 } else {
   const wanted = requested.split(',').map((s) => s.trim());
   const unknown = wanted.filter((n) => !ALL[n]);
@@ -42,16 +54,32 @@ if (requested === 'all') {
 const sources = [];
 for (const name of names) sources.push({ name, ...(await import(ALL[name])) });
 
-const fromFile = file
-  ? (await readFile(file, 'utf8')).split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#'))
-  : [];
-const queries = [
-  ...args.filter((a, i) => !a.startsWith('--') && !['--limit', '--file', '--source'].includes(args[i - 1])),
-  ...fromFile,
-];
+const fromFiles = [];
+for (const f of files) {
+  try {
+    const lines = (await readFile(f, 'utf8')).split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#'));
+    fromFiles.push(...lines);
+  } catch (e) {
+    if (e.code === 'ENOENT') console.warn(`! ${f} not found, skipping.`);
+    else throw e;
+  }
+}
+const cliTerms = args.filter((a, i) => !a.startsWith('--') && !['--limit', '--file', '--source'].includes(args[i - 1]));
+let queries = [...new Set([...cliTerms, ...fromFiles])];
 if (!queries.length) {
   console.error('Give at least one search term, e.g. npm run ingest -- "Galaxy S24"');
   process.exit(1);
+}
+
+if (skipExisting) {
+  const live = [];
+  for (const slug of await listSlugs()) {
+    const d = await readDevice(slug);
+    if (d && d.source !== 'sample') live.push(slug);
+  }
+  const before = queries.length;
+  queries = queries.filter((q) => !live.some((s) => s.includes(slugify(q))));
+  console.log(`Skipping ${before - queries.length} terms that already have live data.`);
 }
 console.log(`Sources: ${names.join(' -> ')} | ${queries.length} search terms${dry ? ' | dry run' : ''}`);
 
@@ -63,16 +91,20 @@ let failed = 0;
 
 for (const q of queries) {
   console.log(`Searching "${q}"...`);
+  let savedForQuery = 0;
   for (const src of sources) {
     if (!active.has(src.name)) continue;
+    if (src.fallback && savedForQuery > 0) continue; // an API already answered this term
     let results = [];
     try {
       results = await src.fetchPhones(q, limit);
     } catch (e) {
       console.error(`  ! ${src.name}: ${e.message}`);
       failed++;
-      if (/MOBILEAPI_KEY|401|429|credits/.test(e.message)) active.delete(src.name); // no point continuing
+      if (/MOBILEAPI_KEY|GEMINI_API_KEY|\b401\b|\b429\b|credits/.test(e.message)) active.delete(src.name); // no point continuing
       continue;
+    } finally {
+      if (src.delayMs) await sleep(src.delayMs);
     }
     if (!results.length) console.log(`  ${src.name}: no matches`);
     for (const { device } of results) {
@@ -99,6 +131,7 @@ for (const q of queries) {
       if (!dry) await writeDevice(slug, next);
       console.log(`  + ${src.name} ${live ? 'updated' : 'added'} ${slug}`);
       saved++;
+      savedForQuery++;
     }
   }
 }
@@ -115,5 +148,5 @@ if (prune && saved > 0 && !dry) {
   }
 }
 
-console.log(`${dry ? '[dry run] ' : ''}Done: ${saved} saved, ${skipped} skipped, ${failed} failed searches.`);
+console.log(`${dry ? '[dry run] ' : ''}Done: ${saved} saved, ${skipped} skipped, ${failed} failed lookups.`);
 if (failed && !saved) process.exit(1);
