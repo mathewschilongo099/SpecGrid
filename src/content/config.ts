@@ -19,6 +19,18 @@ const devices = defineCollection({
     metrics: z.record(z.number()).default({}),
     /** Free-form display specs grouped by section: { Display: { Panel: "OLED" } } */
     specs: z.record(z.record(specValue)).default({}),
+    /** AI-written buying notes, generated from the specs above by scripts/enrich.mjs */
+    analysis: z
+      .object({
+        summary: z.string(),
+        pros: z.array(z.string()).default([]),
+        cons: z.array(z.string()).default([]),
+        bestFor: z.array(z.string()).default([]),
+        model: z.string().optional(),
+        hash: z.string().optional(),
+        generated: z.string().optional(),
+      })
+      .optional(),
   }),
 });
 
