@@ -8,16 +8,20 @@
 // Change the pipeline here and the workflow picks it up without being edited.
 import { spawnSync } from 'node:child_process';
 
+// Google retired gemini-2.5-flash. Set GEMINI_MODEL in the workflow to override this.
+const env = { GEMINI_MODEL: 'gemini-3.8-flash', ...process.env };
+if (!env.GEMINI_MODEL) env.GEMINI_MODEL = 'gemini-3.8-flash';
+
 function run(label, args, { fatal = true } = {}) {
   console.log(`\n=== ${label} ===`);
-  const r = spawnSync(process.execPath, args, { stdio: 'inherit', env: process.env });
+  const r = spawnSync(process.execPath, args, { stdio: 'inherit', env });
   if (r.status !== 0) {
     console.error(`${label} exited with code ${r.status}`);
     if (fatal) process.exit(r.status || 1);
   }
 }
 
-if (process.env.GEMINI_API_KEY) run('Discover new devices', ['scripts/discover.mjs'], { fatal: false });
+if (env.GEMINI_API_KEY) run('Discover new devices', ['scripts/discover.mjs'], { fatal: false });
 else console.log('GEMINI_API_KEY not set: skipping discovery.');
 
 run('Fetch specs', [
@@ -28,6 +32,6 @@ run('Fetch specs', [
   '--prune-samples',
 ]);
 
-run('Product photos', ['scripts/images.mjs', '--limit', '30'], { fatal: false });
+run('Product photos', ['scripts/images.mjs', '--limit', '30', '--upgrade'], { fatal: false });
 run('AI analysis', ['scripts/enrich.mjs', '--limit', '30'], { fatal: false });
 run('Validate', ['scripts/validate.mjs']);
