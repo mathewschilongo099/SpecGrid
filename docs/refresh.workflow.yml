@@ -1,0 +1,50 @@
+name: Refresh device data
+
+on:
+  schedule:
+    - cron: '0 5 * * 1' # every Monday 05:00 UTC
+  workflow_dispatch: # run manually from the Actions tab
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh-data
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Fetch live specs
+        run: node scripts/ingest.mjs --file scripts/watchlist.txt --limit 2 --prune-samples
+        env:
+          MOBILEAPI_KEY: ${{ secrets.MOBILEAPI_KEY }}
+
+      - name: AI analysis
+        run: node scripts/enrich.mjs --limit 30
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+
+      - name: Validate data
+        run: node scripts/validate.mjs
+
+      - name: Commit changes
+        run: |
+          git config user.name "specgrid-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A src/content/devices
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+          else
+            git commit -m "chore(data): refresh device specs"
+            git push
+          fi
