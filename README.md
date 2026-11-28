@@ -9,42 +9,49 @@ npm install
 npm run dev
 ```
 
-## Live data
+## Live data pipeline
 
-Devices are JSON files in `src/content/devices/`. They are filled by `npm run ingest`, which reads the search terms in `scripts/watchlist.txt`.
+`npm run refresh` runs everything, and the GitHub workflow runs the same command every day:
 
-| Source | Covers | Key |
-| --- | --- | --- |
-| MobileAPI.dev (primary) | phones, tablets, laptops | `MOBILEAPI_KEY` |
-| phone-specs-api (community, free) | phones | none |
+1. **Discover** (`scripts/discover.mjs`): Gemini with Google Search lists recently launched phones, laptops and tablets and saves the names to `scripts/watchlist.auto.txt`.
+2. **Fetch specs** (`scripts/ingest.mjs`): looks up every name in `scripts/watchlist.txt` (your list) and `watchlist.auto.txt` across the sources below. Terms that already have live data are skipped to save API credits.
+3. **Analyse** (`scripts/enrich.mjs`): writes a summary, strengths, trade-offs and best-for notes for new or changed devices.
+4. **Validate** (`scripts/validate.mjs`): checks every device file.
 
-When both know a device, the two records are merged and MobileAPI values win.
+### Sources
+
+| Source | Covers | Key | Role |
+| --- | --- | --- | --- |
+| MobileAPI.dev | phones, tablets, laptops | `MOBILEAPI_KEY` | primary, its values win |
+| phone-specs-api (community) | phones | none | fills gaps |
+| gemini-web (Gemini + Google Search) | phones, tablets, laptops | `GEMINI_API_KEY` | fallback for terms no API knows |
+
+`gemini-web` records are range-checked and the device name must match the search term, but they come from web search rather than a spec database. Records are labelled with their source on the device page.
+
+To add a source, create `scripts/sources/<name>.mjs` that exports `fetchPhones(query, limit)` returning `[{ slug, device }]`, then register it in `ALL` and `ORDER` in `scripts/ingest.mjs`.
+
+### Commands
 
 ```bash
-MOBILEAPI_KEY=... npm run ingest -- --file scripts/watchlist.txt --limit 2 --prune-samples
-npm run ingest -- "Pixel 9" --dry          # preview, writes nothing
-npm run ingest -- "Galaxy S25" --source mobileapi
+npm run refresh                                   # whole pipeline
+npm run ingest -- "Pixel 9" --dry                 # preview one lookup, writes nothing
+npm run ingest -- "Galaxy S25" --source mobileapi # force one source
+npm run discover -- --dry                         # see what discovery would add
+npm run enrich -- --force                         # regenerate all analysis
+npm run validate
 ```
 
-`--prune-samples` removes the original demo files once a category has live devices.
+### Keys (GitHub repository secrets)
 
-### AI analysis
+`MOBILEAPI_KEY`, `GEMINI_API_KEY`, and optionally `ANTHROPIC_API_KEY`. Analysis uses Claude if its key is set, otherwise Gemini. Override with `AI_PROVIDER`, `ANTHROPIC_MODEL` or `GEMINI_MODEL`. On the Gemini free tier the scripts pause between calls to stay under the rate limit.
 
-`npm run enrich` writes a summary, strengths, trade-offs and best-for notes into each live device. The model only sees the stored specs and is told not to add facts. It re-runs only when a device's specs change.
+### Workflow
 
-Set one of `ANTHROPIC_API_KEY` (Claude, default model `claude-haiku-5-5`) or `GEMINI_API_KEY` (default `gemini-2.5-flash`). Override with `AI_PROVIDER`, `ANTHROPIC_MODEL` or `GEMINI_MODEL`.
-
-### Weekly refresh
-
-Copy `docs/refresh.workflow.yml` to `.github/workflows/refresh.yml`. Add repository secrets `MOBILEAPI_KEY` and one of `ANTHROPIC_API_KEY` / `GEMINI_API_KEY`. It runs every Monday and can be started by hand from the Actions tab. Changes are committed back, which triggers a new site build.
+Copy `docs/refresh.workflow.yml` to `.github/workflows/refresh.yml`. It runs `node scripts/refresh.mjs` and commits changes, which triggers a new site build. Pipeline changes live in the scripts, so the workflow file rarely needs editing.
 
 ### Manual entries
 
 Copy any file in `src/content/devices/`, edit it, and set `"source": "manual"`. Ingestion never overwrites manual entries.
-
-```bash
-npm run validate   # checks every device file
-```
 
 ## Scoring
 
