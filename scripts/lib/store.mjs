@@ -23,18 +23,24 @@ export async function writeDevice(slug, device) {
   await writeFile(join(DEVICES_DIR, `${slug}.json`), JSON.stringify(device, null, 2) + '\n');
 }
 
-/** Merge fresh data over an existing record: new values win, untouched fields are kept. */
+/**
+ * Merge fresh data over an existing record: new values win, untouched fields are kept.
+ * Fields the incoming record leaves undefined never overwrite existing values.
+ */
 export function merge(existing, incoming) {
+  const fresh = Object.fromEntries(Object.entries(incoming).filter(([, v]) => v !== undefined));
   const specs = { ...existing.specs };
-  for (const [group, rows] of Object.entries(incoming.specs ?? {})) {
+  for (const [group, rows] of Object.entries(fresh.specs ?? {})) {
     specs[group] = { ...(specs[group] ?? {}), ...rows };
   }
-  const sources = new Set([...(existing.source ?? '').split('+'), ...(incoming.source ?? '').split('+')].filter((s) => s && s !== 'sample'));
+  const sources = new Set(
+    [...(existing.source ?? '').split('+'), ...(fresh.source ?? '').split('+')].filter((s) => s && s !== 'sample'),
+  );
   return {
     ...existing,
-    ...incoming,
-    metrics: { ...existing.metrics, ...incoming.metrics },
+    ...fresh,
+    metrics: { ...existing.metrics, ...fresh.metrics },
     specs,
-    source: sources.size ? [...sources].join('+') : incoming.source ?? existing.source,
+    source: sources.size ? [...sources].join('+') : fresh.source ?? existing.source,
   };
 }
