@@ -1,8 +1,9 @@
 {
-  "name": "techspecrid",
+  "name": "specgrid",
   "compatibility_date": "2026-08-01",
   "assets": {
-    "directory": "./dist"
+    "directory": "./dist",
+    "not_found_handling": "404-page"
   },
   "build": {
     "command": "npm run build"
