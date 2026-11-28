@@ -4,12 +4,15 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
+    "predev": "node scripts/sync-images.mjs",
     "dev": "astro dev",
+    "prebuild": "node scripts/sync-images.mjs",
     "build": "astro build",
     "preview": "astro preview",
     "refresh": "node scripts/refresh.mjs",
     "discover": "node scripts/discover.mjs",
     "ingest": "node scripts/ingest.mjs",
+    "images": "node scripts/images.mjs",
     "enrich": "node scripts/enrich.mjs",
     "validate": "node scripts/validate.mjs"
   },
