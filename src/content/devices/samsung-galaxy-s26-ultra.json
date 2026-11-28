@@ -1,0 +1,47 @@
+{
+  "name": "Samsung Galaxy S26 Ultra",
+  "brand": "Samsung",
+  "category": "smartphones",
+  "released": "2026",
+  "source": "mobileapi",
+  "metrics": {
+    "displayInches": 6.9,
+    "refreshHz": 120,
+    "storageGB": 1000,
+    "ramGB": 16,
+    "batteryMAh": 5000,
+    "chargeW": 60,
+    "weightG": 214,
+    "thicknessMM": 7.9
+  },
+  "specs": {
+    "Display": {
+      "Panel": "Color / Dynamic AMOLED 2X16,7 millions colors, 120 Hz1440 x 3120 px (6.90\") 498 ppimax. luminance 2600 nitów [cd/m²]∼91.5% screen-to-body ratio",
+      "Size": "6.90 inches",
+      "Resolution": "1440 x 3120 pixels",
+      "Protection": "Corning Gorilla Armor 2"
+    },
+    "Performance": {
+      "Chipset": "Qualcomm Snapdragon 8 Elite Gen 5 SM8850-ACProcessor clock: 4.60 GHzNumber of cores: 8GPU: Qualcomm Adreno",
+      "CPU": "4.60 GHz, 8 cores",
+      "GPU": "Qualcomm Adreno"
+    },
+    "Memory": {
+      "Configurations": "1000 GB, 256 GB, 512 GB RAM: 12 GB16 GB"
+    },
+    "Battery": {
+      "Type": "Li-Po 5000 mAh",
+      "Charging": "Fast Charging  up to 60 W, Wireless: Qi Charger power 25 W"
+    },
+    "Software": {
+      "OS": "Android16, One UI 8.5"
+    },
+    "Design": {
+      "Dimensions": "163.60 x 78.10 x 7.90 mm",
+      "Weight": "214.00 g",
+      "SIM": "eSIM, nanoSIM",
+      "Other": "IP68"
+    }
+  },
+  "updated": "2026-11-28"
+}
