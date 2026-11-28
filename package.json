@@ -7,6 +7,8 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
+    "refresh": "node scripts/refresh.mjs",
+    "discover": "node scripts/discover.mjs",
     "ingest": "node scripts/ingest.mjs",
     "enrich": "node scripts/enrich.mjs",
     "validate": "node scripts/validate.mjs"
