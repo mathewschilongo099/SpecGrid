@@ -1,0 +1,34 @@
+---
+import { slugOf, urlFor, type Device } from '../lib/devices';
+import { fmtPrice, hue, keySpecs, releaseLabel } from '../lib/format';
+
+interface Props {
+  device: Device;
+}
+
+const { device } = Astro.props;
+const d = device.data;
+const specs = keySpecs(d);
+---
+
+<article class="card">
+  <a class="card-link" href={urlFor(device)} aria-label={d.name}></a>
+  <div class="thumb" style={`--h:${hue(d.brand)}`}>
+    {d.image ? <img src={d.image} alt="" loading="lazy" /> : <span>{d.brand.slice(0, 1)}</span>}
+  </div>
+  <div class="card-body">
+    <div>
+      <h3>{d.name}</h3>
+      <p class="muted" style="font-size:13px">{releaseLabel(d.released)}</p>
+    </div>
+    <ul class="chips">
+      {specs.map((s) => (
+        <li><b>{s.value}</b> {s.label}</li>
+      ))}
+    </ul>
+    <div class="card-foot">
+      <span class="price">{fmtPrice(d.metrics.priceUSD)}</span>
+      <button class="btn-compare" type="button" data-compare-toggle={slugOf(device)} aria-pressed="false">+ Compare</button>
+    </div>
+  </div>
+</article>
