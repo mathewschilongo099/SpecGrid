@@ -1,0 +1,226 @@
+---
+import Base from '../layouts/Base.astro';
+---
+
+<Base
+  title="Compare devices"
+  description="Compare up to four phones, laptops or tablets side by side with highlighted winners and weighted scores."
+>
+  <section class="page-head container">
+    <h1>Compare devices</h1>
+    <p class="lede">Pick up to four devices. Winners are highlighted per spec, and a weighted score ranks them for gaming, camera, battery or value.</p>
+  </section>
+
+  <section class="container">
+    <div class="panel">
+      <div id="picked" class="picked"></div>
+      <div class="add">
+        <input id="add" type="search" placeholder="Add a device…" autocomplete="off" aria-label="Add a device to compare" />
+        <div id="add-list" class="suggest" hidden></div>
+      </div>
+    </div>
+    <div id="result" aria-live="polite"></div>
+  </section>
+
+  <script>
+    import { getList, setList, MAX_ITEMS } from '../scripts/store.js';
+    import { loadIndex, esc } from '../scripts/data.js';
+
+    const $ = (id) => document.getElementById(id);
+    let data = null;
+    let selected = [];
+    let profile = 'overall';
+
+    const fmt = (def, v) =>
+      typeof v === 'number'
+        ? `${def.prefix || ''}${v.toLocaleString('en-US', { maximumFractionDigits: 2 })}${def.suffix || ''}`
+        : '—';
+    const val = (v) => (v === true ? 'Yes' : v === false ? 'No' : String(v));
+    const catLabel = (c) => (data.categories[c] ? data.categories[c].label : c);
+
+    /* Score = weighted average of (value / best value), only over metrics every selected device has. */
+    function scoreAll(devs) {
+      const prof = data.profiles.find((p) => p.id === profile) || data.profiles[0];
+      const sums = devs.map(() => 0);
+      let totalW = 0;
+      let used = 0;
+      for (const [key, weight] of Object.entries(prof.weights)) {
+        const def = data.metrics.find((m) => m.key === key);
+        if (!def || !def.better) continue;
+        const vals = devs.map((d) => d.metrics[key]);
+        if (!vals.every((v) => typeof v === 'number' && v > 0)) continue;
+        const max = Math.max(...vals);
+        const min = Math.min(...vals);
+        vals.forEach((v, i) => {
+          sums[i] += weight * (def.better === 'higher' ? v / max : min / v);
+        });
+        totalW += weight;
+        used++;
+      }
+      return { scores: totalW ? sums.map((s) => Math.round((s / totalW) * 100)) : devs.map(() => null), used };
+    }
+
+    function renderPicked(devs) {
+      $('picked').innerHTML = devs.length
+        ? devs
+            .map(
+              (d) =>
+                `<span class="sel"><a href="/${d.category}/${esc(d.slug)}">${esc(d.name)}</a><button type="button" data-remove="${esc(d.slug)}" aria-label="Remove ${esc(d.name)}">×</button></span>`,
+            )
+            .join('')
+        : '<span class="muted">No devices selected yet.</span>';
+      const full = devs.length >= MAX_ITEMS;
+      $('add').disabled = full;
+      $('add').placeholder = full ? `Maximum of ${MAX_ITEMS} devices` : 'Add a device…';
+    }
+
+    function pool() {
+      const first = data.devices.find((d) => d.slug === selected[0]);
+      return data.devices.filter((d) => !selected.includes(d.slug) && (!first || d.category === first.category));
+    }
+
+    function suggest() {
+      const box = $('add-list');
+      const words = $('add').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+      const hits = pool()
+        .filter((d) => words.every((w) => d.name.toLowerCase().includes(w)))
+        .slice(0, 8);
+      box.innerHTML = hits.length
+        ? hits.map((d) => `<button type="button" data-add="${esc(d.slug)}"><span>${esc(d.name)}</span><small>${esc(catLabel(d.category))}</small></button>`).join('')
+        : '<div class="suggest-empty">No matching devices</div>';
+      box.hidden = false;
+    }
+
+    function emptyState(devs) {
+      const quick = pool().slice(0, 6);
+      return `<div class="panel" style="margin-top:16px">
+        <h2>${devs.length === 0 ? 'Choose two or more devices' : 'Add at least one more device'}</h2>
+        <p class="muted">Search above, or start from a suggestion:</p>
+        <div class="quick">${quick.map((d) => `<button class="pill" type="button" data-add="${esc(d.slug)}">+ ${esc(d.name)}</button>`).join('')}</div>
+      </div>`;
+    }
+
+    function table(devs) {
+      const { scores, used } = scoreAll(devs);
+      const cats = new Set(devs.map((d) => d.category));
+      const wins = devs.map(() => 0);
+      let body = '';
+
+      for (const group of data.groups) {
+        let rows = '';
+        for (const def of data.metrics) {
+          if (def.group !== group || !def.categories.some((c) => cats.has(c))) continue;
+          const vals = devs.map((d) => d.metrics[def.key]);
+          const nums = vals.filter((v) => typeof v === 'number');
+          if (!nums.length) continue;
+          let best = null;
+          if (def.better && nums.length > 1 && new Set(nums).size > 1) {
+            best = def.better === 'higher' ? Math.max(...nums) : Math.min(...nums);
+          }
+          rows += `<tr><th scope="row">${esc(def.label)}</th>${vals
+            .map((v, i) => {
+              const isBest = best !== null && v === best;
+              if (isBest) wins[i]++;
+              return `<td class="${isBest ? 'best' : ''}">${esc(fmt(def, v))}</td>`;
+            })
+            .join('')}</tr>`;
+        }
+        const labels = [];
+        devs.forEach((d) => Object.keys(d.specs[group] || {}).forEach((l) => labels.includes(l) || labels.push(l)));
+        for (const l of labels) {
+          rows += `<tr><th scope="row">${esc(l)}</th>${devs
+            .map((d) => {
+              const v = (d.specs[group] || {})[l];
+              return `<td>${v === undefined ? '—' : esc(val(v))}</td>`;
+            })
+            .join('')}</tr>`;
+        }
+        if (rows) body += `<tr class="grp"><th colspan="${devs.length + 1}">${esc(group)}</th></tr>${rows}`;
+      }
+
+      const valid = scores.filter((s) => s !== null);
+      const top = valid.length ? Math.max(...valid) : null;
+      const winner = top !== null && scores.filter((s) => s === top).length === 1 ? scores.indexOf(top) : -1;
+
+      const tabs = `<div class="tabs" role="tablist" aria-label="Scoring profile">
+        ${data.profiles.map((p) => `<button class="tab ${p.id === profile ? 'active' : ''}" role="tab" type="button" data-profile="${esc(p.id)}">${esc(p.label)}</button>`).join('')}
+        <span class="spacer"></span>
+        <button class="btn-ghost" type="button" id="copy">Copy link</button>
+      </div>`;
+
+      const cards = `<div class="scorecards">${devs
+        .map(
+          (d, i) => `<div class="scorecard ${i === winner ? 'win' : ''}">
+            <span class="flag">${i === winner ? 'Top pick' : ''}</span>
+            <h3>${esc(d.name)}</h3>
+            <div class="score"><b>${scores[i] ?? '–'}</b><span> / 100</span></div>
+            <div class="bar"><i style="width:${scores[i] ?? 0}%"></i></div>
+            <p class="muted" style="font-size:13px">${wins[i]} spec win${wins[i] === 1 ? '' : 's'}</p>
+          </div>`,
+        )
+        .join('')}</div>
+        <p class="muted" style="font-size:13px;margin-top:10px">${used ? `Score uses ${used} metric${used === 1 ? '' : 's'} that every selected device has.` : 'Not enough shared numeric specs to score these devices yet.'}</p>`;
+
+      const head = `<thead><tr><th></th>${devs
+        .map((d) => {
+          const price = typeof d.metrics.priceUSD === 'number' ? `$${d.metrics.priceUSD.toLocaleString('en-US')}` : 'Price n/a';
+          return `<th scope="col"><a href="/${d.category}/${esc(d.slug)}">${esc(d.name)}</a><span>${price}</span></th>`;
+        })
+        .join('')}</tr></thead>`;
+
+      return `${tabs}${cards}<div class="table-wrap"><table class="cmp">${head}<tbody>${body}</tbody></table></div>`;
+    }
+
+    function render() {
+      const map = Object.fromEntries(data.devices.map((d) => [d.slug, d]));
+      selected = selected.filter((s) => map[s]).slice(0, MAX_ITEMS);
+      const devs = selected.map((s) => map[s]);
+      setList(selected);
+      history.replaceState(null, '', selected.length ? `?d=${selected.join(',')}` : location.pathname);
+      renderPicked(devs);
+      $('result').innerHTML = devs.length < 2 ? emptyState(devs) : table(devs);
+    }
+
+    document.addEventListener('click', (e) => {
+      const t = e.target;
+      const add = t.closest('[data-add]');
+      const remove = t.closest('[data-remove]');
+      const prof = t.closest('[data-profile]');
+      if (add && data && selected.length < MAX_ITEMS) {
+        selected.push(add.dataset.add);
+        $('add').value = '';
+        $('add-list').hidden = true;
+        render();
+      } else if (remove && data) {
+        selected = selected.filter((s) => s !== remove.dataset.remove);
+        render();
+      } else if (prof && data) {
+        profile = prof.dataset.profile;
+        render();
+      } else if (t.closest('#copy')) {
+        navigator.clipboard?.writeText(location.href);
+        t.closest('#copy').textContent = 'Copied ✓';
+        setTimeout(() => {
+          const b = $('copy');
+          if (b) b.textContent = 'Copy link';
+        }, 1600);
+      } else if (!t.closest('.add')) {
+        $('add-list').hidden = true;
+      }
+    });
+
+    $('add').addEventListener('focus', () => data && suggest());
+    $('add').addEventListener('input', () => data && suggest());
+
+    (async () => {
+      try {
+        data = await loadIndex();
+        const q = new URLSearchParams(location.search).get('d');
+        selected = q ? q.split(',').filter(Boolean) : getList();
+        render();
+      } catch {
+        $('result').innerHTML = '<p class="empty">Could not load device data. Please refresh.</p>';
+      }
+    })();
+  </script>
+</Base>
