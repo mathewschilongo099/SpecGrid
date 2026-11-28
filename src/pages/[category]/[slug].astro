@@ -1,0 +1,116 @@
+---
+import Base from '../../layouts/Base.astro';
+import { allDevices, slugOf, urlFor, type Device } from '../../lib/devices';
+import { CATEGORIES, GROUPS, METRICS } from '../../lib/metrics';
+import { fmtMetric, fmtPrice, fmtValue, hue, keySpecs, releaseLabel, releaseTs, slugify } from '../../lib/format';
+
+export async function getStaticPaths() {
+  const list = await allDevices();
+  return list.map((device) => ({
+    params: { category: device.data.category, slug: slugOf(device) },
+    props: { device },
+  }));
+}
+
+const { device } = Astro.props as { device: Device };
+const d = device.data;
+const slug = slugOf(device);
+const info = CATEGORIES[d.category];
+const tiles = keySpecs(d);
+
+const subline = [
+  `Released ${releaseLabel(d.released)}`,
+  typeof d.metrics.priceUSD === 'number' ? `${fmtPrice(d.metrics.priceUSD)} at launch` : null,
+]
+  .filter(Boolean)
+  .join(' · ');
+
+// Closest devices by release date, same category.
+const self = releaseTs(d.released);
+const similar = (await allDevices())
+  .filter((x) => x.data.category === d.category && slugOf(x) !== slug)
+  .sort((a, b) => Math.abs(releaseTs(a.data.released) - self) - Math.abs(releaseTs(b.data.released) - self))
+  .slice(0, 4);
+
+const sections = GROUPS.map((group) => {
+  const rows: [string, string][] = [];
+  for (const m of METRICS) {
+    const v = d.metrics[m.key];
+    if (m.group === group && m.categories.includes(d.category) && typeof v === 'number') {
+      rows.push([m.label, fmtMetric(m, v)]);
+    }
+  }
+  for (const [label, value] of Object.entries(d.specs[group] ?? {})) rows.push([label, fmtValue(value)]);
+  return { group, rows };
+}).filter((s) => s.rows.length > 0);
+---
+
+<Base
+  title={d.name}
+  description={`${d.name} full specifications, release date and price. Compare it with other ${info.label.toLowerCase()}.`}
+>
+  <div class="container">
+    <nav class="crumbs" aria-label="Breadcrumb">
+      <a href="/">Home</a><span>/</span><a href={`/${d.category}`}>{info.label}</a><span>/</span><span>{d.name}</span>
+    </nav>
+
+    <section class="device-head">
+      <div class="thumb xl" style={`--h:${hue(d.brand)}`}>
+        {d.image ? <img src={d.image} alt={d.name} /> : <span>{d.brand.slice(0, 1)}</span>}
+      </div>
+      <div class="device-meta">
+        <p class="eyebrow"><a href={`/brands/${slugify(d.brand)}`}>{d.brand}</a> · {info.singular}</p>
+        <h1>{d.name}</h1>
+        <p class="muted">{subline}</p>
+        {tiles.length > 0 && (
+          <div class="tiles">
+            {tiles.map((t) => (
+              <div class="tile"><b>{t.value}</b><span>{t.label}</span></div>
+            ))}
+          </div>
+        )}
+        <div class="actions">
+          <button class="btn" type="button" data-compare-toggle={slug} aria-pressed="false">+ Compare</button>
+          {similar[0] && (
+            <a class="btn-ghost" href={`/compare?d=${slug},${slugOf(similar[0])}`}>vs {similar[0].data.name}</a>
+          )}
+        </div>
+      </div>
+    </section>
+
+    {d.source === 'sample' && (
+      <p class="notice">This entry is sample data used to demonstrate the layout. Run the ingestion pipeline to replace it with live data.</p>
+    )}
+
+    {sections.map((s) => (
+      <section class="spec-block">
+        <h2>{s.group}</h2>
+        <table class="spec-table">
+          <tbody>
+            {s.rows.map(([label, value]) => (
+              <tr><th scope="row">{label}</th><td>{value}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+    ))}
+
+    {similar.length > 0 && (
+      <section class="section">
+        <div class="section-head"><h2>Compare with</h2></div>
+        <div class="vs-list">
+          {similar.map((s) => (
+            <a class="vs" href={`/compare?d=${slug},${slugOf(s)}`}>
+              <span>{s.data.name}</span><small>Compare →</small>
+            </a>
+          ))}
+        </div>
+      </section>
+    )}
+
+    <p class="foot-note">
+      Source: {d.source}{d.updated ? ` · Updated ${d.updated}` : ''} ·{' '}
+      <a href={urlFor(device)} style="text-decoration:underline">Permalink</a>
+    </p>
+  </div>
+</Base>
