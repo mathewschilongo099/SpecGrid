@@ -1,0 +1,30 @@
+{
+  "name": "OnePlus 12",
+  "brand": "OnePlus",
+  "category": "smartphones",
+  "released": "2024-01",
+  "source": "sample",
+  "metrics": {
+    "displayInches": 6.82,
+    "refreshHz": 120,
+    "peakNits": 4500,
+    "cpuCores": 8,
+    "ramGB": 12,
+    "storageGB": 256,
+    "mainCameraMP": 50,
+    "batteryMAh": 5400,
+    "chargeW": 100,
+    "weightG": 220,
+    "thicknessMM": 9.2,
+    "priceUSD": 799
+  },
+  "specs": {
+    "Display": { "Panel": "LTPO AMOLED", "Resolution": "1440 × 3168 px" },
+    "Performance": { "Chipset": "Snapdragon 8 Gen 3 (4 nm)" },
+    "Memory": { "Configurations": "12 GB / 256 GB, 16 GB / 512 GB" },
+    "Camera": { "Rear cameras": "50 MP main + 48 MP ultrawide + 64 MP 3x periscope" },
+    "Connectivity": { "Wireless & ports": "5G, Wi-Fi 7, Bluetooth 5.4, NFC, USB-C 3.2" },
+    "Software": { "OS": "Android 14, OxygenOS 14" },
+    "Design": { "Build": "Aluminum frame, glass back, IP65" }
+  }
+}
