@@ -1,5 +1,6 @@
-# Phones the weekly refresh looks up, one search term per line.
+# Devices the refresh looks up, one search term per line.
 # Lines starting with # are ignored. Add or remove models any time.
+# Phones
 iPhone 16 Pro
 Galaxy S25 Ultra
 Pixel 9 Pro
@@ -7,3 +8,10 @@ Xiaomi 15
 OnePlus 13
 Tecno Camon 40
 Infinix Note 50
+# Tablets
+iPad Pro 13
+Galaxy Tab S10 Ultra
+# Laptops
+MacBook Air 13 M3
+ThinkPad X1 Carbon
+Dell XPS 13
