@@ -1,0 +1,30 @@
+---
+import Base from '../../layouts/Base.astro';
+import DeviceCard from '../../components/DeviceCard.astro';
+import { allDevices } from '../../lib/devices';
+import { slugify } from '../../lib/format';
+
+export async function getStaticPaths() {
+  const list = await allDevices();
+  const names = [...new Set(list.map((d) => d.data.brand))];
+  return names.map((brand) => ({ params: { brand: slugify(brand) }, props: { brand } }));
+}
+
+const { brand } = Astro.props as { brand: string };
+const devices = (await allDevices()).filter((d) => d.data.brand === brand);
+---
+
+<Base title={`${brand} devices`} description={`All ${brand} phones, laptops and tablets with full specs and comparisons.`}>
+  <section class="page-head container">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><span>{brand}</span></nav>
+    <h1>{brand}</h1>
+    <p class="lede">{devices.length} device{devices.length === 1 ? '' : 's'} from {brand}.</p>
+  </section>
+  <section class="container" style="margin-top:20px">
+    <div class="grid">
+      {devices.map((d) => (
+        <div class="card-wrap"><DeviceCard device={d} /></div>
+      ))}
+    </div>
+  </section>
+</Base>
