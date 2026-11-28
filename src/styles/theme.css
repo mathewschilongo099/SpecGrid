@@ -1,0 +1,96 @@
+/* Dense, text-first look in the style of classic spec sites. Loaded after global.css. */
+:root {
+  --bg: #f1f1f1;
+  --surface: #ffffff;
+  --surface-2: #f0f0f0;
+  --ink: #1a1a1a;
+  --muted: #666666;
+  --line: #d9d9d9;
+  --brand: #c8401a;
+  --brand-ink: #ffffff;
+  --brand-soft: #fbe9e3;
+  --radius: 3px;
+  --shadow: none;
+  --max: 1100px;
+  font-family: Arial, 'Helvetica Neue', Helvetica, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #121212;
+    --surface: #1c1c1c;
+    --surface-2: #262626;
+    --ink: #ececec;
+    --muted: #a8a8a8;
+    --line: #333333;
+    --brand: #ff7a50;
+    --brand-ink: #111111;
+    --brand-soft: #3a2118;
+  }
+}
+
+body { font-size: 14px; line-height: 1.45; }
+h1, h2, h3 { letter-spacing: 0; }
+h1 { font-size: 1.35rem; }
+h2 { font-size: 1rem; }
+h3 { font-size: 0.9rem; }
+.container { padding: 0 12px; }
+
+/* Header: dark bar with an accent line */
+.site-header { background: #2b2b2b; backdrop-filter: none; border-bottom: 3px solid var(--brand); color: #fff; }
+.bar { padding-top: 8px; padding-bottom: 8px; gap: 12px; }
+.logo { color: #fff; font-size: 20px; }
+.logo b { color: var(--brand); }
+.nav a { color: #d0d0d0; border-radius: var(--radius); padding: 6px 10px; font-size: 14px; }
+.nav a:hover { background: #444; color: #fff; }
+.nav a.active { background: var(--brand); color: var(--brand-ink); }
+.search input, .hero-search input, .add input, .search-lg input { border-radius: var(--radius); padding: 8px 10px; background: #fff; color: #111; border-color: var(--line); }
+.suggest { color: var(--ink); border-radius: var(--radius); }
+
+/* Controls */
+.btn, .btn-ghost, .btn-compare, .pill, .tab, .select select { border-radius: var(--radius); }
+.btn { padding: 8px 14px; }
+.btn-ghost { padding: 7px 12px; }
+.pill { padding: 4px 10px; font-size: 13px; }
+
+/* Section titles */
+.section { padding: 14px 0; }
+.section-head { margin-bottom: 8px; }
+.section-head h2, .side-box h2 {
+  border-left: 4px solid var(--brand); padding-left: 8px; text-transform: uppercase; font-size: 0.85rem; letter-spacing: 0.03em;
+}
+
+/* Compact homepage */
+.strip { background: var(--surface); border-bottom: 1px solid var(--line); padding: 14px 0; }
+.strip-in { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; }
+.strip .hero-search { margin-top: 0; flex: 1; min-width: 240px; max-width: 420px; }
+.home-grid { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 16px; padding-top: 14px; }
+.side-box { background: var(--surface); border: 1px solid var(--line); padding: 10px 12px; margin-bottom: 12px; }
+.side-list { list-style: none; margin: 8px 0 0; padding: 0; }
+.side-list a { display: flex; justify-content: space-between; padding: 5px 0; border-top: 1px solid var(--line); }
+.side-list li:first-child a { border-top: 0; }
+.side-list a:hover { color: var(--brand); }
+.side-list small { color: var(--muted); }
+.ad-slot { display: flex; justify-content: center; margin: 10px auto; min-height: 50px; overflow: hidden; }
+
+/* Dense device cards */
+.grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.card { border-radius: var(--radius); }
+.card:hover { transform: none; }
+.thumb { height: 84px; font-size: 1.8rem; }
+.card-body { padding: 8px 10px; gap: 6px; }
+.card-body h3 { min-height: 0; }
+.chips li { border-radius: 2px; font-size: 12px; padding: 2px 6px; }
+.chips li:nth-child(n + 3) { display: none; }
+.vs { border-radius: var(--radius); padding: 8px 12px; }
+
+/* Spec tables: tight rows, coloured group headers */
+.device-head, .panel, .scorecard, .table-wrap, .spec-block, .row, .tile-cat { border-radius: var(--radius); }
+.spec-block h2 { background: var(--surface-2); border-left: 4px solid var(--brand); font-size: 0.85rem; text-transform: uppercase; padding: 7px 12px; }
+.spec-table th, .spec-table td, .cmp th, .cmp td { padding: 6px 12px; font-size: 13.5px; }
+.tile { border-radius: var(--radius); }
+.site-footer { margin-top: 28px; }
+
+@media (max-width: 800px) {
+  .home-grid { grid-template-columns: 1fr; }
+  .grid { grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); }
+}

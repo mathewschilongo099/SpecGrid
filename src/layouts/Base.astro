@@ -1,17 +1,17 @@
 ---
 import '../styles/global.css';
+import '../styles/theme.css';
+import AdSlot from '../components/AdSlot.astro';
+import { SITE, siteName } from '../site.config';
 
 interface Props {
   title?: string;
   description?: string;
 }
 
-const {
-  title,
-  description = 'Compare phones, laptops and tablets side by side with full specifications, spec-by-spec winners and weighted scores.',
-} = Astro.props;
+const { title, description = SITE.description } = Astro.props;
 
-const pageTitle = title ? `${title} · SpecGrid` : 'SpecGrid · Compare phones, laptops & tablets';
+const pageTitle = title ? `${title} · ${siteName}` : `${siteName} · ${SITE.tagline}`;
 const path = Astro.url.pathname;
 const nav = [
   { href: '/smartphones', label: 'Phones' },
@@ -28,25 +28,28 @@ const nav = [
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{pageTitle}</title>
     <meta name="description" content={description} />
-    <meta name="theme-color" content="#2563eb" />
+    <meta name="theme-color" content="#2b2b2b" />
     <meta property="og:title" content={pageTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    {SITE.adsenseClient && (
+      <script is:inline async src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${SITE.adsenseClient}`} crossorigin="anonymous"></script>
+    )}
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
 
     <header class="site-header">
       <div class="container bar">
-        <a class="logo" href="/" aria-label="SpecGrid home">
+        <a class="logo" href="/" aria-label={`${siteName} home`}>
           <svg viewBox="0 0 32 32" aria-hidden="true">
             <rect x="3" y="3" width="11" height="11" rx="3" fill="currentColor" opacity=".35"></rect>
             <rect x="18" y="3" width="11" height="11" rx="3" fill="currentColor"></rect>
             <rect x="3" y="18" width="11" height="11" rx="3" fill="currentColor"></rect>
             <rect x="18" y="18" width="11" height="11" rx="3" fill="currentColor" opacity=".35"></rect>
           </svg>
-          <span>Spec<b>Grid</b></span>
+          <span>{SITE.namePlain}<b>{SITE.nameAccent}</b></span>
         </a>
 
         <nav class="nav" aria-label="Main">
@@ -65,13 +68,15 @@ const nav = [
       </div>
     </header>
 
+    <div class="container"><AdSlot slot="top" /></div>
+
     <main id="main">
       <slot />
     </main>
 
     <footer class="site-footer">
       <div class="container">
-        <span>© {new Date().getFullYear()} SpecGrid. Independent device specifications and comparisons.</span>
+        <span>© {new Date().getFullYear()} {siteName}. Independent device specifications and comparisons.</span>
         <span>Specs can contain errors. Verify with the manufacturer before buying.</span>
       </div>
     </footer>
