@@ -1,11 +1,17 @@
 {
   "name": "specgrid",
   "type": "module",
-  "version": "0.0.1",
+  "version": "1.0.0",
+  "private": true,
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
-    "preview": "astro preview"
+    "preview": "astro preview",
+    "ingest": "node scripts/ingest.mjs",
+    "validate": "node scripts/validate.mjs"
+  },
+  "engines": {
+    "node": ">=18.17.1"
   },
   "dependencies": {
     "astro": "^4.16.0"
