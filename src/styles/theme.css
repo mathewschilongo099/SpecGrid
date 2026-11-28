@@ -76,12 +76,19 @@ h3 { font-size: 0.9rem; }
 .grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
 .card { border-radius: var(--radius); }
 .card:hover { transform: none; }
-.thumb { height: 84px; font-size: 1.8rem; }
 .card-body { padding: 8px 10px; gap: 6px; }
 .card-body h3 { min-height: 0; }
 .chips li { border-radius: 2px; font-size: 12px; padding: 2px 6px; }
 .chips li:nth-child(n + 3) { display: none; }
 .vs { border-radius: var(--radius); padding: 8px 12px; }
+
+/* Product photos: the image fills the frame and never spills over the text below it */
+.thumb { position: relative; overflow: hidden; height: 130px; font-size: 1.8rem; }
+.thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; padding: 6px; background: #fff; }
+.thumb.xl { height: 240px; border-radius: var(--radius); }
+.thumb.xl img { padding: 10px; }
+.thumb.sm { border-radius: var(--radius); }
+.thumb.sm img { padding: 2px; }
 
 /* Spec tables: tight rows, coloured group headers */
 .device-head, .panel, .scorecard, .table-wrap, .spec-block, .row, .tile-cat { border-radius: var(--radius); }
@@ -93,4 +100,5 @@ h3 { font-size: 0.9rem; }
 @media (max-width: 800px) {
   .home-grid { grid-template-columns: 1fr; }
   .grid { grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); }
+  .thumb.xl { height: 200px; }
 }
