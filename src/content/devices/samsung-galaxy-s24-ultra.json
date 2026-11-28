@@ -1,0 +1,30 @@
+{
+  "name": "Samsung Galaxy S24 Ultra",
+  "brand": "Samsung",
+  "category": "smartphones",
+  "released": "2024-01",
+  "source": "sample",
+  "metrics": {
+    "displayInches": 6.8,
+    "refreshHz": 120,
+    "peakNits": 2600,
+    "cpuCores": 8,
+    "ramGB": 12,
+    "storageGB": 256,
+    "mainCameraMP": 200,
+    "batteryMAh": 5000,
+    "chargeW": 45,
+    "weightG": 232,
+    "thicknessMM": 8.6,
+    "priceUSD": 1299
+  },
+  "specs": {
+    "Display": { "Panel": "Dynamic AMOLED 2X", "Resolution": "1440 × 3120 px" },
+    "Performance": { "Chipset": "Snapdragon 8 Gen 3 for Galaxy (4 nm)" },
+    "Memory": { "Configurations": "256 / 512 GB / 1 TB, 12 GB RAM" },
+    "Camera": { "Rear cameras": "200 MP main + 12 MP ultrawide + 10 MP 3x + 50 MP 5x periscope" },
+    "Connectivity": { "Wireless & ports": "5G, Wi-Fi 7, Bluetooth 5.3, NFC, UWB, USB-C 3.2" },
+    "Software": { "OS": "Android 14, One UI 6.1 (7 years of updates)" },
+    "Design": { "Build": "Titanium frame, Gorilla Armor glass, IP68, S Pen" }
+  }
+}
