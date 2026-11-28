@@ -1,0 +1,89 @@
+---
+import '../styles/global.css';
+
+interface Props {
+  title?: string;
+  description?: string;
+}
+
+const {
+  title,
+  description = 'Compare phones, laptops and tablets side by side with full specifications, spec-by-spec winners and weighted scores.',
+} = Astro.props;
+
+const pageTitle = title ? `${title} · SpecGrid` : 'SpecGrid · Compare phones, laptops & tablets';
+const path = Astro.url.pathname;
+const nav = [
+  { href: '/smartphones', label: 'Phones' },
+  { href: '/laptops', label: 'Laptops' },
+  { href: '/tablets', label: 'Tablets' },
+  { href: '/compare', label: 'Compare' },
+];
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{pageTitle}</title>
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#2563eb" />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+
+    <header class="site-header">
+      <div class="container bar">
+        <a class="logo" href="/" aria-label="SpecGrid home">
+          <svg viewBox="0 0 32 32" aria-hidden="true">
+            <rect x="3" y="3" width="11" height="11" rx="3" fill="currentColor" opacity=".35"></rect>
+            <rect x="18" y="3" width="11" height="11" rx="3" fill="currentColor"></rect>
+            <rect x="3" y="18" width="11" height="11" rx="3" fill="currentColor"></rect>
+            <rect x="18" y="18" width="11" height="11" rx="3" fill="currentColor" opacity=".35"></rect>
+          </svg>
+          <span>Spec<b>Grid</b></span>
+        </a>
+
+        <nav class="nav" aria-label="Main">
+          {nav.map((n) => (
+            <a href={n.href} class:list={[{ active: path.startsWith(n.href) }]}>
+              {n.label}
+              {n.href === '/compare' && <span class="nav-count" id="nav-count" hidden>0</span>}
+            </a>
+          ))}
+        </nav>
+
+        <form class="search" action="/search" role="search" autocomplete="off">
+          <input id="q" name="q" type="search" placeholder="Search devices…" aria-label="Search devices" />
+          <div id="suggest" class="suggest" hidden></div>
+        </form>
+      </div>
+    </header>
+
+    <main id="main">
+      <slot />
+    </main>
+
+    <footer class="site-footer">
+      <div class="container">
+        <span>© {new Date().getFullYear()} SpecGrid. Independent device specifications and comparisons.</span>
+        <span>Specs can contain errors. Verify with the manufacturer before buying.</span>
+      </div>
+    </footer>
+
+    <div class="tray" id="tray" hidden>
+      <span id="tray-count">0 selected</span>
+      <a class="btn" id="tray-link" href="/compare">Compare</a>
+      <button class="clear" id="tray-clear" type="button">Clear</button>
+    </div>
+
+    <script>
+      import '../scripts/site.js';
+    </script>
+  </body>
+</html>
