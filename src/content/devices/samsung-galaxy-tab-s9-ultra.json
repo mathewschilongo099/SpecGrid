@@ -1,0 +1,29 @@
+{
+  "name": "Samsung Galaxy Tab S9 Ultra",
+  "brand": "Samsung",
+  "category": "tablets",
+  "released": "2023-07",
+  "source": "sample",
+  "metrics": {
+    "displayInches": 14.6,
+    "refreshHz": 120,
+    "peakNits": 1750,
+    "cpuCores": 8,
+    "ramGB": 12,
+    "storageGB": 256,
+    "batteryMAh": 11200,
+    "chargeW": 45,
+    "weightG": 732,
+    "thicknessMM": 5.5,
+    "priceUSD": 1199
+  },
+  "specs": {
+    "Display": { "Panel": "Dynamic AMOLED 2X", "Resolution": "1848 × 2960 px" },
+    "Performance": { "Chipset": "Snapdragon 8 Gen 2 for Galaxy (4 nm)" },
+    "Memory": { "Configurations": "12 GB / 256 GB, 12 GB / 512 GB, 16 GB / 1 TB" },
+    "Camera": { "Rear cameras": "13 MP main + 8 MP ultrawide", "Front camera": "Dual 12 MP ultrawide" },
+    "Connectivity": { "Wireless & ports": "Wi-Fi 6E, Bluetooth 5.3, USB-C 3.2, optional 5G" },
+    "Software": { "OS": "Android 13, One UI 5.1.1" },
+    "Design": { "Build": "Armor aluminum frame, IP68, S Pen included" }
+  }
+}
