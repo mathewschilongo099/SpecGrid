@@ -1,0 +1,30 @@
+{
+  "name": "Google Pixel 8 Pro",
+  "brand": "Google",
+  "category": "smartphones",
+  "released": "2023-10",
+  "source": "sample",
+  "metrics": {
+    "displayInches": 6.7,
+    "refreshHz": 120,
+    "peakNits": 2400,
+    "cpuCores": 9,
+    "ramGB": 12,
+    "storageGB": 128,
+    "mainCameraMP": 50,
+    "batteryMAh": 5050,
+    "chargeW": 30,
+    "weightG": 213,
+    "thicknessMM": 8.8,
+    "priceUSD": 999
+  },
+  "specs": {
+    "Display": { "Panel": "LTPO OLED", "Resolution": "1344 × 2992 px" },
+    "Performance": { "Chipset": "Google Tensor G3 (4 nm)" },
+    "Memory": { "Configurations": "128 / 256 / 512 GB / 1 TB, 12 GB RAM" },
+    "Camera": { "Rear cameras": "50 MP main + 48 MP ultrawide + 48 MP 5x telephoto" },
+    "Connectivity": { "Wireless & ports": "5G, Wi-Fi 7, Bluetooth 5.3, NFC, UWB, USB-C 3.2" },
+    "Software": { "OS": "Android 14 (7 years of updates)" },
+    "Design": { "Build": "Aluminum frame, Gorilla Glass Victus 2, IP68" }
+  }
+}
