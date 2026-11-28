@@ -1,0 +1,29 @@
+{
+  "name": "Xiaomi 14",
+  "brand": "Xiaomi",
+  "category": "smartphones",
+  "released": "2023-10",
+  "source": "sample",
+  "metrics": {
+    "displayInches": 6.36,
+    "refreshHz": 120,
+    "peakNits": 3000,
+    "cpuCores": 8,
+    "ramGB": 12,
+    "storageGB": 256,
+    "mainCameraMP": 50,
+    "batteryMAh": 4610,
+    "chargeW": 90,
+    "weightG": 193,
+    "thicknessMM": 8.2
+  },
+  "specs": {
+    "Display": { "Panel": "LTPO AMOLED", "Resolution": "1200 × 2670 px" },
+    "Performance": { "Chipset": "Snapdragon 8 Gen 3 (4 nm)" },
+    "Memory": { "Configurations": "12 GB / 256 GB, 12 GB / 512 GB" },
+    "Camera": { "Rear cameras": "50 MP main + 50 MP 3.2x telephoto + 50 MP ultrawide" },
+    "Connectivity": { "Wireless & ports": "5G, Wi-Fi 7, Bluetooth 5.4, NFC, USB-C 3.2" },
+    "Software": { "OS": "Android 14, HyperOS" },
+    "Design": { "Build": "Aluminum frame, glass back, IP68" }
+  }
+}
