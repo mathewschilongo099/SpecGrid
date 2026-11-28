@@ -8,6 +8,7 @@
     "build": "astro build",
     "preview": "astro preview",
     "ingest": "node scripts/ingest.mjs",
+    "enrich": "node scripts/enrich.mjs",
     "validate": "node scripts/validate.mjs"
   },
   "engines": {
