@@ -1,0 +1,14 @@
+---
+import Base from '../layouts/Base.astro';
+---
+
+<Base title="Page not found">
+  <section class="page-head container" style="padding-bottom:48px">
+    <h1>Page not found</h1>
+    <p class="lede">That page doesn't exist. Try searching for a device or head back to the home page.</p>
+    <form class="search-lg" action="/search" role="search">
+      <input name="q" type="search" placeholder="Search devices…" aria-label="Search devices" />
+      <button class="btn" type="submit">Search</button>
+    </form>
+  </section>
+</Base>
