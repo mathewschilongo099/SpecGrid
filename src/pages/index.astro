@@ -1,56 +1,93 @@
 ---
-import { getCollection } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import DeviceCard from '../components/DeviceCard.astro';
+import { allDevices, slugOf } from '../lib/devices';
+import { CATEGORIES, type Category } from '../lib/metrics';
+import { slugify } from '../lib/format';
 
-const phones = (await getCollection('smartphones')).filter(p => !p.data.draft);
-const laptops = (await getCollection('laptops')).filter(l => !l.data.draft);
-const tablets = (await getCollection('tablets')).filter(t => !t.data.draft);
+const devices = await allDevices();
+const latest = devices.slice(0, 8);
+
+const brandCounts = new Map<string, number>();
+for (const d of devices) brandCounts.set(d.data.brand, (brandCounts.get(d.data.brand) ?? 0) + 1);
+const brands = [...brandCounts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+
+const cats = (Object.keys(CATEGORIES) as Category[]).map((key) => ({
+  key,
+  ...CATEGORIES[key],
+  count: devices.filter((d) => d.data.category === key).length,
+}));
+
+// Suggested head-to-heads: the two newest devices in each category.
+const matchups = cats
+  .map((c) => devices.filter((d) => d.data.category === c.key).slice(0, 2))
+  .filter((pair) => pair.length === 2)
+  .map(([a, b]) => ({ a, b, href: `/compare?d=${slugOf(a)},${slugOf(b)}` }));
 ---
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <title>Gadget Spec Database</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-</head>
-<body>
-  <header>
-    <h1>Gadget Spec Database</h1>
-    <p>Phone, tablet, and laptop specifications, updated automatically.</p>
-  </header>
 
-  <section>
-    <h2>Smartphones ({phones.length})</h2>
-    <ul>
-      {phones.map(p => (
-        <li>
-          <a href={`/smartphones/${p.slug}`}>{p.data.title}</a>
-          — {p.data.brand} — {p.data.release_date}
-        </li>
-      ))}
-    </ul>
+<Base>
+  <section class="hero">
+    <div class="container hero-in">
+      <span class="eyebrow-pill">Compare smarter</span>
+      <h1>Find the right device, <span>spec by spec.</span></h1>
+      <p class="lede">
+        Browse phones, laptops and tablets, then put up to four side by side with clear winners and weighted scores for gaming, camera, battery and value.
+      </p>
+      <form class="hero-search" action="/search" role="search">
+        <input name="q" type="search" placeholder="Search “Galaxy S24”, “MacBook”, “Pixel”…" aria-label="Search devices" />
+        <button class="btn" type="submit">Search</button>
+      </form>
+      <div class="stats">
+        <div><b>{devices.length}</b><span>devices</span></div>
+        <div><b>{brands.length}</b><span>brands</span></div>
+        <div><b>{cats.length}</b><span>categories</span></div>
+      </div>
+    </div>
   </section>
 
-  <section>
-    <h2>Tablets ({tablets.length})</h2>
-    <ul>
-      {tablets.map(t => (
-        <li>
-          <a href={`/tablets/${t.slug}`}>{t.data.title}</a>
-          — {t.data.brand} — {t.data.release_date}
-        </li>
+  <section class="section container">
+    <div class="tiles-cat">
+      {cats.map((c) => (
+        <a class="tile-cat" href={`/${c.key}`}>
+          <h3>{c.label}</h3>
+          <p>{c.blurb}</p>
+          <span>{c.count} devices →</span>
+        </a>
       ))}
-    </ul>
+    </div>
   </section>
 
-  <section>
-    <h2>Laptops ({laptops.length})</h2>
-    <ul>
-      {laptops.map(l => (
-        <li>
-          <a href={`/laptops/${l.slug}`}>{l.data.title}</a>
-          — {l.data.brand} — {l.data.release_date}
-        </li>
+  <section class="section container">
+    <div class="section-head">
+      <h2>Latest devices</h2>
+    </div>
+    <div class="grid">
+      {latest.map((d) => (
+        <div class="card-wrap"><DeviceCard device={d} /></div>
       ))}
-    </ul>
+    </div>
   </section>
-</body>
-</html>
+
+  {matchups.length > 0 && (
+    <section class="section container">
+      <div class="section-head"><h2>Popular comparisons</h2></div>
+      <div class="vs-list">
+        {matchups.map((m) => (
+          <a class="vs" href={m.href}>
+            <span>{m.a.data.name} <span class="muted">vs</span> {m.b.data.name}</span>
+            <small>Compare →</small>
+          </a>
+        ))}
+      </div>
+    </section>
+  )}
+
+  <section class="section container">
+    <div class="section-head"><h2>Browse by brand</h2></div>
+    <div class="pills">
+      {brands.map(([name, count]) => (
+        <a class="pill" href={`/brands/${slugify(name)}`}>{name}<span>{count}</span></a>
+      ))}
+    </div>
+  </section>
+</Base>
