@@ -1,0 +1,40 @@
+{
+  "name": "Apple iPad Pro 13 2025",
+  "brand": "Apple",
+  "category": "tablets",
+  "released": "2025",
+  "source": "mobileapi",
+  "metrics": {
+    "displayInches": 13,
+    "refreshHz": 120,
+    "storageGB": 1000,
+    "weightG": 579,
+    "thicknessMM": 5.1
+  },
+  "specs": {
+    "Display": {
+      "Panel": "Color / OLED16,7M colors, 120 Hz2064 x 2752 px (13.00\") 265 ppimax. luminance 1600 nitów [cd/m²]contrast 2000000:1∼86.2% screen-to-body ratio",
+      "Size": "13.00 inches",
+      "Resolution": "2064 x 2752 pixels"
+    },
+    "Performance": {
+      "Chipset": "Apple M5Number of cores: 10",
+      "CPU": "10 cores"
+    },
+    "Memory": {
+      "Configurations": "1000 GB2000 GB256 GB512 GB"
+    },
+    "Battery": {
+      "Type": "Li-Po"
+    },
+    "Software": {
+      "OS": "iPadOS 26"
+    },
+    "Design": {
+      "Dimensions": "281.60 x 215.50 x 5.10 mm",
+      "Weight": "Available in 2 variants:582.00 g579.00 g",
+      "SIM": "eSIM"
+    }
+  },
+  "updated": "2026-11-28"
+}
