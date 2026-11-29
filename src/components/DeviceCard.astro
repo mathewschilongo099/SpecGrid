@@ -9,10 +9,10 @@ interface Props {
 const { device } = Astro.props;
 const d = device.data;
 const specs = keySpecs(d);
-// No stored price: unreleased devices say TBA, released ones invite a price check.
+// Prices are verified US launch prices for the base model. No verified price: TBA if unreleased, otherwise "Check price".
 const priceText =
   typeof d.metrics.priceUSD === 'number'
-    ? fmtPrice(d.metrics.priceUSD)
+    ? `From ${fmtPrice(d.metrics.priceUSD)}`
     : releaseTs(d.released) > Date.now()
       ? 'TBA'
       : 'Check price';

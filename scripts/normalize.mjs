@@ -2,11 +2,18 @@
 // Re-reads text already stored for each live device and corrects numbers that were parsed wrongly:
 //   - base storage and RAM from the memory options ("128GB 8GB RAM, ..." or "128 GB, 256 GB RAM: 8 GB12 GB")
 //   - screen refresh rate and peak brightness from the panel text (touch sampling rate is not refresh rate)
+//   - price: only the verified prices in scripts/prices.json are kept; unverified source prices are removed
 // No API calls, no credits used.
+import { readFile } from 'node:fs/promises';
 import { listSlugs, readDevice, writeDevice } from './lib/store.mjs';
 
 const dry = process.argv.includes('--dry');
 const toGB = (n, unit) => Number(n) * (String(unit).toUpperCase() === 'TB' ? 1024 : 1);
+
+let prices = {};
+try {
+  prices = JSON.parse(await readFile(new URL('./prices.json', import.meta.url), 'utf8'));
+} catch {}
 
 function parseMemory(text) {
   const t = String(text ?? '');
@@ -76,6 +83,18 @@ for (const slug of await listSlugs()) {
       notes.push(`brightness ${metrics.peakNits ?? '-'} -> ${peakNits} nits`);
       metrics.peakNits = peakNits;
     }
+  }
+
+  // Price: verified list only. Anything else shows "Check price" on the site.
+  const verified = prices[slug];
+  if (verified && typeof verified.usd === 'number') {
+    if (metrics.priceUSD !== verified.usd) {
+      notes.push(`price ${metrics.priceUSD ?? '-'} -> ${verified.usd}`);
+      metrics.priceUSD = verified.usd;
+    }
+  } else if (metrics.priceUSD !== undefined) {
+    notes.push(`unverified price ${metrics.priceUSD} removed`);
+    delete metrics.priceUSD;
   }
 
   if (!notes.length) continue;
