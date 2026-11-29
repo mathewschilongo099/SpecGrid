@@ -53,23 +53,39 @@ const FRIENDLY: Record<string, Record<string, string>> = {
 };
 const friendly = (group: string, label: string) => FRIENDLY[group]?.[label] ?? label;
 
-// Source text often runs items together, e.g. "(15W - China)4.5W reverse wired" or "OIS48 MP, f/2.8".
-// Put items on separate lines so long values read as short lists.
+// Source text often runs items together, e.g. "(15W - China)4.5W reverse wired", "OIS48 MP, f/2.8" or
+// "MT6878Processor clock: 2.50 GHzNumber of cores: 8". Put items on separate lines so long values read as short lists.
 function tidy(label: string, value: string): string {
-  let s = String(value)
+  const text = String(value);
+
+  // Memory options in the "128 GB, 256 GB, 512 GB RAM: 12 GB8 GB" style become two plain lines.
+  if (label === 'Configurations') {
+    if (/RAM\s*:/i.test(text)) {
+      const at = text.search(/RAM\s*:/i);
+      const storage = [...text.slice(0, at).matchAll(/(\d+)\s*(GB|TB)/gi)].map((m) => `${m[1]} ${m[2].toUpperCase()}`);
+      const ram = [...text.slice(at).matchAll(/(\d+)\s*GB/gi)].map((m) => `${m[1]} GB`);
+      if (storage.length && ram.length) return `Storage: ${storage.join(', ')}\nRAM: ${ram.join(' or ')}`;
+    }
+    return text.split(/,\s*/).join('\n');
+  }
+
+  let s = text
     .replace(/(\d+)xX\.X\s*GHz/g, '$1 more cores')
     .replace(/\)(?=[A-Za-z0-9])/g, ')\n')
     .replace(/(min)(?=\d)/g, '$1\n')
     .replace(/\s*·\s*/g, '\n')
+    // known labels and units that the source glues to the previous item
+    .replace(/(?=Processor clock|Number of cores|GPU:|Touch sampling rate|max\. luminance|contrast \d|\d{3,4}\s?x\s?\d{3,4}\s?px|\d+% DCI)/g, '\n')
+    .replace(/[ \t]*\n[ \t]*/g, '\n')
     .replace(/^\n+/, '')
     .trim();
+
   if (/camera$/i.test(label)) {
     // One line per lens: a new lens starts at "48 MP," and sensors like TOF or SL 3D follow "PDAF".
     s = s.replace(/(?<=[A-Za-z)"'])(?=\d+(?:\.\d+)?\s?MP,)/g, '\n').replace(/(?<=PDAF)(?=[A-Z])/g, '\n');
     const lines = s.split('\n').map((x) => x.trim()).filter(Boolean);
     if (lines.length > 1) s = lines.map((x) => `• ${x}`).join('\n');
   }
-  if (label === 'Configurations') s = s.split(/,\s*/).join('\n');
   return s;
 }
 

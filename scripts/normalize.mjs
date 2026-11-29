@@ -1,13 +1,14 @@
 // Usage: node scripts/normalize.mjs [--dry]
-// Re-reads each live device's stored memory options (e.g. "128GB 8GB RAM, 256GB 8GB RAM" or
-// "128 GB, 256 GB RAM: 8 GB12 GB") and sets the base storage and RAM numbers from them.
-// Fixes values such as "256 GB RAM" that came from mixed-up text. No API calls, no credits used.
+// Re-reads text already stored for each live device and corrects numbers that were parsed wrongly:
+//   - base storage and RAM from the memory options ("128GB 8GB RAM, ..." or "128 GB, 256 GB RAM: 8 GB12 GB")
+//   - screen refresh rate and peak brightness from the panel text (touch sampling rate is not refresh rate)
+// No API calls, no credits used.
 import { listSlugs, readDevice, writeDevice } from './lib/store.mjs';
 
 const dry = process.argv.includes('--dry');
 const toGB = (n, unit) => Number(n) * (String(unit).toUpperCase() === 'TB' ? 1024 : 1);
 
-export function parseMemory(text) {
+function parseMemory(text) {
   const t = String(text ?? '');
   // Format A: "128GB 8GB RAM, 256GB 8GB RAM" (storage and RAM side by side). Only used when there is no "RAM:" list.
   if (!/RAM\s*:/i.test(t)) {
@@ -26,31 +27,60 @@ export function parseMemory(text) {
   };
 }
 
-if (import.meta.url === new URL(process.argv[1], 'file://').href || process.argv[1]?.endsWith('normalize.mjs')) {
-  let fixed = 0;
-  for (const slug of await listSlugs()) {
-    const d = await readDevice(slug);
-    if (!d || d.source === 'sample') continue;
-    const text = d.specs?.Memory?.Configurations;
-    if (!text) continue;
-    const { storageGB, ramGB } = parseMemory(text);
-    const metrics = { ...d.metrics };
-    let changed = false;
+function parseDisplay(panel) {
+  const text = String(panel ?? '');
+  // "Touch sampling rate 480 Hz" is how often the screen reads touches, not how often it redraws.
+  const withoutTouch = text.replace(/touch sampling rate[^,]*?\d+\s*Hz/gi, ' ');
+  const hz = [...withoutTouch.matchAll(/(\d{2,3})\s*Hz/gi)].map((m) => Number(m[1])).filter((n) => n >= 30 && n <= 360);
+  const nits = [...text.matchAll(/(\d{3,5})\s*nit/gi)].map((m) => Number(m[1]));
+  return {
+    refreshHz: hz.length ? Math.max(...hz) : undefined,
+    peakNits: nits.length ? Math.max(...nits) : undefined,
+  };
+}
+
+let fixed = 0;
+for (const slug of await listSlugs()) {
+  const d = await readDevice(slug);
+  if (!d || d.source === 'sample') continue;
+  const metrics = { ...d.metrics };
+  const notes = [];
+
+  const memText = d.specs?.Memory?.Configurations;
+  if (memText) {
+    const { storageGB, ramGB } = parseMemory(memText);
     if (ramGB !== undefined && metrics.ramGB !== ramGB) {
+      notes.push(`RAM ${metrics.ramGB ?? '-'} -> ${ramGB}`);
       metrics.ramGB = ramGB;
-      changed = true;
     } else if (ramGB === undefined && metrics.ramGB > 64) {
+      notes.push(`RAM ${metrics.ramGB} removed`);
       delete metrics.ramGB; // an impossible value is better left out than shown
-      changed = true;
     }
     if (storageGB !== undefined && metrics.storageGB !== storageGB) {
+      notes.push(`storage ${metrics.storageGB ?? '-'} -> ${storageGB}`);
       metrics.storageGB = storageGB;
-      changed = true;
     }
-    if (!changed) continue;
-    console.log(`  ~ ${slug}: RAM ${d.metrics.ramGB ?? '-'} -> ${metrics.ramGB ?? '-'}, storage ${d.metrics.storageGB ?? '-'} -> ${metrics.storageGB ?? '-'}`);
-    if (!dry) await writeDevice(slug, { ...d, metrics });
-    fixed++;
   }
-  console.log(`${dry ? '[dry run] ' : ''}Normalized ${fixed} device(s).`);
+
+  const panel = d.specs?.Display?.Panel;
+  if (panel) {
+    const { refreshHz, peakNits } = parseDisplay(panel);
+    if (refreshHz !== undefined && metrics.refreshHz !== refreshHz) {
+      notes.push(`refresh ${metrics.refreshHz ?? '-'} -> ${refreshHz} Hz`);
+      metrics.refreshHz = refreshHz;
+    } else if (refreshHz === undefined && metrics.refreshHz > 240) {
+      notes.push(`refresh ${metrics.refreshHz} removed`);
+      delete metrics.refreshHz;
+    }
+    if (peakNits !== undefined && metrics.peakNits !== peakNits) {
+      notes.push(`brightness ${metrics.peakNits ?? '-'} -> ${peakNits} nits`);
+      metrics.peakNits = peakNits;
+    }
+  }
+
+  if (!notes.length) continue;
+  console.log(`  ~ ${slug}: ${notes.join(', ')}`);
+  if (!dry) await writeDevice(slug, { ...d, metrics });
+  fixed++;
 }
+console.log(`${dry ? '[dry run] ' : ''}Normalized ${fixed} device(s).`);
