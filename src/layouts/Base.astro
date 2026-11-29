@@ -1,8 +1,12 @@
 ---
 import '../styles/global.css';
 import '../styles/theme.css';
+import '../styles/extra.css';
 import AdSlot from '../components/AdSlot.astro';
 import { SITE, siteName } from '../site.config';
+import { allDevices } from '../lib/devices';
+import { CATEGORIES, type Category } from '../lib/metrics';
+import { slugify } from '../lib/format';
 
 interface Props {
   title?: string;
@@ -19,6 +23,20 @@ const nav = [
   { href: '/tablets', label: 'Tablets' },
   { href: '/compare', label: 'Compare' },
 ];
+
+// Side menu: each category with the brands that have devices in it.
+const all = await allDevices();
+const menu = (Object.keys(CATEGORIES) as Category[]).map((key) => {
+  const inCat = all.filter((d) => d.data.category === key);
+  const brands = new Map<string, number>();
+  for (const d of inCat) brands.set(d.data.brand, (brands.get(d.data.brand) ?? 0) + 1);
+  return {
+    key,
+    label: CATEGORIES[key].label,
+    count: inCat.length,
+    brands: [...brands.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])),
+  };
+});
 ---
 
 <!doctype html>
@@ -42,6 +60,10 @@ const nav = [
 
     <header class="site-header">
       <div class="container bar">
+        <button class="menu-btn" id="menu-btn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="menu">
+          <span></span><span></span><span></span>
+        </button>
+
         <a class="logo" href="/" aria-label={`${siteName} home`}>
           <svg viewBox="0 0 32 32" aria-hidden="true">
             <rect x="3" y="3" width="11" height="11" rx="3" fill="currentColor" opacity=".35"></rect>
@@ -68,6 +90,27 @@ const nav = [
       </div>
     </header>
 
+    <div class="menu-backdrop" id="menu-backdrop" hidden></div>
+    <aside class="menu" id="menu" aria-label="Categories" aria-hidden="true">
+      <div class="menu-head">
+        <span>Categories</span>
+        <button class="menu-close" id="menu-close" type="button" aria-label="Close menu">✕</button>
+      </div>
+      {menu.map((c) => (
+        <details class="menu-cat" open={path.startsWith(`/${c.key}`)}>
+          <summary><span>{c.label}</span><small>{c.count}</small></summary>
+          <ul>
+            <li><a href={`/${c.key}`}>All {c.label.toLowerCase()}<small>{c.count}</small></a></li>
+            {c.brands.map(([name, count]) => (
+              <li><a href={`/${c.key}/brand/${slugify(name)}`}>{name}<small>{count}</small></a></li>
+            ))}
+            {c.count === 0 && <li class="menu-empty">No devices yet</li>}
+          </ul>
+        </details>
+      ))}
+      <a class="menu-link" href="/compare">Compare devices</a>
+    </aside>
+
     <div class="container"><AdSlot slot="top" /></div>
 
     <main id="main">
@@ -89,6 +132,23 @@ const nav = [
 
     <script>
       import '../scripts/site.js';
+
+      const btn = document.getElementById('menu-btn');
+      const menu = document.getElementById('menu');
+      const back = document.getElementById('menu-backdrop');
+      function setOpen(open) {
+        menu?.classList.toggle('open', open);
+        if (back) back.hidden = !open;
+        btn?.setAttribute('aria-expanded', String(open));
+        menu?.setAttribute('aria-hidden', String(!open));
+        document.body.classList.toggle('menu-open', open);
+      }
+      btn?.addEventListener('click', () => setOpen(!menu?.classList.contains('open')));
+      document.getElementById('menu-close')?.addEventListener('click', () => setOpen(false));
+      back?.addEventListener('click', () => setOpen(false));
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') setOpen(false);
+      });
     </script>
   </body>
 </html>

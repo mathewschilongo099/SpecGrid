@@ -1,0 +1,36 @@
+/* Side menu (three-lines button) and sharper handling of small product photos. Loaded after theme.css. */
+
+/* Menu button in the header */
+.menu-btn { display: grid; gap: 4px; align-content: center; background: none; border: 0; padding: 8px; border-radius: var(--radius); cursor: pointer; }
+.menu-btn span { display: block; width: 22px; height: 2px; background: #fff; }
+.menu-btn:hover { background: #444; }
+
+/* Slide-in drawer */
+.menu-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.55); z-index: 60; }
+.menu {
+  position: fixed; top: 0; left: 0; bottom: 0; width: min(86vw, 320px); z-index: 61; overflow-y: auto;
+  background: var(--surface); color: var(--ink); border-right: 3px solid var(--brand);
+  transform: translateX(-100%); visibility: hidden; transition: transform 0.2s, visibility 0.2s;
+}
+.menu.open { transform: none; visibility: visible; }
+.menu-open { overflow: hidden; }
+.menu-head { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; background: #2b2b2b; color: #fff; font-weight: 700; text-transform: uppercase; font-size: 0.9rem; }
+.menu-close { background: none; border: 0; color: #fff; font-size: 1.2rem; cursor: pointer; padding: 4px 8px; }
+.menu-cat summary { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 13px 14px; border-bottom: 1px solid var(--line); cursor: pointer; font-weight: 700; list-style: none; }
+.menu-cat summary::-webkit-details-marker { display: none; }
+.menu-cat summary::after { content: '+'; margin-left: auto; font-size: 1.2rem; color: var(--brand); }
+.menu-cat[open] > summary::after { content: '\2212'; }
+.menu-cat summary small, .menu-cat li small { color: var(--muted); font-weight: 400; }
+.menu-cat ul { list-style: none; margin: 0; padding: 0; background: var(--surface-2); }
+.menu-cat li a { display: flex; justify-content: space-between; padding: 11px 22px; border-bottom: 1px solid var(--line); }
+.menu-cat li a:hover { color: var(--brand); }
+.menu-empty { padding: 11px 22px; color: var(--muted); }
+.menu-link { display: block; padding: 13px 14px; border-bottom: 1px solid var(--line); font-weight: 700; }
+
+/* On phones the drawer replaces the top links */
+@media (max-width: 800px) {
+  .nav { display: none; }
+}
+
+/* Small photos keep their real size instead of being stretched into a blur */
+.thumb img { inset: 0; margin: auto; width: auto; height: auto; max-width: 100%; max-height: 100%; }

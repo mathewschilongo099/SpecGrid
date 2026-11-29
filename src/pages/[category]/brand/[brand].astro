@@ -1,0 +1,39 @@
+---
+import Base from '../../../layouts/Base.astro';
+import DeviceCard from '../../../components/DeviceCard.astro';
+import { allDevices } from '../../../lib/devices';
+import { CATEGORIES, type Category } from '../../../lib/metrics';
+import { slugify } from '../../../lib/format';
+
+// One page per category + brand, e.g. /smartphones/brand/samsung
+export async function getStaticPaths() {
+  const devices = await allDevices();
+  const seen = new Set<string>();
+  const paths: { params: { category: string; brand: string }; props: { brandName: string } }[] = [];
+  for (const d of devices) {
+    const brand = slugify(d.data.brand);
+    const key = `${d.data.category}/${brand}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    paths.push({ params: { category: d.data.category, brand }, props: { brandName: d.data.brand } });
+  }
+  return paths;
+}
+
+const { category, brand } = Astro.params;
+const { brandName } = Astro.props;
+const cat = CATEGORIES[category as Category];
+const devices = (await allDevices()).filter((d) => d.data.category === category && slugify(d.data.brand) === brand);
+---
+
+<Base title={`${brandName} ${cat.label}`} description={`${brandName} ${cat.label.toLowerCase()} with full specifications and comparisons.`}>
+  <div class="container section">
+    <div class="section-head"><h1>{brandName} {cat.label.toLowerCase()}</h1></div>
+    <div class="grid">
+      {devices.map((d) => (
+        <div class="card-wrap"><DeviceCard device={d} /></div>
+      ))}
+    </div>
+    <p class="muted"><a href={`/${category}`}>← All {cat.label.toLowerCase()}</a></p>
+  </div>
+</Base>
