@@ -7,7 +7,7 @@
   "metrics": {
     "displayInches": 13,
     "refreshHz": 120,
-    "storageGB": 1000,
+    "storageGB": 256,
     "weightG": 579,
     "thicknessMM": 5.1
   },

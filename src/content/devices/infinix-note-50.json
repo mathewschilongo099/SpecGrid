@@ -8,7 +8,7 @@
     "displayInches": 6.78,
     "refreshHz": 180,
     "storageGB": 256,
-    "ramGB": 256,
+    "ramGB": 8,
     "batteryMAh": 5200,
     "chargeW": 45,
     "weightG": 199,

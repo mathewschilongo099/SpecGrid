@@ -8,7 +8,7 @@
     "displayInches": 6.67,
     "refreshHz": 144,
     "storageGB": 256,
-    "ramGB": 256,
+    "ramGB": 12,
     "batteryMAh": 5100,
     "thicknessMM": 7.7
   },

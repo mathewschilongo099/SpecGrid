@@ -7,8 +7,8 @@
   "metrics": {
     "displayInches": 6.9,
     "refreshHz": 120,
-    "storageGB": 1000,
-    "ramGB": 16,
+    "storageGB": 256,
+    "ramGB": 12,
     "batteryMAh": 5000,
     "chargeW": 60,
     "weightG": 214,
