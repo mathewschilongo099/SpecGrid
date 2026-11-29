@@ -34,16 +34,45 @@ const similar = (await allDevices())
   .sort((a, b) => Math.abs(releaseTs(a.data.released) - self) - Math.abs(releaseTs(b.data.released) - self))
   .slice(0, 4);
 
-// Source text often runs items together, e.g. "(15W - China)4.5W reverse wired". Put them on separate lines.
-const tidy = (v: string) =>
-  String(v)
+// Split on commas that are not inside brackets.
+function splitTop(s: string): string[] {
+  const out: string[] = [];
+  let depth = 0;
+  let cur = '';
+  for (const ch of s) {
+    if (ch === '(') depth++;
+    if (ch === ')') depth = Math.max(0, depth - 1);
+    if (ch === ',' && depth === 0) {
+      out.push(cur.trim());
+      cur = '';
+    } else cur += ch;
+  }
+  if (cur.trim()) out.push(cur.trim());
+  return out;
+}
+
+// Turn one spec value into short lines that are easy to scan.
+// Source text often runs items together ("...OIS48 MP, f/2.8...", "(15W - China)4.5W..."), so those are split first.
+function toLines(label: string, raw: string): string[] {
+  let v = String(raw);
+  if (/camera/i.test(label)) {
+    v = v.replace(/(?<=[A-Za-z)"])(?=\d+(?:\.\d+)?\s*MP,)/g, '\n').replace(/(PDAF)(?=[A-Z])/g, '$1\n');
+  }
+  v = v
     .replace(/\)(?=[A-Za-z0-9])/g, ')\n')
     .replace(/(min)(?=\d)/g, '$1\n')
     .replace(/\s*·\s*/g, '\n')
     .replace(/^\n+/, '')
     .trim();
+  let lines = v.split('\n').map((s) => s.trim()).filter(Boolean);
+  if (lines.length === 1 && lines[0].length > 60) {
+    const parts = splitTop(lines[0]);
+    if (parts.length >= 4) lines = parts;
+  }
+  return lines;
+}
 
-// When the spec text already covers a number (same label, or a longer version of it), show the text only once.
+// When the spec text already covers a number (same label, or a longer version of it), show it only once.
 const COVERED_BY: Record<string, string[]> = { 'Screen size': ['Size'], Thickness: ['Dimensions'], 'Wired charging': ['Charging'] };
 
 // The "Price" group is left out: the source price is often in another currency (for example rupees).
@@ -51,16 +80,16 @@ const sections = GROUPS.filter((group) => group !== 'Price')
   .map((group) => {
     const specs = d.specs[group] ?? {};
     const have = new Set(Object.keys(specs).map((k) => k.toLowerCase()));
-    const rows: [string, string][] = [];
+    const rows: [string, string[]][] = [];
     for (const m of METRICS) {
       const v = d.metrics[m.key];
       if (m.group !== group || !m.categories.includes(d.category) || typeof v !== 'number') continue;
       if (have.has(m.label.toLowerCase())) continue;
       if ((COVERED_BY[m.label] ?? []).some((l) => have.has(l.toLowerCase()))) continue;
-      rows.push([m.label, fmtMetric(m, v)]);
+      rows.push([m.label, [fmtMetric(m, v)]]);
     }
-    for (const [label, value] of Object.entries(specs)) rows.push([label, tidy(fmtValue(value))]);
-    return { group, rows };
+    for (const [label, value] of Object.entries(specs)) rows.push([label, toLines(label, fmtValue(value))]);
+    return { group, id: slugify(group), rows };
   })
   .filter((s) => s.rows.length > 0);
 
@@ -157,13 +186,26 @@ const jsonLd = [
       </section>
     )}
 
+    <nav class="jump" aria-label="Jump to a section">
+      {sections.map((s) => <a href={`#${s.id}`}>{s.group}</a>)}
+    </nav>
+
     {sections.map((s) => (
-      <section class="spec-block">
+      <section class="spec-block" id={s.id}>
         <h2>{s.group}</h2>
         <table class="spec-table">
           <tbody>
-            {s.rows.map(([label, value]) => (
-              <tr><th scope="row">{label}</th><td style="white-space:pre-line">{value}</td></tr>
+            {s.rows.map(([label, lines]) => (
+              <tr>
+                <th scope="row">{label}</th>
+                <td>
+                  {lines.length > 1 ? (
+                    <ul class="val-list">{lines.map((l) => <li>{l}</li>)}</ul>
+                  ) : (
+                    lines[0]
+                  )}
+                </td>
+              </tr>
             ))}
           </tbody>
         </table>

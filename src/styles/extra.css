@@ -1,4 +1,4 @@
-/* Side menu (three-lines button), cards, compare tray, filters, compare table. Loaded after theme.css. */
+/* Side menu (three-lines button), cards, compare tray, filters, compare table, spec tables. Loaded after theme.css. */
 
 /* Header fix: global.css also uses the class "bar" for progress bars (height 8px, hidden overflow),
    which squashed the header and hid the menu button. Undo that for the header only. */
@@ -87,3 +87,20 @@ body { overflow-x: clip; }
 .hl .row-diff td { background: var(--brand-soft); }
 .hl .row-diff td.best { font-weight: 700; }
 .btn-ghost[aria-pressed='true'] { background: var(--brand); color: var(--brand-ink); border-color: var(--brand); }
+
+/* Device page: jump links, short lists for long values, label above value on phones */
+.jump { display: flex; gap: 8px; overflow-x: auto; padding: 4px 0 12px; scrollbar-width: none; max-width: 100%; }
+.jump::-webkit-scrollbar { display: none; }
+.jump a { flex: none; border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; font-size: 13px; background: var(--surface); }
+.jump a:hover { border-color: var(--brand); color: var(--brand); }
+.spec-block { scroll-margin-top: 72px; }
+.val-list { margin: 0; padding-left: 18px; }
+.val-list li { margin: 3px 0; }
+@media (max-width: 800px) {
+  .spec-table, .spec-table tbody { display: block; width: 100%; }
+  .spec-table tr { display: block; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+  .spec-table tr:last-child { border-bottom: 0; }
+  .spec-table th, .spec-table td { display: block; width: auto; padding: 0; border: 0; }
+  .spec-table th { font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); font-weight: 600; margin-bottom: 4px; }
+  .spec-table td { font-size: 14.5px; line-height: 1.5; }
+}
