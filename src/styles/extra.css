@@ -31,9 +31,14 @@
 .menu-empty { padding: 11px 22px; color: var(--muted); }
 .menu-link { display: block; padding: 13px 14px; border-bottom: 1px solid var(--line); font-weight: 700; }
 
-/* On phones the drawer replaces the top links */
+/* On phones: the drawer replaces the top links, and the header is one slim row (menu, logo, search) */
 @media (max-width: 800px) {
   .nav { display: none; }
+  .site-header .bar { flex-wrap: nowrap; gap: 8px; padding-top: 6px; padding-bottom: 6px; }
+  .site-header .logo { flex: none; font-size: 17px; }
+  .site-header .logo svg { width: 24px; height: 24px; }
+  .site-header .search { order: 0; flex: 1 1 0; min-width: 0; width: auto; max-width: none; margin: 0; }
+  .site-header .search input { width: 100%; padding: 7px 10px; }
 }
 
 /* Page width: nothing may push the page wider than the screen (this caused the side-to-side shaking).
@@ -51,12 +56,12 @@ body { overflow-x: clip; }
 .thumb img { inset: 0; margin: auto; width: auto; height: auto; max-width: 100%; max-height: 100%; background: transparent; }
 .thumb:has(img) { background: #fff; }
 
-/* Cards: price and Compare button sit at the bottom; on very narrow cards the button wraps below the price */
+/* Cards: price on one line, full-width Compare button below it, so every card has the same footer */
 .card { display: flex; flex-direction: column; min-width: 0; }
 .card-body { display: flex; flex-direction: column; flex: 1; gap: 6px; min-width: 0; }
-.card-foot { margin-top: auto; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 8px; }
-.card-foot .price { white-space: nowrap; font-weight: 700; font-size: 0.92rem; }
-.btn-compare { white-space: nowrap; padding: 6px 9px; font-size: 0.82rem; }
+.card-foot { margin-top: auto; display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
+.card-foot .price { white-space: nowrap; font-weight: 700; font-size: 0.95rem; }
+.btn-compare { white-space: nowrap; width: 100%; text-align: center; padding: 7px 9px; font-size: 0.85rem; }
 .card-wrap[hidden] { display: none; }
 
 /* Compare tray: dark glass bar that matches the theme */

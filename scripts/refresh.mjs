@@ -2,9 +2,10 @@
 // The whole data pipeline in one command (this is what the GitHub workflow runs):
 //   1. discover new devices with Gemini + Google Search   (needs a Gemini key, optional)
 //   2. fetch specs from MobileAPI, phone-specs-api, and the Gemini web fallback
-//   3. download product photos for new devices             (needs MOBILEAPI_KEY)
-//   4. write AI analysis for new or changed devices        (any AI key, optional; see scripts/lib/ai.mjs)
-//   5. validate every device file
+//   3. fix storage and RAM numbers from the stored memory options (no credits used)
+//   4. download product photos for new devices             (needs MOBILEAPI_KEY)
+//   5. write AI analysis for new or changed devices        (any AI key, optional; see scripts/lib/ai.mjs)
+//   6. validate every device file
 // Only the final validation can stop the run. A failed or empty fetch no longer blocks photos and analysis.
 // Change the pipeline here and the workflow picks it up without being edited.
 import { spawnSync } from 'node:child_process';
@@ -40,6 +41,7 @@ run('Fetch specs', [
   '--prune-samples',
 ], { fatal: false });
 
+run('Fix memory numbers', ['scripts/normalize.mjs'], { fatal: false });
 run('Product photos', ['scripts/images.mjs', '--limit', '30', '--upgrade'], { fatal: false });
 run('AI analysis', ['scripts/enrich.mjs', '--limit', '30'], { fatal: false });
 run('Validate', ['scripts/validate.mjs']);
