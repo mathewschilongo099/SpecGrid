@@ -1,0 +1,32 @@
+/* Softer light theme: less glare, same layout. The dark theme is unchanged. Loaded last. */
+:root {
+  --bg: #e5e4e0;
+  --surface: #f3f2ee;
+  --surface-2: #e8e7e2;
+  --ink: #25272b;
+  --muted: #5d6066;
+  --line: #cdcbc4;
+  --brand-soft: #f1dcd2;
+  --thumb-bg: #ebeae6; /* soft frame behind product photos */
+  --thumb-blend: multiply; /* lets the white photo background melt into the frame */
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #121212;
+    --surface: #1c1c1c;
+    --surface-2: #262626;
+    --ink: #ececec;
+    --muted: #a8a8a8;
+    --line: #333333;
+    --brand-soft: #3a2118;
+    --thumb-bg: #ffffff;
+    --thumb-blend: normal;
+  }
+}
+
+body { background: var(--bg); color: var(--ink); }
+.thumb:has(img) { background: var(--thumb-bg); }
+.thumb img { mix-blend-mode: var(--thumb-blend); }
+
+/* Search boxes and fields follow the theme instead of being pure white */
+.site-header .search input, .hero-search input, .add input, .search-lg input { background: var(--surface); color: var(--ink); }
