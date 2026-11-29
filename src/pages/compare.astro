@@ -40,6 +40,15 @@ import Base from '../layouts/Base.astro';
     const catLabel = (c) => (data.categories[c] ? data.categories[c].label : c);
     const sameRow = (cells) => (new Set(cells).size === 1 ? 'row-same' : 'row-diff');
 
+    /* Source text often runs items together, e.g. "(15W - China)4.5W reverse wired". Put them on separate lines. */
+    const tidy = (s) =>
+      String(s)
+        .replace(/\)(?=[A-Za-z0-9])/g, ')\n')
+        .replace(/(min)(?=\d)/g, '$1\n')
+        .replace(/\s*·\s*/g, '\n')
+        .replace(/^\n+/, '')
+        .trim();
+
     /* Price text for a device: the real price, TBA for unreleased devices, otherwise an invitation to check. */
     function priceLabel(d) {
       if (typeof d.metrics.priceUSD === 'number') return `$${d.metrics.priceUSD.toLocaleString('en-US')}`;
@@ -117,7 +126,9 @@ import Base from '../layouts/Base.astro';
       let body = '';
 
       for (const group of data.groups) {
+        if (group === 'Price') continue; // source prices are often in another currency
         let rows = '';
+        const shown = new Set();
         for (const def of data.metrics) {
           if (def.group !== group || !def.categories.some((c) => cats.has(c))) continue;
           const vals = devs.map((d) => d.metrics[def.key]);
@@ -127,6 +138,7 @@ import Base from '../layouts/Base.astro';
           if (def.better && nums.length > 1 && new Set(nums).size > 1) {
             best = def.better === 'higher' ? Math.max(...nums) : Math.min(...nums);
           }
+          shown.add(def.label.toLowerCase());
           rows += `<tr class="${sameRow(vals.map((v) => fmt(def, v)))}"><th scope="row">${esc(def.label)}</th>${vals
             .map((v, i) => {
               const isBest = best !== null && v === best;
@@ -138,11 +150,13 @@ import Base from '../layouts/Base.astro';
         const labels = [];
         devs.forEach((d) => Object.keys(d.specs[group] || {}).forEach((l) => labels.includes(l) || labels.push(l)));
         for (const l of labels) {
+          // A spec line that repeats a number row above (same label, or "Size" for screen size) is left out.
+          if (shown.has(l.toLowerCase()) || (l === 'Size' && shown.has('screen size'))) continue;
           const cells = devs.map((d) => {
             const v = (d.specs[group] || {})[l];
-            return v === undefined ? '—' : val(v);
+            return v === undefined ? '—' : tidy(val(v));
           });
-          rows += `<tr class="${sameRow(cells)}"><th scope="row">${esc(l)}</th>${cells.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`;
+          rows += `<tr class="${sameRow(cells)}"><th scope="row">${esc(l)}</th>${cells.map((c) => `<td style="white-space:pre-line">${esc(c)}</td>`).join('')}</tr>`;
         }
         if (rows) body += `<tr class="grp"><th colspan="${devs.length + 1}">${esc(group)}</th></tr>${rows}`;
       }

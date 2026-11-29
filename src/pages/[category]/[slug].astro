@@ -34,17 +34,35 @@ const similar = (await allDevices())
   .sort((a, b) => Math.abs(releaseTs(a.data.released) - self) - Math.abs(releaseTs(b.data.released) - self))
   .slice(0, 4);
 
-const sections = GROUPS.map((group) => {
-  const rows: [string, string][] = [];
-  for (const m of METRICS) {
-    const v = d.metrics[m.key];
-    if (m.group === group && m.categories.includes(d.category) && typeof v === 'number') {
+// Source text often runs items together, e.g. "(15W - China)4.5W reverse wired". Put them on separate lines.
+const tidy = (v: string) =>
+  String(v)
+    .replace(/\)(?=[A-Za-z0-9])/g, ')\n')
+    .replace(/(min)(?=\d)/g, '$1\n')
+    .replace(/\s*·\s*/g, '\n')
+    .replace(/^\n+/, '')
+    .trim();
+
+// When the spec text already covers a number (same label, or a longer version of it), show the text only once.
+const COVERED_BY: Record<string, string[]> = { 'Screen size': ['Size'], Thickness: ['Dimensions'], 'Wired charging': ['Charging'] };
+
+// The "Price" group is left out: the source price is often in another currency (for example rupees).
+const sections = GROUPS.filter((group) => group !== 'Price')
+  .map((group) => {
+    const specs = d.specs[group] ?? {};
+    const have = new Set(Object.keys(specs).map((k) => k.toLowerCase()));
+    const rows: [string, string][] = [];
+    for (const m of METRICS) {
+      const v = d.metrics[m.key];
+      if (m.group !== group || !m.categories.includes(d.category) || typeof v !== 'number') continue;
+      if (have.has(m.label.toLowerCase())) continue;
+      if ((COVERED_BY[m.label] ?? []).some((l) => have.has(l.toLowerCase()))) continue;
       rows.push([m.label, fmtMetric(m, v)]);
     }
-  }
-  for (const [label, value] of Object.entries(d.specs[group] ?? {})) rows.push([label, fmtValue(value)]);
-  return { group, rows };
-}).filter((s) => s.rows.length > 0);
+    for (const [label, value] of Object.entries(specs)) rows.push([label, tidy(fmtValue(value))]);
+    return { group, rows };
+  })
+  .filter((s) => s.rows.length > 0);
 
 // Structured data for search engines. Absolute URLs are used when the site address is configured.
 const abs = (p: string) => (Astro.site ? new URL(p, Astro.site).href : p);
@@ -145,7 +163,7 @@ const jsonLd = [
         <table class="spec-table">
           <tbody>
             {s.rows.map(([label, value]) => (
-              <tr><th scope="row">{label}</th><td>{value}</td></tr>
+              <tr><th scope="row">{label}</th><td style="white-space:pre-line">{value}</td></tr>
             ))}
           </tbody>
         </table>
