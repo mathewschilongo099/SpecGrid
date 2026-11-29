@@ -5,6 +5,7 @@
 //   3. download product photos for new devices             (needs MOBILEAPI_KEY)
 //   4. write AI analysis for new or changed devices        (any AI key, optional; see scripts/lib/ai.mjs)
 //   5. validate every device file
+// Only the final validation can stop the run. A failed or empty fetch no longer blocks photos and analysis.
 // Change the pipeline here and the workflow picks it up without being edited.
 import { spawnSync } from 'node:child_process';
 
@@ -37,7 +38,7 @@ run('Fetch specs', [
   '--limit', '2',
   '--skip-existing',
   '--prune-samples',
-]);
+], { fatal: false });
 
 run('Product photos', ['scripts/images.mjs', '--limit', '30', '--upgrade'], { fatal: false });
 run('AI analysis', ['scripts/enrich.mjs', '--limit', '30'], { fatal: false });

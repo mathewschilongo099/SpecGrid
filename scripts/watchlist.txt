@@ -1,5 +1,6 @@
 # Devices the refresh looks up, one search term per line.
 # Lines starting with # are ignored. Add or remove models any time.
+# Terms that already have data are skipped, so the list can grow without extra cost.
 # Phones
 iPhone 17 Pro
 iPhone 16 Pro
@@ -10,11 +11,9 @@ Pixel 10 Pro
 Pixel 9 Pro
 Xiaomi 15
 Redmi Note 14 Pro
-OnePlus 13
 Tecno Camon 40
 Infinix Note 50
 # Tablets
 iPad Pro 13
 Galaxy Tab S10 Ultra
-# Laptops
-MacBook Air 13 M3
+# Laptops: MobileAPI.dev has no release date for the ones tried (MacBook Air M3, Dell XPS 13), so none are listed yet.
