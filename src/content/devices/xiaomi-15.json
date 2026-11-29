@@ -6,13 +6,14 @@
   "source": "mobileapi",
   "metrics": {
     "displayInches": 6.36,
-    "refreshHz": 300,
+    "refreshHz": 120,
     "storageGB": 256,
     "ramGB": 12,
     "batteryMAh": 5240,
     "chargeW": 50,
     "weightG": 191,
-    "thicknessMM": 8.08
+    "thicknessMM": 8.08,
+    "peakNits": 3200
   },
   "specs": {
     "Display": {

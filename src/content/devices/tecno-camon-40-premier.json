@@ -10,7 +10,8 @@
     "storageGB": 256,
     "ramGB": 12,
     "batteryMAh": 5100,
-    "thicknessMM": 7.7
+    "thicknessMM": 7.7,
+    "peakNits": 4500
   },
   "specs": {
     "Display": {

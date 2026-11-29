@@ -15,7 +15,8 @@
     "batteryMAh": 4823,
     "chargeW": 25,
     "weightG": 233,
-    "thicknessMM": 8.8
+    "thicknessMM": 8.8,
+    "priceUSD": 1199
   },
   "specs": {
     "Display": {

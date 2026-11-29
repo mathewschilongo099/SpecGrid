@@ -11,7 +11,8 @@
     "ramGB": 8,
     "batteryMAh": 5500,
     "weightG": 180,
-    "thicknessMM": 8.24
+    "thicknessMM": 8.24,
+    "peakNits": 1800
   },
   "specs": {
     "Display": {

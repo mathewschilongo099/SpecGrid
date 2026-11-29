@@ -12,7 +12,8 @@
     "batteryMAh": 5200,
     "chargeW": 100,
     "weightG": 209,
-    "thicknessMM": 7.99
+    "thicknessMM": 7.99,
+    "peakNits": 1300
   },
   "specs": {
     "Display": {

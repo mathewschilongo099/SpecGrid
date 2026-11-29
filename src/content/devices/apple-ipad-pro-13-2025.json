@@ -9,7 +9,8 @@
     "refreshHz": 120,
     "storageGB": 256,
     "weightG": 579,
-    "thicknessMM": 5.1
+    "thicknessMM": 5.1,
+    "peakNits": 1600
   },
   "specs": {
     "Display": {

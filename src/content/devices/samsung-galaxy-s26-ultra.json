@@ -12,7 +12,9 @@
     "batteryMAh": 5000,
     "chargeW": 60,
     "weightG": 214,
-    "thicknessMM": 7.9
+    "thicknessMM": 7.9,
+    "peakNits": 2600,
+    "priceUSD": 1299.99
   },
   "specs": {
     "Display": {
