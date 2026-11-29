@@ -1,7 +1,11 @@
 /* Side menu (three-lines button) and sharper handling of small product photos. Loaded after theme.css. */
 
+/* Header fix: global.css also uses the class "bar" for progress bars (height 8px, hidden overflow),
+   which squashed the header and hid the menu button. Undo that for the header only. */
+.site-header .bar { height: auto; overflow: visible; background: none; border-radius: 0; }
+
 /* Menu button in the header */
-.menu-btn { display: grid; gap: 4px; align-content: center; background: none; border: 0; padding: 8px; border-radius: var(--radius); cursor: pointer; }
+.menu-btn { display: grid; gap: 4px; align-content: center; background: none; border: 0; padding: 8px; border-radius: var(--radius); cursor: pointer; flex: none; }
 .menu-btn span { display: block; width: 22px; height: 2px; background: #fff; }
 .menu-btn:hover { background: #444; }
 
@@ -32,5 +36,7 @@
   .nav { display: none; }
 }
 
-/* Small photos keep their real size instead of being stretched into a blur */
-.thumb img { inset: 0; margin: auto; width: auto; height: auto; max-width: 100%; max-height: 100%; }
+/* Small photos keep their real size instead of being stretched into a blur,
+   on a white frame so the white photo background blends in */
+.thumb img { inset: 0; margin: auto; width: auto; height: auto; max-width: 100%; max-height: 100%; background: transparent; }
+.thumb:has(img) { background: #fff; }
