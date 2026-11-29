@@ -1,0 +1,20 @@
+/* Easier-to-read spec pages. Imported by the device page only. */
+
+/* Quick links to each spec group */
+.jump { display: flex; gap: 8px; overflow-x: auto; padding: 4px 0 12px; scrollbar-width: none; max-width: 100%; }
+.jump::-webkit-scrollbar { display: none; }
+.jump a { flex: none; white-space: nowrap; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; font-size: 13px; color: var(--ink); }
+.jump a:hover { border-color: var(--brand); color: var(--brand); }
+.spec-block { scroll-margin-top: 72px; }
+
+/* Comfortable line spacing for long values */
+.spec-table td { line-height: 1.55; overflow-wrap: anywhere; }
+
+/* On phones each spec is a small label with its value underneath, so long text gets the full width */
+@media (max-width: 700px) {
+  .spec-table, .spec-table tbody, .spec-table tr, .spec-table th, .spec-table td { display: block; width: 100%; }
+  .spec-table tr { padding: 10px 14px; border-bottom: 1px solid var(--line); }
+  .spec-table tr:last-child { border-bottom: 0; }
+  .spec-table th { padding: 0 0 3px; border: 0; background: none; font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+  .spec-table td { padding: 0; border: 0; font-size: 15px; }
+}
