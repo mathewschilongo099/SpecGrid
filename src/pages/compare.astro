@@ -30,6 +30,7 @@ import Base from '../layouts/Base.astro';
     let data = null;
     let selected = [];
     let profile = 'overall';
+    let showDiff = false;
 
     const fmt = (def, v) =>
       typeof v === 'number'
@@ -37,6 +38,15 @@ import Base from '../layouts/Base.astro';
         : '—';
     const val = (v) => (v === true ? 'Yes' : v === false ? 'No' : String(v));
     const catLabel = (c) => (data.categories[c] ? data.categories[c].label : c);
+    const sameRow = (cells) => (new Set(cells).size === 1 ? 'row-same' : 'row-diff');
+
+    /* Price text for a device: the real price, TBA for unreleased devices, otherwise an invitation to check. */
+    function priceLabel(d) {
+      if (typeof d.metrics.priceUSD === 'number') return `$${d.metrics.priceUSD.toLocaleString('en-US')}`;
+      const r = d.released ? String(d.released) : '';
+      const when = r.length === 4 ? new Date(`${r}-12-31`) : new Date(r);
+      return r && !Number.isNaN(when.getTime()) && when > new Date() ? 'TBA' : 'Check price';
+    }
 
     /* Score = weighted average of (value / best value), only over metrics every selected device has. */
     function scoreAll(devs) {
@@ -117,7 +127,7 @@ import Base from '../layouts/Base.astro';
           if (def.better && nums.length > 1 && new Set(nums).size > 1) {
             best = def.better === 'higher' ? Math.max(...nums) : Math.min(...nums);
           }
-          rows += `<tr><th scope="row">${esc(def.label)}</th>${vals
+          rows += `<tr class="${sameRow(vals.map((v) => fmt(def, v)))}"><th scope="row">${esc(def.label)}</th>${vals
             .map((v, i) => {
               const isBest = best !== null && v === best;
               if (isBest) wins[i]++;
@@ -128,12 +138,11 @@ import Base from '../layouts/Base.astro';
         const labels = [];
         devs.forEach((d) => Object.keys(d.specs[group] || {}).forEach((l) => labels.includes(l) || labels.push(l)));
         for (const l of labels) {
-          rows += `<tr><th scope="row">${esc(l)}</th>${devs
-            .map((d) => {
-              const v = (d.specs[group] || {})[l];
-              return `<td>${v === undefined ? '—' : esc(val(v))}</td>`;
-            })
-            .join('')}</tr>`;
+          const cells = devs.map((d) => {
+            const v = (d.specs[group] || {})[l];
+            return v === undefined ? '—' : val(v);
+          });
+          rows += `<tr class="${sameRow(cells)}"><th scope="row">${esc(l)}</th>${cells.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`;
         }
         if (rows) body += `<tr class="grp"><th colspan="${devs.length + 1}">${esc(group)}</th></tr>${rows}`;
       }
@@ -145,6 +154,7 @@ import Base from '../layouts/Base.astro';
       const tabs = `<div class="tabs" role="tablist" aria-label="Scoring profile">
         ${data.profiles.map((p) => `<button class="tab ${p.id === profile ? 'active' : ''}" role="tab" type="button" data-profile="${esc(p.id)}">${esc(p.label)}</button>`).join('')}
         <span class="spacer"></span>
+        <button class="btn-ghost" type="button" id="diff" aria-pressed="${showDiff}">${showDiff ? '✓ ' : ''}Highlight differences</button>
         <button class="btn-ghost" type="button" id="copy">Copy link</button>
       </div>`;
 
@@ -162,13 +172,10 @@ import Base from '../layouts/Base.astro';
         <p class="muted" style="font-size:13px;margin-top:10px">${used ? `Score uses ${used} metric${used === 1 ? '' : 's'} that every selected device has.` : 'Not enough shared numeric specs to score these devices yet.'}</p>`;
 
       const head = `<thead><tr><th></th>${devs
-        .map((d) => {
-          const price = typeof d.metrics.priceUSD === 'number' ? `$${d.metrics.priceUSD.toLocaleString('en-US')}` : 'Price n/a';
-          return `<th scope="col"><a href="/${d.category}/${esc(d.slug)}">${esc(d.name)}</a><span>${price}</span></th>`;
-        })
+        .map((d) => `<th scope="col"><a href="/${d.category}/${esc(d.slug)}">${esc(d.name)}</a><span>${priceLabel(d)}</span></th>`)
         .join('')}</tr></thead>`;
 
-      return `${tabs}${cards}<div class="table-wrap"><table class="cmp">${head}<tbody>${body}</tbody></table></div>`;
+      return `${tabs}${cards}<div class="table-wrap ${showDiff ? 'hl' : ''}"><table class="cmp" style="min-width:${120 + devs.length * 150}px">${head}<tbody>${body}</tbody></table></div>`;
     }
 
     function render() {
@@ -196,6 +203,9 @@ import Base from '../layouts/Base.astro';
         render();
       } else if (prof && data) {
         profile = prof.dataset.profile;
+        render();
+      } else if (t.closest('#diff') && data) {
+        showDiff = !showDiff;
         render();
       } else if (t.closest('#copy')) {
         navigator.clipboard?.writeText(location.href);

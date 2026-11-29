@@ -45,12 +45,37 @@ const sections = GROUPS.map((group) => {
   for (const [label, value] of Object.entries(d.specs[group] ?? {})) rows.push([label, fmtValue(value)]);
   return { group, rows };
 }).filter((s) => s.rows.length > 0);
+
+// Structured data for search engines. Absolute URLs are used when the site address is configured.
+const abs = (p: string) => (Astro.site ? new URL(p, Astro.site).href : p);
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'Product',
+    name: d.name,
+    brand: { '@type': 'Brand', name: d.brand },
+    category: info.singular,
+    description: analysis?.summary ?? `${d.name} full specifications, release date and price.`,
+    ...(d.image ? { image: abs(d.image) } : {}),
+    ...(d.released ? { releaseDate: d.released } : {}),
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: abs('/') },
+      { '@type': 'ListItem', position: 2, name: info.label, item: abs(`/${d.category}`) },
+      { '@type': 'ListItem', position: 3, name: d.name },
+    ],
+  },
+];
 ---
 
 <Base
   title={d.name}
   description={analysis?.summary ?? `${d.name} full specifications, release date and price. Compare it with other ${info.label.toLowerCase()}.`}
 >
+  <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
   <div class="container">
     <nav class="crumbs" aria-label="Breadcrumb">
       <a href="/">Home</a><span>/</span><a href={`/${d.category}`}>{info.label}</a><span>/</span><span>{d.name}</span>
