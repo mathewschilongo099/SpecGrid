@@ -1,6 +1,6 @@
 ---
 import { slugOf, urlFor, type Device } from '../lib/devices';
-import { fmtPrice, hue, keySpecs, releaseLabel } from '../lib/format';
+import { fmtPrice, hue, keySpecs, releaseLabel, releaseTs } from '../lib/format';
 
 interface Props {
   device: Device;
@@ -9,6 +9,13 @@ interface Props {
 const { device } = Astro.props;
 const d = device.data;
 const specs = keySpecs(d);
+// No stored price: unreleased devices say TBA, released ones invite a price check.
+const priceText =
+  typeof d.metrics.priceUSD === 'number'
+    ? fmtPrice(d.metrics.priceUSD)
+    : releaseTs(d.released) > Date.now()
+      ? 'TBA'
+      : 'Check price';
 ---
 
 <article class="card">
@@ -27,7 +34,7 @@ const specs = keySpecs(d);
       ))}
     </ul>
     <div class="card-foot">
-      <span class="price">{fmtPrice(d.metrics.priceUSD)}</span>
+      <span class="price">{priceText}</span>
       <button class="btn-compare" type="button" data-compare-toggle={slugOf(device)} aria-pressed="false">+ Compare</button>
     </div>
   </div>

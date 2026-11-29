@@ -8,7 +8,7 @@ import { CATEGORIES, type Category } from '../lib/metrics';
 import { slugify } from '../lib/format';
 
 const devices = await allDevices();
-const latest = devices.slice(0, 12);
+const shown = devices.slice(0, 60);
 
 const brandCounts = new Map<string, number>();
 for (const d of devices) brandCounts.set(d.data.brand, (brandCounts.get(d.data.brand) ?? 0) + 1);
@@ -42,11 +42,31 @@ const matchups = cats
     <div class="home-main">
       <section>
         <div class="section-head"><h2>Latest devices</h2></div>
+
+        <div class="filters" role="group" aria-label="Quick filters">
+          <button class="fpill active" type="button" data-f="all">All</button>
+          {cats.filter((c) => c.count > 0).map((c) => (
+            <button class="fpill" type="button" data-f={c.key}>{c.label}</button>
+          ))}
+          <button class="fpill" type="button" data-f="y2026">2026 releases</button>
+          <button class="fpill" type="button" data-f="u500">Under $500</button>
+          <button class="fpill" type="button" data-f="ram12">12GB+ RAM</button>
+        </div>
+
         <div class="grid">
-          {latest.map((d) => (
-            <div class="card-wrap"><DeviceCard device={d} /></div>
+          {shown.map((d) => (
+            <div
+              class="card-wrap"
+              data-cat={d.data.category}
+              data-year={String(d.data.released ?? '').slice(0, 4)}
+              data-price={typeof d.data.metrics.priceUSD === 'number' ? d.data.metrics.priceUSD : ''}
+              data-ram={typeof d.data.metrics.ramGB === 'number' ? d.data.metrics.ramGB : ''}
+            >
+              <DeviceCard device={d} />
+            </div>
           ))}
         </div>
+        <p class="filter-empty" id="filter-empty" hidden>No devices match this filter yet.</p>
       </section>
 
       <AdSlot slot="home-mid" />
@@ -86,4 +106,28 @@ const matchups = cats
       <AdSlot slot="home-side" />
     </aside>
   </div>
+
+  <script>
+    const pills = document.querySelectorAll<HTMLElement>('.fpill');
+    const cards = document.querySelectorAll<HTMLElement>('.home-main .card-wrap');
+    const empty = document.getElementById('filter-empty');
+
+    function apply(f: string) {
+      let shownCount = 0;
+      cards.forEach((el) => {
+        const ds = el.dataset;
+        let ok = true;
+        if (f === 'y2026') ok = ds.year === '2026';
+        else if (f === 'u500') ok = ds.price !== '' && Number(ds.price) < 500;
+        else if (f === 'ram12') ok = ds.ram !== '' && Number(ds.ram) >= 12;
+        else if (f !== 'all') ok = ds.cat === f;
+        el.hidden = !ok;
+        if (ok) shownCount++;
+      });
+      pills.forEach((p) => p.classList.toggle('active', p.dataset.f === f));
+      if (empty) empty.hidden = shownCount > 0;
+    }
+
+    pills.forEach((p) => p.addEventListener('click', () => apply(p.dataset.f ?? 'all')));
+  </script>
 </Base>
