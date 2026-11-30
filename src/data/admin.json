@@ -1,24 +1,7 @@
 {
   "hidden": [
     "apple-ipad-pro-13-2025",
-    "samsung-galaxy-tab-s10",
-    "xiaomi-15",
-    "redmi-note-14-pro",
-    "samsung-galaxy-s25-ultra",
-    "tecno-camon-30-loewe",
-    "apple-iphone-16-pro-max",
-    "apple-iphone-17-pro",
-    "infinix-note-50-pro-5g",
-    "redmi-note-14-pro-global",
-    "samsung-galaxy-s26-ultra",
-    "samsung-galaxy-a56",
-    "infinix-note-50",
-    "apple-iphone-17-pro-max",
-    "samsung-galaxy-s20-ultra",
-    "google-pixel-10-pro",
-    "google-pixel-10-pro-xl",
-    "google-pixel-9-pro",
-    "tecno-camon-40-premier"
+    "apple-iphone-16-pro-max"
   ],
   "affiliates": {
     "apple-iphone-16-pro": [
@@ -28,5 +11,24 @@
       }
     ]
   },
-  "site": {}
+  "site": {},
+  "deleted": [
+    "apple-iphone-17-pro",
+    "apple-iphone-17-pro-max",
+    "google-pixel-10-pro",
+    "google-pixel-10-pro-xl",
+    "google-pixel-9-pro",
+    "infinix-note-50",
+    "infinix-note-50-pro-5g",
+    "redmi-note-14-pro",
+    "redmi-note-14-pro-global",
+    "samsung-galaxy-a56",
+    "samsung-galaxy-s20-ultra",
+    "samsung-galaxy-s25-ultra",
+    "samsung-galaxy-s26-ultra",
+    "samsung-galaxy-tab-s10",
+    "tecno-camon-30-loewe",
+    "tecno-camon-40-premier",
+    "xiaomi-15"
+  ]
 }
