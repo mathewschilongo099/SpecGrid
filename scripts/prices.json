@@ -24,10 +24,5 @@
     "usd": 1199,
     "note": "US launch price, 256GB",
     "source": "admin"
-  },
-  "samsung-galaxy-s26-ultra": {
-    "usd": 1299.99,
-    "note": "US launch price, 12GB + 256GB. Samsung raised it later in 2026.",
-    "source": "admin"
   }
 }
