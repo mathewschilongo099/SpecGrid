@@ -1,0 +1,6 @@
+/*
+  X-Robots-Tag: noindex, nofollow
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  Content-Security-Policy: default-src 'self'; img-src 'self' data: blob: https://raw.githubusercontent.com; connect-src https://api.github.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'

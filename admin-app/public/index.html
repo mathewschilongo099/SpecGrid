@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>SpecGrid admin</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top"><b>SpecGrid admin</b><a id="site" target="_blank" rel="noopener" hidden>View site</a><button id="logout" hidden>Log out</button></header>
+  <nav id="tabs" hidden>
+    <button data-act="tab" data-tab="list">Devices</button>
+    <button data-act="tab" data-tab="auto">Find phones</button>
+    <button data-act="tab" data-tab="history">History</button>
+    <button data-act="tab" data-tab="site">Settings</button>
+  </nav>
+  <main id="app"></main>
+  <div id="selbar" hidden></div>
+  <div id="toast" role="status"></div>
+  <script src="app.js"></script>
+</body>
+</html>
