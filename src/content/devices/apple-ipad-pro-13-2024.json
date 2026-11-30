@@ -1,0 +1,43 @@
+{
+  "name": "Apple iPad Pro 13 2024",
+  "brand": "Apple",
+  "category": "tablets",
+  "released": "2024",
+  "source": "mobileapi",
+  "metrics": {
+    "displayInches": 13,
+    "refreshHz": 120,
+    "storageGB": 256,
+    "ramGB": 8,
+    "weightG": 582,
+    "thicknessMM": 5.1,
+    "peakNits": 1600
+  },
+  "specs": {
+    "Display": {
+      "Panel": "Color / OLED16,7M colors, 120 Hz2064 x 2752 px (13.00\") 265 ppimax. luminance 1600 nitów [cd/m²]contrast 2000000:1∼86.2% screen-to-body ratio",
+      "Size": "13.00 inches",
+      "Resolution": "2064 x 2752 pixels"
+    },
+    "Performance": {
+      "Chipset": "Apple M4Number of cores: 10",
+      "CPU": "10 cores"
+    },
+    "Memory": {
+      "Configurations": "1000 GB2000 GB256 GB512 GB RAM: 16 GB8 GB"
+    },
+    "Battery": {
+      "Type": "Li-Po"
+    },
+    "Software": {
+      "OS": "iPadOS 17"
+    },
+    "Design": {
+      "Dimensions": "281.60 x 215.50 x 5.10 mm",
+      "Weight": "582.00 g",
+      "SIM": "Available in 2 variants:eSIMNo"
+    }
+  },
+  "updated": "2026-11-30",
+  "image": "/img/devices/apple-ipad-pro-13-2024.png"
+}

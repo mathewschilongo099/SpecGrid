@@ -1,0 +1,48 @@
+{
+  "name": "Xiaomi 15",
+  "brand": "Xiaomi",
+  "category": "smartphones",
+  "released": "2024",
+  "source": "mobileapi",
+  "metrics": {
+    "displayInches": 6.36,
+    "refreshHz": 120,
+    "storageGB": 256,
+    "ramGB": 12,
+    "batteryMAh": 5240,
+    "chargeW": 50,
+    "weightG": 191,
+    "thicknessMM": 8.08,
+    "peakNits": 3200
+  },
+  "specs": {
+    "Display": {
+      "Panel": "Color / LTPO OLED68,7 billions colors, 120 Hz, Touch sampling rate 300 Hz1200 x 2670 px (6.36\") 460 ppimax. luminance 3200 nitów [cd/m²], 100% DCI-P3∼90.0% screen-to-body ratio",
+      "Size": "6.36 inches",
+      "Resolution": "1200 x 2670 pixels"
+    },
+    "Performance": {
+      "Chipset": "Qualcomm Snapdragon 8 Elite SM8750-ABProcessor clock: 4.32 GHzNumber of cores: 8GPU: Adreno 830",
+      "CPU": "4.32 GHz, 8 cores",
+      "GPU": "Adreno 830"
+    },
+    "Memory": {
+      "Configurations": "1000 GB, 256 GB, 512 GB RAM: 12 GB16 GB"
+    },
+    "Battery": {
+      "Type": "Si-Car 5240 mAh",
+      "Charging": "Wireless: Charger power 50 W"
+    },
+    "Software": {
+      "OS": "Android, HyperOS 2"
+    },
+    "Design": {
+      "Dimensions": "152.30 x 71.20 x 8.08 mm",
+      "Weight": "191.00 g",
+      "SIM": "nanoSIM, nanoSIM",
+      "Other": "IP68"
+    }
+  },
+  "updated": "2026-11-30",
+  "image": "/img/devices/xiaomi-15.png"
+}

@@ -1,0 +1,49 @@
+{
+  "name": "Infinix Note 50",
+  "brand": "Infinix",
+  "category": "smartphones",
+  "released": "2025",
+  "source": "mobileapi",
+  "metrics": {
+    "displayInches": 6.78,
+    "refreshHz": 144,
+    "storageGB": 256,
+    "ramGB": 8,
+    "batteryMAh": 5200,
+    "chargeW": 45,
+    "weightG": 199,
+    "thicknessMM": 7.55,
+    "peakNits": 1300
+  },
+  "specs": {
+    "Display": {
+      "Panel": "Color / AMOLED1,07 billions colors, 144 Hz, Touch sampling rate 180 Hz1080 x 2436 px (6.78\") 393 ppimax. luminance 1300 nitów [cd/m²], 100% DCI-P3∼90.4% screen-to-body ratio",
+      "Size": "6.78 inches",
+      "Resolution": "1080 x 2436 pixels"
+    },
+    "Performance": {
+      "Chipset": "MediaTek Helio G100 MT6789HProcessor clock: 2.20 GHzNumber of cores: 8GPU: ARM Mali G57 MC2",
+      "CPU": "2.20 GHz, 8 cores",
+      "GPU": "ARM Mali G57 MC2"
+    },
+    "Memory": {
+      "Configurations": "256 GB RAM: 8 GB",
+      "Card slot": "microSD, microSDHC, microSDXC (up to 2 TB)"
+    },
+    "Battery": {
+      "Type": "Li-Po 5200 mAh",
+      "Charging": "Quick Charge 3.0 up to 45 W, Wireless: Charger power 30 W"
+    },
+    "Software": {
+      "OS": "Android15, XOS 15"
+    },
+    "Design": {
+      "Dimensions": "163.26 x 74.43 x 7.55 mm",
+      "Weight": "199.00 g",
+      "SIM": "nanoSIM, nanoSIM",
+      "Other": "IP64"
+    }
+  },
+  "updated": "2026-11-30",
+  "image": "/img/devices/infinix-note-50.png"
+}

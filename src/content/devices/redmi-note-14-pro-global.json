@@ -1,0 +1,48 @@
+{
+  "name": "Redmi Note 14 Pro Global",
+  "brand": "Redmi",
+  "category": "smartphones",
+  "released": "2025",
+  "source": "mobileapi",
+  "metrics": {
+    "displayInches": 6.67,
+    "refreshHz": 120,
+    "storageGB": 128,
+    "ramGB": 8,
+    "batteryMAh": 5500,
+    "weightG": 180,
+    "thicknessMM": 8.24,
+    "peakNits": 1800
+  },
+  "specs": {
+    "Display": {
+      "Panel": "Color / AMOLED1,07G colors, 120 Hz1080 x 2400 px (6.67\") 395 ppimax. luminance 1800 nitów [cd/m²]contrast 5000000:1, 100% DCI-P3∼88.4% screen-to-body ratio",
+      "Size": "6.67 inches",
+      "Resolution": "1080 x 2400 pixels",
+      "Protection": "Corning Gorilla Glass Victus 2"
+    },
+    "Performance": {
+      "Chipset": "MediaTek Helio G100 MT6789HProcessor clock: 2.20 GHzNumber of cores: 8GPU: ARM Mali G57 MC2",
+      "CPU": "2.20 GHz, 8 cores",
+      "GPU": "ARM Mali G57 MC2"
+    },
+    "Memory": {
+      "Configurations": "128 GB256 GB512 GBBuy memory card RAM: 12 GB8 GB",
+      "Card slot": "microSD, microSDHC, microSDXC (up to 1 TB)"
+    },
+    "Battery": {
+      "Type": "Li-Ion 5500 mAh"
+    },
+    "Software": {
+      "OS": "Android, HyperOS"
+    },
+    "Design": {
+      "Dimensions": "162.16 x 74.92 x 8.24 mm",
+      "Weight": "180.00 g",
+      "SIM": "nanoSIM, nanoSIM",
+      "Other": "IP64"
+    }
+  },
+  "updated": "2026-11-30",
+  "image": "/img/devices/redmi-note-14-pro-global.png"
+}

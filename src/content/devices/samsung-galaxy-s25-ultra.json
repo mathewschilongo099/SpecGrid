@@ -1,0 +1,77 @@
+{
+  "name": "Samsung Galaxy S25 Ultra",
+  "brand": "Samsung",
+  "category": "smartphones",
+  "released": "2025-02",
+  "source": "mobileapi",
+  "metrics": {
+    "displayInches": 6.9,
+    "refreshHz": 120,
+    "peakNits": 2600,
+    "cpuCores": 8,
+    "storageGB": 256,
+    "ramGB": 12,
+    "mainCameraMP": 200,
+    "batteryMAh": 5000,
+    "chargeW": 45,
+    "weightG": 218,
+    "thicknessMM": 8.2
+  },
+  "specs": {
+    "Display": {
+      "Panel": "Dynamic LTPO AMOLED 2X, 120Hz, HDR10+, 2600 nits (peak)",
+      "Size": "6.9 inches, 116.9 cm2(~92.5% screen-to-body ratio)",
+      "Resolution": "1440 x 3120 pixels, 19.5:9 ratio (~498 ppi density)",
+      "Protection": "Corning Gorilla Armor 2, Mohs level 6",
+      "Other": "DX anti-reflective coating"
+    },
+    "Performance": {
+      "Chipset": "Qualcomm SM8750-AC Snapdragon 8 Elite (3 nm)",
+      "CPU": "Octa-core (2x4.47 GHz Oryon V2 Phoenix L + 6x3.53 GHz Oryon V2 Phoenix M)",
+      "GPU": "Adreno 830 (1200 MHz)"
+    },
+    "Memory": {
+      "Configurations": "256GB 12GB RAM, 512GB 12GB RAM, 1TB 12GB RAM, 1TB 16GB RAM",
+      "Card slot": "No"
+    },
+    "Camera": {
+      "Main camera": "200 MP, f/1.7, 24mm (wide), 1/1.3\", 0.6µm, multi-directional PDAF, OIS10 MP, f/2.4, 67mm (telephoto), 1/3.52\", 1.12µm, PDAF, OIS, 3x optical zoom50 MP, f/3.4, 111mm (periscope telephoto), 1/2.52\", 0.7µm, PDAF, OIS, 5x optical zoom50 MP, f/1.9, 120˚ (ultrawide), 1/2.5\", 0.7µm, dual pixel PDAF, Super Steady video",
+      "Main camera features": "Laser AF, Best Face, LED flash, auto-HDR, panorama",
+      "Main camera video": "8K@24/30fps, 4K@30/60/120fps, 1080p@30/60/120/240fps, 10-bit HDR, HDR10+, stereo sound rec., gyro-EIS",
+      "Selfie camera": "12 MP, f/2.2, 26mm (wide), 1/3.2\", 1.12µm, dual pixel PDAF",
+      "Selfie camera video": "4K@30/60fps, 1080p@30fps"
+    },
+    "Battery": {
+      "Type": "Li-Ion 5000 mAh",
+      "Charging": "45W wired, PD3.0, 65% in 30 min15W wireless (Qi2 Ready)4.5W reverse wireless"
+    },
+    "Connectivity": {
+      "Network": "GSM / CDMA / HSPA / EVDO / LTE / 5G",
+      "Speed": "HSPA, LTE (up to 7CA), 5G",
+      "Wi-Fi": "Wi-Fi 802.11 a/b/g/n/ac/6e/7, tri-band, Wi-Fi Direct",
+      "Bluetooth": "5.4, A2DP, LE",
+      "Positioning": "GPS, GLONASS, BDS, GALILEO, QZSS",
+      "NFC": "Yes",
+      "USB": "USB Type-C 3.2, DisplayPort 1.2, OTG",
+      "Radio": "No"
+    },
+    "Software": {
+      "OS": "Android 15, up to 7 major Android upgrades, One UI 7"
+    },
+    "Design": {
+      "Dimensions": "162.8 x 77.6 x 8.2 mm (6.41 x 3.06 x 0.32 in)",
+      "Weight": "218 g (7.69 oz)",
+      "Build": "Glass front (Corning Gorilla Armor 2), glass back (Gorilla Glass Victus 2), titanium frame (grade 5)",
+      "SIM": "· Nano-SIM + Nano-SIM +eSIM+ eSIM (max 2 at a time) - INT· Nano-SIM + eSIM + eSIM (max 2 at a time) - USA· Nano-SIM + Nano-SIM - CN",
+      "Other": "IP68 dust tight and water resistant (immersible up to 1.5m for 30 min)Stylus",
+      "Speakers": "Yes, with stereo speakers",
+      "3.5mm jack": "No",
+      "Sensors": "Fingerprint (under display, ultrasonic), accelerometer, gyro, proximity, compass, barometer",
+      "Other features": "Samsung DeX, Samsung Wireless DeX (desktop experience support)Ultra Wideband (UWB) support"
+    },
+    "Price": {
+      "Price": "£ 734.97 / € 896.91 / $ 949.99 / C$ 1,186.00"
+    }
+  },
+  "updated": "2026-11-30"
+}
