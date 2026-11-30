@@ -5,11 +5,6 @@
     "note": "US launch price, 128GB",
     "source": "admin"
   },
-  "apple-iphone-17-pro": {
-    "usd": 1099,
-    "note": "US launch price, 256GB",
-    "source": "https://www.mactech.com/2025/09/09/apple-unveils-it-most-powerful-smartphones-ever-the-iphone-17-pro-and-iphone-17-pro-max/"
-  },
   "apple-iphone-17-pro-max": {
     "usd": 1199,
     "note": "US launch price, 256GB",
