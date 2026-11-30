@@ -10,11 +10,6 @@
     "note": "US launch price, 128GB (the Pixel 10 Pro launched at the same price)",
     "source": "https://www.tomsguide.com/phones/google-pixel-phones/google-pixel-10-pro-and-10-pro-xl-unveiled-price-release-date-specs-colors-and-all-the-upgrades"
   },
-  "google-pixel-10-pro": {
-    "usd": 999,
-    "note": "US launch price, 128GB",
-    "source": "https://www.tomsguide.com/phones/google-pixel-phones/google-pixel-10-pro-and-10-pro-xl-unveiled-price-release-date-specs-colors-and-all-the-upgrades"
-  },
   "google-pixel-10-pro-xl": {
     "usd": 1199,
     "note": "US launch price, 256GB",
