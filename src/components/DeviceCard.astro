@@ -21,7 +21,14 @@ const priceText =
 <article class="card">
   <a class="card-link" href={urlFor(device)} aria-label={d.name}></a>
   <div class="thumb" style={`--h:${hue(d.brand)}`}>
-    {d.image ? <img src={d.image} alt="" loading="lazy" /> : <span>{d.brand.slice(0, 1)}</span>}
+    {d.image ? (
+      <>
+        <img class="fill" src={d.image} alt="" aria-hidden="true" loading="lazy" />
+        <img src={d.image} alt="" loading="lazy" />
+      </>
+    ) : (
+      <span>{d.brand.slice(0, 1)}</span>
+    )}
   </div>
   <div class="card-body">
     <div>

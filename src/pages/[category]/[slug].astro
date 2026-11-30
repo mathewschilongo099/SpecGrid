@@ -147,7 +147,14 @@ const jsonLd = [
 
     <section class="device-head">
       <div class="thumb xl" style={`--h:${hue(d.brand)}`}>
-        {d.image ? <img src={d.image} alt={d.name} /> : <span>{d.brand.slice(0, 1)}</span>}
+        {d.image ? (
+          <>
+            <img class="fill" src={d.image} alt="" aria-hidden="true" />
+            <img src={d.image} alt={d.name} />
+          </>
+        ) : (
+          <span>{d.brand.slice(0, 1)}</span>
+        )}
       </div>
       <div class="device-meta">
         <p class="eyebrow"><a href={`/brands/${slugify(d.brand)}`}>{d.brand}</a> · {info.singular}</p>

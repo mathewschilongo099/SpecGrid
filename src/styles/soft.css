@@ -31,8 +31,8 @@ body { background: var(--bg); color: var(--ink); }
 /* Search boxes and fields follow the theme instead of being pure white */
 .site-header .search input, .hero-search input, .add input, .search-lg input { background: var(--surface); color: var(--ink); }
 
-/* Bigger product photos: the picture fills a taller frame instead of sitting small in the middle.
-   The photos from the data source are small, so they look softer the larger they are shown. */
+/* Product photos: a tall frame, with the photo fitted inside it.
+   The empty sides are filled with a blurred copy of the same photo, so there are no white bars. */
 .thumb:not(.sm):not(.xl) { height: 170px; }
 .thumb img { width: 100%; height: 100%; max-width: none; max-height: none; object-fit: contain; padding: 8px; }
 .thumb.xl { height: 300px; }
@@ -41,3 +41,9 @@ body { background: var(--bg); color: var(--ink); }
 @media (max-width: 800px) {
   .thumb.xl { height: 260px; }
 }
+.thumb img.fill {
+  position: absolute; inset: -24px; width: calc(100% + 48px); height: calc(100% + 48px);
+  object-fit: cover; padding: 0; filter: blur(22px); opacity: 0.95; mix-blend-mode: normal;
+}
+.thumb img:not(.fill) { position: absolute; z-index: 1; }
+.thumb:has(img.fill) img:not(.fill) { mix-blend-mode: normal; }
