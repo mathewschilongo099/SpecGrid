@@ -2,6 +2,7 @@
 import Base from '../../layouts/Base.astro';
 import '../../styles/analysis.css';
 import '../../styles/specs.css';
+import admin from '../../data/admin.json';
 import { allDevices, slugOf, urlFor, type Device } from '../../lib/devices';
 import { CATEGORIES, GROUPS, METRICS } from '../../lib/metrics';
 import { fmtMetric, fmtPrice, fmtValue, hue, keySpecs, releaseLabel, releaseTs, slugify } from '../../lib/format';
@@ -20,6 +21,10 @@ const slug = slugOf(device);
 const info = CATEGORIES[d.category];
 const tiles = keySpecs(d);
 const analysis = d.analysis;
+
+// Affiliate "Buy" links saved in the admin dashboard (src/data/admin.json).
+const affiliates = ((admin as { affiliates?: Record<string, { store: string; url: string }[]> }).affiliates ?? {})[slug] ?? [];
+const buyLinks = affiliates.filter((b) => b.store && /^https?:\/\//i.test(b.url));
 
 const subline = [
   `Released ${releaseLabel(d.released)}`,
@@ -173,6 +178,17 @@ const jsonLd = [
             <a class="btn-ghost" href={`/compare?d=${slug},${slugOf(similar[0])}`}>vs {similar[0].data.name}</a>
           )}
         </div>
+        {buyLinks.length > 0 && (
+          <div class="buy">
+            <p class="buy-title">Where to buy</p>
+            <div class="buy-links">
+              {buyLinks.map((b) => (
+                <a class="btn buy-btn" href={b.url} target="_blank" rel="sponsored nofollow noopener noreferrer">Buy on {b.store}</a>
+              ))}
+            </div>
+            <p class="muted buy-note">We may earn a commission from purchases made through these links, at no extra cost to you.</p>
+          </div>
+        )}
       </div>
     </section>
 
