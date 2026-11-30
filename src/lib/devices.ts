@@ -14,7 +14,7 @@ const hidden = new Set<string>((admin as { hidden?: string[] }).hidden ?? []);
 
 /** All visible devices, newest first. */
 export async function allDevices(): Promise<Device[]> {
-  const list = (await getCollection('devices')).filter((d) => !hidden.has(slugOf(d)));
+  const list = (await getCollection('devices')).filter((d) => !d.data.draft && !hidden.has(slugOf(d)));
   return list.sort(
     (a, b) =>
       releaseTs(b.data.released) - releaseTs(a.data.released) ||

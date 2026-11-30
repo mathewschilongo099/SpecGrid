@@ -8,14 +8,17 @@ import { askGrounded, parseJson } from './lib/gemini.mjs';
 
 const dry = process.argv.includes('--dry');
 const OUT = fileURLToPath(new URL('./watchlist.auto.txt', import.meta.url));
-const MAX_LINES = 200;
+const MAX_LINES = 400;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-// [category label, how many to ask for]
+// [what to search for, how many to ask for]
 const PLAN = [
-  ['smartphones', 12],
-  ['laptops', 8],
-  ['tablets', 6],
+  ['smartphones from Samsung, Apple and Google', 12],
+  ['smartphones from Tecno, Infinix and itel', 12],
+  ['smartphones from Xiaomi, Redmi, Poco, Oppo, vivo and realme', 12],
+  ['smartphones from Honor, Huawei, OnePlus, Motorola, Nokia (HMD) and Nothing', 10],
+  ['tablets', 4],
+  ['laptops', 4],
 ];
 
 const promptFor = (category, n) => `Today is ${new Date().toISOString().slice(0, 10)}.

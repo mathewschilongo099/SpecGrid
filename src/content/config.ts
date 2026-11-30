@@ -12,6 +12,10 @@ const devices = defineCollection({
     /** YYYY, YYYY-MM or YYYY-MM-DD */
     released: z.string().regex(/^\d{4}(-\d{2}(-\d{2})?)?$/),
     image: z.string().optional(),
+    /** Extra photos in display order. The first one is the main photo (same as "image"). */
+    images: z.array(z.object({ src: z.string(), label: z.string().optional() })).optional(),
+    /** New devices found by the automation stay off the site until published in the admin. */
+    draft: z.boolean().optional(),
     /** Where the data came from. "sample" marks demo data, "manual" is never overwritten by ingestion. */
     source: z.string().default('sample'),
     updated: z.string().optional(),
