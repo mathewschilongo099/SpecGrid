@@ -1,12 +1,48 @@
 {
   "_note": "Verified US launch prices in USD for the base storage model. Only devices listed here show a price; every other device shows 'Check price'. Add a line per device: the key is the device file name without .json.",
-  "apple-iphone-16-pro": { "usd": 999, "note": "US launch price, 128GB", "source": "https://www.aol.com/articles/cheapest-pro-version-apples-iphone-213053025.html" },
-  "apple-iphone-16-pro-max": { "usd": 1199, "note": "US launch price, 256GB", "source": "https://www.techradar.com/phones/iphone/iphone-17-prices-all-the-changes-explained-and-how-every-model-compares-to-google-and-samsung" },
-  "apple-iphone-17-pro": { "usd": 1099, "note": "US launch price, 256GB", "source": "https://www.mactech.com/2025/09/09/apple-unveils-it-most-powerful-smartphones-ever-the-iphone-17-pro-and-iphone-17-pro-max/" },
-  "apple-iphone-17-pro-max": { "usd": 1199, "note": "US launch price, 256GB", "source": "https://www.mactech.com/2025/09/09/apple-unveils-it-most-powerful-smartphones-ever-the-iphone-17-pro-and-iphone-17-pro-max/" },
-  "google-pixel-9-pro": { "usd": 999, "note": "US launch price, 128GB (the Pixel 10 Pro launched at the same price)", "source": "https://www.tomsguide.com/phones/google-pixel-phones/google-pixel-10-pro-and-10-pro-xl-unveiled-price-release-date-specs-colors-and-all-the-upgrades" },
-  "google-pixel-10-pro": { "usd": 999, "note": "US launch price, 128GB", "source": "https://www.tomsguide.com/phones/google-pixel-phones/google-pixel-10-pro-and-10-pro-xl-unveiled-price-release-date-specs-colors-and-all-the-upgrades" },
-  "google-pixel-10-pro-xl": { "usd": 1199, "note": "US launch price, 256GB", "source": "https://www.tomsguide.com/phones/google-pixel-phones/google-pixel-10-pro-and-10-pro-xl-unveiled-price-release-date-specs-colors-and-all-the-upgrades" },
-  "samsung-galaxy-s25-ultra": { "usd": 1299.99, "note": "US launch price, 256GB (the S26 Ultra launched at the same price)", "source": "https://www.sammobile.com/news/samsung-snuck-in-galaxy-s26-ultra-price-hike/" },
-  "samsung-galaxy-s26-ultra": { "usd": 1299.99, "note": "US launch price, 12GB + 256GB. Samsung raised it later in 2026.", "source": "https://www.androidauthority.com/samsung-galaxy-s26-3642775/" }
+  "apple-iphone-16-pro": {
+    "usd": 999,
+    "note": "US launch price, 128GB",
+    "source": "https://www.aol.com/articles/cheapest-pro-version-apples-iphone-213053025.html"
+  },
+  "apple-iphone-16-pro-max": {
+    "usd": 1199,
+    "note": "US launch price, 256GB",
+    "source": "https://www.techradar.com/phones/iphone/iphone-17-prices-all-the-changes-explained-and-how-every-model-compares-to-google-and-samsung"
+  },
+  "apple-iphone-17-pro": {
+    "usd": 1099,
+    "note": "US launch price, 256GB",
+    "source": "https://www.mactech.com/2025/09/09/apple-unveils-it-most-powerful-smartphones-ever-the-iphone-17-pro-and-iphone-17-pro-max/"
+  },
+  "apple-iphone-17-pro-max": {
+    "usd": 1199,
+    "note": "US launch price, 256GB",
+    "source": "https://www.mactech.com/2025/09/09/apple-unveils-it-most-powerful-smartphones-ever-the-iphone-17-pro-and-iphone-17-pro-max/"
+  },
+  "google-pixel-9-pro": {
+    "usd": 999,
+    "note": "US launch price, 128GB (the Pixel 10 Pro launched at the same price)",
+    "source": "https://www.tomsguide.com/phones/google-pixel-phones/google-pixel-10-pro-and-10-pro-xl-unveiled-price-release-date-specs-colors-and-all-the-upgrades"
+  },
+  "google-pixel-10-pro": {
+    "usd": 999,
+    "note": "US launch price, 128GB",
+    "source": "https://www.tomsguide.com/phones/google-pixel-phones/google-pixel-10-pro-and-10-pro-xl-unveiled-price-release-date-specs-colors-and-all-the-upgrades"
+  },
+  "google-pixel-10-pro-xl": {
+    "usd": 1199,
+    "note": "US launch price, 256GB",
+    "source": "https://www.tomsguide.com/phones/google-pixel-phones/google-pixel-10-pro-and-10-pro-xl-unveiled-price-release-date-specs-colors-and-all-the-upgrades"
+  },
+  "samsung-galaxy-s25-ultra": {
+    "usd": 1299.99,
+    "note": "US launch price, 256GB (the S26 Ultra launched at the same price)",
+    "source": "https://www.sammobile.com/news/samsung-snuck-in-galaxy-s26-ultra-price-hike/"
+  },
+  "samsung-galaxy-s26-ultra": {
+    "usd": 1299.99,
+    "note": "US launch price, 12GB + 256GB. Samsung raised it later in 2026.",
+    "source": "https://www.androidauthority.com/samsung-galaxy-s26-3642775/"
+  }
 }
