@@ -31,13 +31,21 @@
     },
     "Software": {
       "OS": "iPadOS 17"
-    },
-    "Design": {
-      "Dimensions": "281.60 x 215.50 x 5.10 mm",
-      "Weight": "582.00 g",
-      "SIM": "Available in 2 variants:eSIMNo"
     }
   },
   "updated": "2026-11-30",
-  "image": "/img/devices/apple-ipad-pro-13-2024.png"
+  "image": "/img/devices/apple-ipad-pro-13-2024--mx3ql4bf-0.jpg",
+  "images": [
+    {
+      "src": "/img/devices/apple-ipad-pro-13-2024--mx3ql4bf-0.jpg"
+    },
+    {
+      "src": "/img/devices/apple-ipad-pro-13-2024--mx3ql4bf-1.jpg",
+      "label": "Camera"
+    },
+    {
+      "src": "/img/devices/apple-ipad-pro-13-2024--mx3ql4bf-2.jpg",
+      "label": "Back"
+    }
+  ]
 }
