@@ -9,6 +9,12 @@ npm install
 npm run dev
 ```
 
+## Admin dashboard
+
+The admin lives in `admin-app/` and is deployed as its own Cloudflare Worker (`specgrid-admin`), so the public website has no `/admin` page. In Cloudflare, create a Worker from this repository with **Root directory** `admin-app`, no build command, and deploy command `npx wrangler deploy`. For a second lock, enable Cloudflare Access on that Worker's address and allow only your email. Logging in also needs a GitHub access token.
+
+New devices found by the pipeline are saved as drafts (`"draft": true`) without photos. Review, add photos and publish them in the admin. Devices deleted there are not added again.
+
 ## Live data pipeline
 
 `npm run refresh` runs everything, and the GitHub workflow runs the same command every day:

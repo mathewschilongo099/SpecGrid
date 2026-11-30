@@ -13,6 +13,16 @@ Xiaomi 15
 Redmi Note 14 Pro
 Tecno Camon 40
 Infinix Note 50
+itel S25
+Oppo Reno 13
+vivo V50
+Realme 14 Pro
+Honor 400
+OnePlus 13
+Motorola Edge 60
+Nothing Phone 3a
+Poco X7 Pro
+Huawei Pura 80
 # Tablets
 iPad Pro 13
 Galaxy Tab S10 Ultra

@@ -1,0 +1,6 @@
+{
+  // The admin dashboard, deployed as its own Worker so it is not part of the public website.
+  "name": "specgrid-admin",
+  "compatibility_date": "2026-08-01",
+  "assets": { "directory": "./public" }
+}

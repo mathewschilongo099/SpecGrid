@@ -7,6 +7,8 @@
 //   --limit <n>        results per search term and source (default 3)
 //   --skip-existing    skip terms that already have a live (non-sample) device, saving API credits
 //   --dry              show what would change without writing files
+//   --drafts           save newly found devices as drafts (hidden until published in the admin)
+//   --max-new <n>      add at most n new devices per run
 //   --prune-samples    after a successful run, delete leftover demo files in categories that now have live data
 // Env: MOBILEAPI_KEY enables MobileAPI.dev. GEMINI_API_KEY enables the web-search fallback.
 //      phone-specs-api needs no key.
@@ -21,6 +23,8 @@ const limit = Number(valueOf('--limit')) || 3;
 const dry = args.includes('--dry');
 const prune = args.includes('--prune-samples');
 const skipExisting = args.includes('--skip-existing');
+const drafts = args.includes('--drafts');
+const maxNew = Number(valueOf('--max-new')) || Infinity;
 const files = (valueOf('--file') || '').split(',').map((s) => s.trim()).filter(Boolean);
 const requested = valueOf('--source') || 'all';
 const TODAY = new Date().toISOString().slice(0, 10);
@@ -64,12 +68,19 @@ for (const f of files) {
     else throw e;
   }
 }
-const cliTerms = args.filter((a, i) => !a.startsWith('--') && !['--limit', '--file', '--source'].includes(args[i - 1]));
+const cliTerms = args.filter((a, i) => !a.startsWith('--') && !['--limit', '--file', '--source', '--max-new'].includes(args[i - 1]));
 let queries = [...new Set([...cliTerms, ...fromFiles])];
 if (!queries.length) {
   console.error('Give at least one search term, e.g. npm run ingest -- "Galaxy S24"');
   process.exit(1);
 }
+
+// Devices deleted (or hidden and then removed) in the admin are never added again.
+let blocked = [];
+try {
+  const admin = JSON.parse(await readFile(new URL('../src/data/admin.json', import.meta.url), 'utf8'));
+  blocked = [...(admin.deleted ?? []), ...(admin.hidden ?? [])];
+} catch {}
 
 if (skipExisting) {
   const live = [];
@@ -78,8 +89,9 @@ if (skipExisting) {
     if (d && d.source !== 'sample') live.push(slug);
   }
   const before = queries.length;
-  queries = queries.filter((q) => !live.some((s) => s.includes(slugify(q))));
-  console.log(`Skipping ${before - queries.length} terms that already have live data.`);
+  const gone = (q) => blocked.some((s) => s === slugify(q) || s.endsWith(`-${slugify(q)}`));
+  queries = queries.filter((q) => !gone(q) && !live.some((s) => s.includes(slugify(q))));
+  console.log(`Skipping ${before - queries.length} terms that already have data or were deleted.`);
 }
 console.log(`Sources: ${names.join(' -> ')} | ${queries.length} search terms${dry ? ' | dry run' : ''}`);
 
@@ -88,8 +100,13 @@ const pending = new Map(); // keeps dry runs and multi-source merges consistent
 let saved = 0;
 let skipped = 0;
 let failed = 0;
+const added = new Set();
 
 for (const q of queries) {
+  if (added.size >= maxNew) {
+    console.log(`Reached the limit of ${maxNew} new devices. The next run continues.`);
+    break;
+  }
   console.log(`Searching "${q}"...`);
   let savedForQuery = 0;
   for (const src of sources) {
@@ -118,6 +135,7 @@ for (const q of queries) {
         console.log(`  = kept manual entry ${slug}`);
         continue;
       }
+      if (!existing && (blocked.includes(slug) || added.size >= maxNew)) continue;
       // Demo data is replaced outright; live data is merged.
       const live = existing && existing.source !== 'sample' ? existing : null;
       const next = { ...(live ? merge(live, device) : device), updated: TODAY };
@@ -126,6 +144,10 @@ for (const q of queries) {
         console.warn(`  - skipped ${slug} (${src.name}): ${errors.join('; ')}`);
         skipped++;
         continue;
+      }
+      if (!existing) {
+        if (drafts) next.draft = true;
+        added.add(slug);
       }
       pending.set(slug, next);
       if (!dry) await writeDevice(slug, next);
