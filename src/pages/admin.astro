@@ -1,0 +1,362 @@
+---
+// Admin dashboard at /admin. It edits the site's files in GitHub with a personal access token that stays in this browser.
+// Every save is one commit, so Cloudflare rebuilds the site by itself and any change can be undone from GitHub history.
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <title>Admin</title>
+    <style is:global>
+      :root { --bg:#eceae6; --card:#f7f6f3; --ink:#222; --muted:#666; --line:#d2cfc8; --brand:#c8401a; --bad:#b3261e; color-scheme: light dark; }
+      @media (prefers-color-scheme: dark) { :root { --bg:#121212; --card:#1d1d1d; --ink:#eee; --muted:#a8a8a8; --line:#333; --brand:#ff7a50; --bad:#ff8a80; } }
+      * { box-sizing: border-box; }
+      body { margin:0; font:15px/1.45 Arial, Helvetica, sans-serif; background:var(--bg); color:var(--ink); }
+      header.top { display:flex; gap:12px; align-items:center; padding:12px 16px; background:#2b2b2b; color:#fff; border-bottom:3px solid var(--brand); }
+      header.top b { flex:1; } header.top a, header.top button { color:#fff; background:none; border:0; font:inherit; cursor:pointer; text-decoration:underline; }
+      main { max-width:760px; margin:0 auto; padding:16px; }
+      h2 { margin:8px 0 12px; } h3 { margin:0 0 8px; font-size:15px; text-transform:uppercase; letter-spacing:.04em; }
+      section, .card { background:var(--card); border:1px solid var(--line); border-radius:6px; padding:14px; margin-bottom:12px; }
+      label { display:block; margin:8px 0; font-size:13px; color:var(--muted); }
+      input, select, textarea { width:100%; margin-top:4px; padding:9px 10px; font:inherit; color:var(--ink); background:var(--bg); border:1px solid var(--line); border-radius:4px; }
+      input[type=checkbox] { width:auto; margin-right:8px; } input[type=file] { padding:6px; }
+      textarea { font-family:ui-monospace, Menlo, monospace; font-size:13px; }
+      .btn { background:var(--brand); color:#fff; border:0; border-radius:4px; padding:10px 14px; font:inherit; font-weight:700; cursor:pointer; }
+      .btn.ghost { background:none; color:var(--ink); border:1px solid var(--line); font-weight:400; }
+      .btn.danger { background:var(--bad); color:#fff; }
+      .link { background:none; border:0; color:var(--brand); font:inherit; cursor:pointer; padding:0; }
+      .x { background:none; border:1px solid var(--line); color:var(--bad); border-radius:4px; cursor:pointer; padding:6px 9px; font:inherit; }
+      .muted { color:var(--muted); font-size:13px; }
+      .stats { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-bottom:12px; }
+      .stats div { background:var(--card); border:1px solid var(--line); border-radius:6px; padding:10px; font-size:12px; color:var(--muted); text-align:center; }
+      .stats b { display:block; font-size:22px; color:var(--ink); }
+      .bar { display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap; } .bar input { flex:1; min-width:140px; margin:0; }
+      .row { display:flex; align-items:center; gap:12px; width:100%; text-align:left; background:var(--card); color:var(--ink); border:1px solid var(--line); border-radius:6px; padding:8px 10px; margin-bottom:8px; font:inherit; cursor:pointer; }
+      .row .th { width:52px; height:52px; flex:none; background:#fff; border-radius:4px; display:grid; place-items:center; overflow:hidden; }
+      .row .th img { width:100%; height:100%; object-fit:contain; } .row .th i { color:#555; font-style:normal; font-weight:700; }
+      .row .t { flex:1; min-width:0; } .row small { display:block; color:var(--muted); }
+      .row em { font-style:normal; font-size:12px; background:var(--bad); color:#fff; border-radius:10px; padding:2px 8px; }
+      .brow { display:grid; grid-template-columns:110px 1fr auto; gap:6px; margin-bottom:6px; align-items:center; } .brow input { margin:0; }
+      .mrow { display:grid; grid-template-columns:1fr 110px auto; gap:6px; margin-bottom:6px; } .mrow input { margin:0; }
+      .srow { display:grid; grid-template-columns:120px 1fr auto; gap:6px; margin-bottom:6px; align-items:start; } .srow input, .srow textarea { margin:0; }
+      .sgroup { border-top:1px solid var(--line); padding-top:10px; margin-top:10px; } .sgroup h4 { display:flex; justify-content:space-between; align-items:center; margin:0 0 8px; }
+      .pic { background:#fff; border-radius:4px; display:grid; place-items:center; height:220px; margin-bottom:8px; } .pic img { max-width:100%; max-height:100%; object-fit:contain; } .pic p { color:#555; }
+      .actions { display:flex; gap:10px; margin:14px 0 40px; flex-wrap:wrap; }
+      details { margin:12px 0; } summary { cursor:pointer; }
+      #toast { position:fixed; left:50%; bottom:20px; transform:translate(-50%,40px); background:#2b2b2b; color:#fff; padding:12px 16px; border-radius:6px; max-width:90%; opacity:0; pointer-events:none; transition:.2s; z-index:9; }
+      #toast.show { opacity:1; transform:translate(-50%,0); } #toast.bad { background:var(--bad); }
+    </style>
+  </head>
+  <body>
+    <header class="top"><b>SpecGrid admin</b><a href="/">View site</a><button id="logout" hidden>Log out</button></header>
+    <main id="app"></main>
+    <div id="toast" role="status"></div>
+
+    <script is:inline>
+      (function () {
+        var OWNER = 'mathewschilongo099', REPO = 'SpecGrid', BRANCH = 'main';
+        var API = 'https://api.github.com/repos/' + OWNER + '/' + REPO;
+        var GROUPS = ['Display', 'Performance', 'Memory', 'Camera', 'Battery', 'Connectivity', 'Software', 'Design'];
+        var CATS = { smartphones: 'Phones', laptops: 'Laptops', tablets: 'Tablets' };
+        var $ = function (s, r) { return (r || document).querySelector(s); };
+        var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+        var slugify = function (s) { return String(s).toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''); };
+        var b64e = function (s) { return btoa(unescape(encodeURIComponent(s))); };
+        var b64d = function (s) { return decodeURIComponent(escape(atob(s.replace(/\s/g, '')))); };
+        var clone = function (o) { return JSON.parse(JSON.stringify(o)); };
+        var app = $('#app');
+        var token = localStorage.getItem('sg_token') || '';
+        var S = { devices: {}, admin: { hidden: [], affiliates: {}, site: {} }, prices: {}, view: 'list', cur: null, q: '' };
+
+        function toast(msg, bad) {
+          var t = $('#toast'); t.textContent = msg; t.className = 'show' + (bad ? ' bad' : '');
+          clearTimeout(toast.t); toast.t = setTimeout(function () { t.className = ''; }, bad ? 8000 : 4500);
+        }
+
+        async function gh(path, opt) {
+          opt = opt || {};
+          var headers = { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json' };
+          if (opt.body) headers['Content-Type'] = 'application/json';
+          var res = await fetch(API + path, Object.assign({}, opt, { headers: headers }));
+          if (res.status === 401) { token = ''; localStorage.removeItem('sg_token'); render(); throw new Error('The token was rejected. Log in again.'); }
+          if (!res.ok) throw new Error(res.status + ' ' + (await res.text()).slice(0, 220));
+          return res.status === 204 ? null : res.json();
+        }
+        async function readJson(path, fallback) {
+          try { var j = await gh('/contents/' + path + '?ref=' + BRANCH); return JSON.parse(b64d(j.content)); }
+          catch (e) { if (/^404/.test(e.message)) return fallback; throw e; }
+        }
+        async function exists(path) { try { await gh('/contents/' + path + '?ref=' + BRANCH); return true; } catch (e) { return false; } }
+
+        // One commit for everything that changed, so the site rebuilds once and nothing is half-saved.
+        async function commit(message, files, deletes) {
+          var ref = await gh('/git/ref/heads/' + BRANCH);
+          var baseSha = ref.object.sha;
+          var base = await gh('/git/commits/' + baseSha);
+          var tree = [];
+          for (var i = 0; i < files.length; i++) {
+            var f = files[i];
+            var blob = await gh('/git/blobs', { method: 'POST', body: JSON.stringify({ content: f.base64 || b64e(f.text), encoding: 'base64' }) });
+            tree.push({ path: f.path, mode: '100644', type: 'blob', sha: blob.sha });
+          }
+          (deletes || []).forEach(function (p) { tree.push({ path: p, mode: '100644', type: 'blob', sha: null }); });
+          var t = await gh('/git/trees', { method: 'POST', body: JSON.stringify({ base_tree: base.tree.sha, tree: tree }) });
+          var c = await gh('/git/commits', { method: 'POST', body: JSON.stringify({ message: message, tree: t.sha, parents: [baseSha] }) });
+          await gh('/git/refs/heads/' + BRANCH, { method: 'PATCH', body: JSON.stringify({ sha: c.sha }) });
+        }
+
+        async function load() {
+          app.innerHTML = '<p class="muted">Loading devices…</p>';
+          var list = await gh('/contents/src/content/devices?ref=' + BRANCH);
+          S.devices = {};
+          await Promise.all(list.filter(function (f) { return /\.json$/.test(f.name); }).map(async function (f) {
+            var j = await gh('/contents/' + f.path + '?ref=' + BRANCH);
+            S.devices[f.name.replace(/\.json$/, '')] = JSON.parse(b64d(j.content));
+          }));
+          var a = await readJson('src/data/admin.json', {});
+          S.admin = { hidden: a.hidden || [], affiliates: a.affiliates || {}, site: a.site || {} };
+          S.prices = await readJson('scripts/prices.json', {});
+        }
+
+        var oldImagePath = function (img) { return img && img.indexOf('/img/devices/') === 0 ? 'scripts/images/' + img.split('/').pop() : null; };
+
+        /* ---------- views ---------- */
+        function render() {
+          $('#logout').hidden = !token;
+          if (!token) return renderLogin();
+          if (S.view === 'edit') return renderEditor();
+          if (S.view === 'site') return renderSite();
+          renderList();
+        }
+
+        function renderLogin() {
+          app.innerHTML = '<section><h2>Log in</h2><p class="muted">Paste a GitHub access token for this repository. It is saved only in this browser.</p>' +
+            '<label>Access token<input id="tok" type="password" placeholder="github_pat_…" autocomplete="off"></label>' +
+            '<button class="btn" data-act="login">Log in</button>' +
+            '<details open><summary>How to get a token</summary><ol class="muted">' +
+            '<li>Open github.com/settings/personal-access-tokens/new</li>' +
+            '<li>Name it "SpecGrid admin" and pick an expiry (for example 90 days).</li>' +
+            '<li>Under Repository access choose <b>Only select repositories</b> and pick SpecGrid.</li>' +
+            '<li>Under Permissions → Repository permissions set <b>Contents</b> to <b>Read and write</b>.</li>' +
+            '<li>Tap Generate token, copy it and paste it above. Do not share it.</li></ol></details></section>';
+        }
+
+        function renderList() {
+          var ids = Object.keys(S.devices);
+          var priced = ids.filter(function (s) { return S.devices[s].metrics && typeof S.devices[s].metrics.priceUSD === 'number'; }).length;
+          var linked = Object.keys(S.admin.affiliates).filter(function (s) { return (S.admin.affiliates[s] || []).length; }).length;
+          var hid = S.admin.hidden.filter(function (s) { return S.devices[s]; }).length;
+          app.innerHTML = '<div class="stats"><div><b>' + ids.length + '</b>devices</div><div><b>' + priced + '</b>with price</div><div><b>' + linked + '</b>buy links</div><div><b>' + hid + '</b>hidden</div></div>' +
+            '<div class="bar"><input id="q" type="search" placeholder="Search devices" value="' + esc(S.q) + '"><button class="btn" data-act="new">+ Add device</button><button class="btn ghost" data-act="site">Site settings</button></div><div id="rows"></div>';
+          drawRows();
+        }
+        function drawRows() {
+          var q = S.q.toLowerCase();
+          var ids = Object.keys(S.devices).filter(function (s) { var d = S.devices[s]; return !q || (d.name + ' ' + d.brand).toLowerCase().indexOf(q) >= 0; })
+            .sort(function (a, b) { return S.devices[a].name.localeCompare(S.devices[b].name); });
+          $('#rows').innerHTML = ids.map(function (s) {
+            var d = S.devices[s], p = d.metrics && d.metrics.priceUSD;
+            var n = (S.admin.affiliates[s] || []).length;
+            return '<button class="row" data-act="open" data-slug="' + esc(s) + '"><span class="th">' + (d.image ? '<img src="' + esc(d.image) + '" alt="">' : '<i>' + esc((d.brand || '?')[0]) + '</i>') + '</span>' +
+              '<span class="t"><b>' + esc(d.name) + '</b><small>' + esc(d.brand) + ' · ' + (CATS[d.category] || d.category) + ' · ' + (p != null ? '$' + p : 'no price') + ' · ' + n + ' buy link' + (n === 1 ? '' : 's') + '</small></span>' +
+              (S.admin.hidden.indexOf(s) >= 0 ? '<em>hidden</em>' : '') + '</button>';
+          }).join('') || '<p class="muted">No devices found.</p>';
+        }
+
+        function openDevice(slug) {
+          var d = clone(S.devices[slug]);
+          S.cur = { slug: slug, isNew: false, d: d, origImage: d.image || '', pending: null, removeImg: false,
+            price: d.metrics && d.metrics.priceUSD != null ? String(d.metrics.priceUSD) : '', priceNote: (S.prices[slug] && S.prices[slug].note) || '',
+            buy: clone(S.admin.affiliates[slug] || []), hidden: S.admin.hidden.indexOf(slug) >= 0 };
+          S.view = 'edit'; render(); window.scrollTo(0, 0);
+        }
+        function newDevice() {
+          S.cur = { slug: '', isNew: true, d: { name: '', brand: '', category: 'smartphones', released: String(new Date().getFullYear()), source: 'manual', metrics: {}, specs: {} },
+            origImage: '', pending: null, removeImg: false, price: '', priceNote: '', buy: [], hidden: false };
+          S.view = 'edit'; render(); window.scrollTo(0, 0);
+        }
+
+        function renderEditor() {
+          var c = S.cur, d = c.d;
+          var img = c.pending ? c.pending.dataUrl : (c.removeImg ? '' : d.image || '');
+          var metrics = Object.keys(d.metrics || {}).filter(function (k) { return k !== 'priceUSD'; });
+          app.innerHTML = '<p><button class="link" data-act="back">← All devices</button></p><h2>' + (c.isNew ? 'Add a device' : esc(d.name)) + '</h2>' +
+            '<section><h3>Basics</h3><label>Name (include the brand)<input id="f-name" value="' + esc(d.name) + '"></label>' +
+            '<label>Brand<input id="f-brand" value="' + esc(d.brand) + '"></label>' +
+            '<label>Category<select id="f-cat">' + Object.keys(CATS).map(function (k) { return '<option value="' + k + '"' + (d.category === k ? ' selected' : '') + '>' + CATS[k] + '</option>'; }).join('') + '</select></label>' +
+            '<label>Released (2025 or 2025-09)<input id="f-rel" value="' + esc(d.released) + '"></label></section>' +
+            '<section><h3>Price</h3><label>Price in USD. Leave empty to show "Check price".<input id="f-price" type="number" step="0.01" min="0" value="' + esc(c.price) + '"></label>' +
+            '<label>Note (optional)<input id="f-pnote" value="' + esc(c.priceNote) + '" placeholder="US launch price, 256GB"></label></section>' +
+            '<section><h3>Buy links (affiliate)</h3><p class="muted">Paste your affiliate link for each store. They show as "Buy on Store" buttons on the device page.</p>' +
+            c.buy.map(function (b) { return '<div class="brow"><input class="bs" placeholder="Store" value="' + esc(b.store) + '"><input class="bu" placeholder="https://…" value="' + esc(b.url) + '"><button class="x" data-act="del-row">✕</button></div>'; }).join('') +
+            '<button class="btn ghost" data-act="add-buy">+ Add buy link</button></section>' +
+            '<section><h3>Picture</h3><div class="pic">' + (img ? '<img src="' + esc(img) + '" alt="">' : '<p>No picture</p>') + '</div>' +
+            '<input id="f-file" type="file" accept="image/*">' + (img ? ' <button class="btn ghost" data-act="rm-img">Remove picture</button>' : '') +
+            '<p class="muted">Use a clear product photo, at least 800 px tall. It is resized to 1400 px automatically.</p></section>' +
+            '<section><h3>Key numbers</h3><p class="muted">Used for winners and scores, for example ramGB, batteryMAh, displayInches.</p>' +
+            metrics.map(function (k) { return '<div class="mrow"><input class="mk" value="' + esc(k) + '"><input class="mv" type="number" step="any" value="' + esc(d.metrics[k]) + '"><button class="x" data-act="del-row">✕</button></div>'; }).join('') +
+            '<button class="btn ghost" data-act="add-metric">+ Add number</button></section>' +
+            '<section><h3>Specifications</h3>' +
+            Object.keys(d.specs || {}).map(function (g) {
+              return '<div class="sgroup" data-g="' + esc(g) + '"><h4><span>' + esc(g) + '</span><button class="x" data-act="del-group" data-g="' + esc(g) + '">Delete group</button></h4>' +
+                Object.keys(d.specs[g]).map(function (l) { return '<div class="srow"><input class="sl" value="' + esc(l) + '"><textarea class="sv" rows="2">' + esc(d.specs[g][l]) + '</textarea><button class="x" data-act="del-row">✕</button></div>'; }).join('') +
+                '<button class="btn ghost" data-act="add-row" data-g="' + esc(g) + '">+ Add row</button></div>';
+            }).join('') +
+            '<div class="sgroup"><label>Add a group<select id="f-newgroup">' + GROUPS.filter(function (g) { return !(d.specs || {})[g]; }).map(function (g) { return '<option>' + g + '</option>'; }).join('') + '</select></label><button class="btn ghost" data-act="add-group">+ Add group</button></div></section>' +
+            '<section><h3>Visibility</h3><label><input id="f-hidden" type="checkbox"' + (c.hidden ? ' checked' : '') + '> Hide this device from the site</label></section>' +
+            '<details><summary>Advanced: raw JSON</summary><textarea id="f-json" rows="12">' + esc(JSON.stringify(d, null, 2)) + '</textarea><button class="btn ghost" data-act="apply-json">Apply JSON to the form</button></details>' +
+            '<div class="actions"><button class="btn" data-act="save">Save changes</button>' + (c.isNew ? '' : '<button class="btn danger" data-act="delete">Delete device</button>') + '</div>';
+        }
+
+        // Read the form back into the working copy (the form is the source of truth while editing).
+        function collect() {
+          if (!$('#f-name')) return;
+          var c = S.cur, d = c.d;
+          d.name = $('#f-name').value.trim(); d.brand = $('#f-brand').value.trim(); d.category = $('#f-cat').value; d.released = $('#f-rel').value.trim();
+          c.price = $('#f-price').value.trim(); c.priceNote = $('#f-pnote').value.trim(); c.hidden = $('#f-hidden').checked;
+          c.buy = [].slice.call(app.querySelectorAll('.brow')).map(function (r) { return { store: $('.bs', r).value.trim(), url: $('.bu', r).value.trim() }; });
+          var m = {};
+          [].slice.call(app.querySelectorAll('.mrow')).forEach(function (r) { var k = $('.mk', r).value.trim(), v = $('.mv', r).value; if (k && v !== '' && !isNaN(+v)) m[k] = +v; });
+          if (d.metrics && d.metrics.priceUSD != null) m.priceUSD = d.metrics.priceUSD;
+          d.metrics = m;
+          var sp = {};
+          [].slice.call(app.querySelectorAll('.sgroup[data-g]')).forEach(function (g) {
+            var rows = {};
+            [].slice.call(g.querySelectorAll('.srow')).forEach(function (r) { var l = $('.sl', r).value.trim(); if (l) rows[l] = $('.sv', r).value; });
+            sp[g.dataset.g] = rows;
+          });
+          d.specs = sp;
+        }
+
+        async function resizeImage(file) {
+          var bmp = await createImageBitmap(file), k = Math.min(1, 1400 / Math.max(bmp.width, bmp.height));
+          var cv = document.createElement('canvas'); cv.width = Math.round(bmp.width * k); cv.height = Math.round(bmp.height * k);
+          var x = cv.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, cv.width, cv.height); x.drawImage(bmp, 0, 0, cv.width, cv.height);
+          var url = cv.toDataURL('image/jpeg', 0.9);
+          return { dataUrl: url, base64: url.split(',')[1] };
+        }
+
+        async function save() {
+          collect();
+          var c = S.cur, d = c.d;
+          if (!d.name || !d.brand) throw new Error('Name and brand are required.');
+          if (!/^\d{4}(-\d{2}(-\d{2})?)?$/.test(d.released)) throw new Error('Released must look like 2025 or 2025-09.');
+          var price = c.price === '' ? null : Number(c.price);
+          if (price !== null && (isNaN(price) || price < 0)) throw new Error('The price must be a number.');
+          var buy = c.buy.filter(function (b) { return b.store || b.url; });
+          buy.forEach(function (b) { if (!b.store || !/^https?:\/\//i.test(b.url)) throw new Error('Each buy link needs a store name and a full link starting with https://'); });
+          var slug = c.slug;
+          if (c.isNew) { slug = slugify(d.name); if (!slug) throw new Error('Enter a name.'); if (S.devices[slug]) throw new Error('A device with this name already exists.'); }
+          var files = [], deletes = [], old = oldImagePath(c.origImage);
+          if (c.pending) {
+            var path = 'scripts/images/' + slug + '.jpg';
+            files.push({ path: path, base64: c.pending.base64 });
+            d.image = '/img/devices/' + slug + '.jpg';
+            if (old && old !== path && await exists(old)) deletes.push(old);
+          } else if (c.removeImg) {
+            delete d.image;
+            if (old && await exists(old)) deletes.push(old);
+          }
+          var prices = clone(S.prices);
+          if (price === null) { delete prices[slug]; delete d.metrics.priceUSD; }
+          else { prices[slug] = { usd: price, note: c.priceNote || 'Set in admin', source: 'admin' }; d.metrics.priceUSD = price; }
+          var admin = clone(S.admin);
+          if (buy.length) admin.affiliates[slug] = buy; else delete admin.affiliates[slug];
+          admin.hidden = admin.hidden.filter(function (s) { return s !== slug; });
+          if (c.hidden) admin.hidden.push(slug);
+          d.source = 'manual'; // protects these edits from being overwritten by the data refresh
+          d.updated = new Date().toISOString().slice(0, 10);
+          Object.keys(d.specs).forEach(function (g) { if (!Object.keys(d.specs[g]).length) delete d.specs[g]; });
+          files.push({ path: 'src/content/devices/' + slug + '.json', text: JSON.stringify(d, null, 2) + '\n' },
+            { path: 'scripts/prices.json', text: JSON.stringify(prices, null, 2) + '\n' },
+            { path: 'src/data/admin.json', text: JSON.stringify(admin, null, 2) + '\n' });
+          await commit('Admin: ' + (c.isNew ? 'add ' : 'update ') + d.name, files, deletes);
+          S.devices[slug] = d; S.prices = prices; S.admin = admin; S.view = 'list';
+          render(); toast('Saved. The site updates in 1–2 minutes.');
+        }
+
+        async function remove() {
+          var c = S.cur, slug = c.slug;
+          if (!confirm('Delete ' + c.d.name + ' from the site? You can restore it from GitHub history.')) return;
+          var admin = clone(S.admin); delete admin.affiliates[slug];
+          if (admin.hidden.indexOf(slug) < 0) admin.hidden.push(slug); // stays hidden even if a refresh adds it again
+          var prices = clone(S.prices); delete prices[slug];
+          var deletes = ['src/content/devices/' + slug + '.json'], old = oldImagePath(c.origImage);
+          if (old && await exists(old)) deletes.push(old);
+          await commit('Admin: delete ' + c.d.name,
+            [{ path: 'src/data/admin.json', text: JSON.stringify(admin, null, 2) + '\n' }, { path: 'scripts/prices.json', text: JSON.stringify(prices, null, 2) + '\n' }], deletes);
+          delete S.devices[slug]; S.admin = admin; S.prices = prices; S.view = 'list';
+          render(); toast('Deleted. The site updates in 1–2 minutes.');
+        }
+
+        function renderSite() {
+          var s = S.admin.site || {}, slots = s.adSlots || {};
+          var f = function (id, label, val, ph) { return '<label>' + label + '<input id="' + id + '" value="' + esc(val || '') + '" placeholder="' + esc(ph || '') + '"></label>'; };
+          app.innerHTML = '<p><button class="link" data-act="back">← All devices</button></p><h2>Site settings</h2>' +
+            '<section><h3>Name and text</h3><p class="muted">Leave a box empty to use the default.</p>' + f('s-plain', 'Logo, first part', s.namePlain, 'Spec') + f('s-accent', 'Logo, coloured part', s.nameAccent, 'Grid') + f('s-tag', 'Tagline', s.tagline, 'Compare phones, laptops & tablets') + f('s-desc', 'Description for search engines', s.description, '') + '</section>' +
+            '<section><h3>Ads (Google AdSense)</h3><p class="muted">Fill these in only after AdSense approves the site.</p>' + f('s-ads', 'Publisher id', s.adsenseClient, 'ca-pub-1234567890123456') + f('s-top', 'Ad unit: top of page', slots.top, '') + f('s-mid', 'Ad unit: middle of home page', slots['home-mid'], '') + f('s-side', 'Ad unit: home page sidebar', slots['home-side'], '') + '</section>' +
+            '<div class="actions"><button class="btn" data-act="save-site">Save settings</button></div>';
+        }
+        async function saveSite() {
+          var v = function (id) { return $('#' + id).value.trim(); };
+          var site = { namePlain: v('s-plain'), nameAccent: v('s-accent'), tagline: v('s-tag'), description: v('s-desc'), adsenseClient: v('s-ads'), adSlots: { top: v('s-top'), 'home-mid': v('s-mid'), 'home-side': v('s-side') } };
+          Object.keys(site.adSlots).forEach(function (k) { if (!site.adSlots[k]) delete site.adSlots[k]; });
+          Object.keys(site).forEach(function (k) { if (site[k] === '' || (k === 'adSlots' && !Object.keys(site[k]).length)) delete site[k]; });
+          var admin = clone(S.admin); admin.site = site;
+          await commit('Admin: site settings', [{ path: 'src/data/admin.json', text: JSON.stringify(admin, null, 2) + '\n' }]);
+          S.admin = admin; S.view = 'list'; render(); toast('Saved. The site updates in 1–2 minutes.');
+        }
+
+        async function login() {
+          token = ($('#tok').value || '').trim();
+          if (!token) return;
+          try {
+            var r = await gh('');
+            if (r.permissions && !r.permissions.push) throw new Error('This token cannot write to the repository. Give it Contents: Read and write.');
+            localStorage.setItem('sg_token', token);
+            await load(); S.view = 'list'; render();
+          } catch (e) { token = ''; localStorage.removeItem('sg_token'); render(); toast(e.message, true); }
+        }
+
+        /* ---------- events ---------- */
+        app.addEventListener('click', async function (e) {
+          var b = e.target.closest('[data-act]'); if (!b) return;
+          var a = b.dataset.act;
+          try {
+            if (a === 'login') return await login();
+            if (a === 'open') return openDevice(b.dataset.slug);
+            if (a === 'new') return newDevice();
+            if (a === 'site') { S.view = 'site'; return render(); }
+            if (a === 'back') { S.view = 'list'; return render(); }
+            if (a === 'save-site') return await saveSite();
+            if (a === 'del-row') return b.closest('.brow,.mrow,.srow').remove();
+            if (a === 'save') { b.disabled = true; try { await save(); } finally { b.disabled = false; } return; }
+            if (a === 'delete') return await remove();
+            collect();
+            var c = S.cur;
+            if (a === 'add-buy') c.buy.push({ store: '', url: '' });
+            else if (a === 'add-metric') c.d.metrics['newNumber' + Object.keys(c.d.metrics).length] = 0;
+            else if (a === 'add-row') c.d.specs[b.dataset.g]['New row ' + (Object.keys(c.d.specs[b.dataset.g]).length + 1)] = '';
+            else if (a === 'del-group') delete c.d.specs[b.dataset.g];
+            else if (a === 'add-group') { var g = $('#f-newgroup').value; if (g) c.d.specs[g] = { 'New row 1': '' }; }
+            else if (a === 'rm-img') { c.pending = null; c.removeImg = true; }
+            else if (a === 'apply-json') { c.d = JSON.parse($('#f-json').value); if (c.d.metrics && c.d.metrics.priceUSD != null) c.price = String(c.d.metrics.priceUSD); }
+            renderEditor();
+          } catch (err) { toast(err.message, true); }
+        });
+        app.addEventListener('input', function (e) { if (e.target.id === 'q') { S.q = e.target.value; drawRows(); } });
+        app.addEventListener('change', async function (e) {
+          if (e.target.id !== 'f-file' || !e.target.files[0]) return;
+          try { collect(); S.cur.pending = await resizeImage(e.target.files[0]); S.cur.removeImg = false; renderEditor(); }
+          catch (err) { toast('Could not read that picture: ' + err.message, true); }
+        });
+        $('#logout').addEventListener('click', function () { token = ''; localStorage.removeItem('sg_token'); render(); });
+
+        (async function () { if (token) { try { await load(); } catch (e) { toast(e.message, true); } } render(); })();
+      })();
+    </script>
+  </body>
+</html>
