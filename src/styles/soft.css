@@ -30,3 +30,14 @@ body { background: var(--bg); color: var(--ink); }
 
 /* Search boxes and fields follow the theme instead of being pure white */
 .site-header .search input, .hero-search input, .add input, .search-lg input { background: var(--surface); color: var(--ink); }
+
+/* Bigger product photos: the picture fills a taller frame instead of sitting small in the middle.
+   The photos from the data source are small, so they look softer the larger they are shown. */
+.thumb:not(.sm):not(.xl) { height: 170px; }
+.thumb img { width: 100%; height: 100%; max-width: none; max-height: none; object-fit: contain; padding: 8px; }
+.thumb.xl { height: 300px; }
+.thumb.xl img { padding: 14px; }
+.thumb.sm img { padding: 2px; }
+@media (max-width: 800px) {
+  .thumb.xl { height: 260px; }
+}
