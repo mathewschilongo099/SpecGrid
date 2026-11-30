@@ -3,7 +3,7 @@
   "brand": "Samsung",
   "category": "smartphones",
   "released": "2025-02",
-  "source": "mobileapi",
+  "source": "manual",
   "metrics": {
     "displayInches": 6.9,
     "refreshHz": 120,
@@ -74,5 +74,6 @@
       "Price": "£ 734.97 / € 896.91 / $ 949.99 / C$ 1,186.00"
     }
   },
-  "updated": "2026-11-28"
+  "updated": "2026-11-30",
+  "image": "/img/devices/samsung-galaxy-s25-ultra.jpg"
 }
