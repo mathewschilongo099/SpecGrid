@@ -5,11 +5,6 @@
     "note": "US launch price, 128GB",
     "source": "admin"
   },
-  "apple-iphone-17-pro-max": {
-    "usd": 1199,
-    "note": "US launch price, 256GB",
-    "source": "https://www.mactech.com/2025/09/09/apple-unveils-it-most-powerful-smartphones-ever-the-iphone-17-pro-and-iphone-17-pro-max/"
-  },
   "google-pixel-9-pro": {
     "usd": 999,
     "note": "US launch price, 128GB (the Pixel 10 Pro launched at the same price)",
