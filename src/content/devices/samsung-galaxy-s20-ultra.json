@@ -3,7 +3,7 @@
   "brand": "Samsung",
   "category": "smartphones",
   "released": "2020-03",
-  "source": "mobileapi",
+  "source": "manual",
   "metrics": {
     "displayInches": 6.9,
     "refreshHz": 120,
@@ -73,5 +73,6 @@
       "Price": "About 690 EUR"
     }
   },
-  "updated": "2026-11-28"
+  "updated": "2026-11-30",
+  "image": "/img/devices/samsung-galaxy-s20-ultra.jpg"
 }
