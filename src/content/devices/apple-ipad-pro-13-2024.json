@@ -3,7 +3,7 @@
   "brand": "Apple",
   "category": "tablets",
   "released": "2024",
-  "source": "mobileapi",
+  "source": "manual",
   "metrics": {
     "displayInches": 13,
     "refreshHz": 120,
