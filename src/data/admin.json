@@ -3,14 +3,7 @@
     "apple-ipad-pro-13-2025",
     "apple-iphone-16-pro-max"
   ],
-  "affiliates": {
-    "apple-iphone-16-pro": [
-      {
-        "store": "Amazon",
-        "url": "https://github.com/settings/personal-access-tokens/new"
-      }
-    ]
-  },
+  "affiliates": {},
   "site": {},
   "deleted": [
     "apple-iphone-17-pro",
@@ -29,6 +22,7 @@
     "samsung-galaxy-tab-s10",
     "tecno-camon-30-loewe",
     "tecno-camon-40-premier",
-    "xiaomi-15"
+    "xiaomi-15",
+    "apple-iphone-16-pro"
   ]
 }
