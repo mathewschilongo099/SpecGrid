@@ -5,11 +5,6 @@
     "note": "US launch price, 128GB",
     "source": "admin"
   },
-  "apple-iphone-16-pro-max": {
-    "usd": 1199,
-    "note": "US launch price, 256GB",
-    "source": "https://www.techradar.com/phones/iphone/iphone-17-prices-all-the-changes-explained-and-how-every-model-compares-to-google-and-samsung"
-  },
   "apple-iphone-17-pro": {
     "usd": 1099,
     "note": "US launch price, 256GB",
