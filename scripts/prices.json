@@ -1,10 +1,5 @@
 {
   "_note": "Verified US launch prices in USD for the base storage model. Only devices listed here show a price; every other device shows 'Check price'. Add a line per device: the key is the device file name without .json.",
-  "apple-iphone-16-pro": {
-    "usd": 999,
-    "note": "US launch price, 128GB",
-    "source": "admin"
-  },
   "apple-iphone-16-pro-max": {
     "usd": 1199,
     "note": "US launch price, 256GB",
