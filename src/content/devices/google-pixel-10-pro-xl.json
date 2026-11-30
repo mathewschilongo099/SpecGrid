@@ -3,7 +3,7 @@
   "brand": "Google",
   "category": "smartphones",
   "released": "2025-08",
-  "source": "mobileapi",
+  "source": "manual",
   "metrics": {
     "displayInches": 6.8,
     "refreshHz": 120,
@@ -34,26 +34,9 @@
       "Configurations": "256GB 16GB RAM, 512GB 16GB RAM, 1TB 16GB RAM",
       "Card slot": "No"
     },
-    "Camera": {
-      "Main camera": "50 MP, f/1.7, 25mm (wide), 1/1.31\", 1.2µm, dual pixel PDAF, OIS48 MP, f/2.8, 113mm (periscope telephoto), 1/2.55\", dual pixel PDAF, OIS, 5x optical zoom48 MP, f/1.7, 123˚ (ultrawide), 1/2.55\", dual pixel PDAF,",
-      "Main camera features": "Multi-zone Laser AF, LED flash, Pixel Shift, Ultra-HDR, panorama, Best Take, Zoom Enhance",
-      "Main camera video": "8K@30fps (via cloud-based upscaling), 4K@24/30/60fps, 1080p@24/30/60/120/240fps; gyro-EIS, OIS, 10-bit HDR",
-      "Selfie camera": "42 MP, f/2.2, 17mm (ultrawide), PDAF",
-      "Selfie camera video": "4K@30/60fps, 1080p@30/60fps"
-    },
     "Battery": {
       "Type": "Li-Ion 5200 mAh",
       "Charging": "45W wired, PD3.0, PPS, 70% in 30 min25W wireless (magnetic), Qi2Reverse wiredBypass charging"
-    },
-    "Connectivity": {
-      "Network": "GSM / HSPA / LTE / 5G",
-      "Speed": "HSPA, LTE (CA), 5G",
-      "Wi-Fi": "Wi-Fi 802.11 a/b/g/n/ac/6e/7, tri-band",
-      "Bluetooth": "6.0, A2DP, LE, aptX HD",
-      "Positioning": "GPS (L1+L5), GLONASS, GALILEO, BDS, QZSS, NavIC",
-      "NFC": "Yes",
-      "USB": "USB Type-C 3.2",
-      "Radio": "No"
     },
     "Software": {
       "OS": "Android 16, up to 7 major Android upgrades"
@@ -68,11 +51,8 @@
       "3.5mm jack": "No",
       "Sensors": "Fingerprint (under display, ultrasonic), accelerometer, gyro, proximity, compass, barometer, thermometer (skin temperature)",
       "Other features": "Ultra Wideband (UWB) supportSatellite SOS serviceCircle to Search"
-    },
-    "Price": {
-      "Price": "£ 1,199.00 / € 972.52 / $ 1,199.00 / C$ 1,479.99"
     }
   },
-  "updated": "2026-11-28",
-  "image": "/img/devices/google-pixel-10-pro-xl.png"
+  "updated": "2026-11-30",
+  "image": "/img/devices/google-pixel-10-pro-xl.jpg"
 }
