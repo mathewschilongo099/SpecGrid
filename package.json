@@ -14,12 +14,14 @@
     "ingest": "node scripts/ingest.mjs",
     "images": "node scripts/images.mjs",
     "enrich": "node scripts/enrich.mjs",
+    "normalize": "node scripts/normalize.mjs",
     "validate": "node scripts/validate.mjs"
   },
   "engines": {
     "node": ">=18.17.1"
   },
   "dependencies": {
-    "astro": "^4.16.0"
+    "astro": "^4.16.0",
+    "sharp": "^0.33.5"
   }
 }
