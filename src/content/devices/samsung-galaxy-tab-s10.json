@@ -3,7 +3,7 @@
   "brand": "Samsung",
   "category": "tablets",
   "released": "2024-10",
-  "source": "mobileapi",
+  "source": "manual",
   "metrics": {
     "displayInches": 12.4,
     "refreshHz": 120,
@@ -71,5 +71,6 @@
       "Price": "$ 879.99"
     }
   },
-  "updated": "2026-11-28"
+  "updated": "2026-11-30",
+  "image": "/img/devices/samsung-galaxy-tab-s10.jpg"
 }
