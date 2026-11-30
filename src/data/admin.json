@@ -2,8 +2,15 @@
   "hidden": [
     "apple-ipad-pro-13-2024",
     "apple-ipad-pro-13-2025",
-    "apple-iphone-16-pro"
+    "samsung-galaxy-tab-s10"
   ],
-  "affiliates": {},
+  "affiliates": {
+    "apple-iphone-16-pro": [
+      {
+        "store": "Amazon",
+        "url": "https://github.com/settings/personal-access-tokens/new"
+      }
+    ]
+  },
   "site": {}
 }
