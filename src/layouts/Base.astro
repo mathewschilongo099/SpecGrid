@@ -8,6 +8,7 @@ import { SITE, siteName } from '../site.config';
 import { allDevices } from '../lib/devices';
 import { CATEGORIES, type Category } from '../lib/metrics';
 import { slugify } from '../lib/format';
+import admin from '../data/admin.json';
 
 interface Props {
   title?: string;
@@ -18,6 +19,15 @@ const { title, description = SITE.description } = Astro.props;
 
 const pageTitle = title ? `${title} · ${siteName}` : `${siteName} · ${SITE.tagline}`;
 const path = Astro.url.pathname;
+
+// Set in the admin dashboard.
+const { announcement, maintenance } = admin as {
+  announcement?: { enabled?: boolean; text?: string; link?: string; start?: string; end?: string };
+  maintenance?: { enabled?: boolean; message?: string };
+};
+const down = Boolean(maintenance?.enabled);
+const notice = !down && announcement?.enabled && announcement.text ? announcement : null;
+const noticeLink = notice?.link && /^(https:\/\/|\/(?![\/\\]))/i.test(notice.link) ? notice.link : null;
 const nav = [
   { href: '/smartphones', label: 'Phones' },
   { href: '/laptops', label: 'Laptops' },
@@ -59,7 +69,23 @@ const menu = (Object.keys(CATEGORIES) as Category[]).map((key) => {
   <body>
     <a class="skip" href="#main">Skip to content</a>
 
-    <header class="site-header">
+    {notice && (
+      <div class="announce" id="announce" data-start={notice.start || ''} data-end={notice.end || ''} hidden={Boolean(notice.start || notice.end)}>
+        {noticeLink ? <a href={noticeLink}>{notice.text}</a> : notice.text}
+      </div>
+    )}
+    <script is:inline>
+      // Start and end dates are checked in the visitor's browser, so no rebuild is needed on the day.
+      (function () {
+        var a = document.getElementById('announce');
+        if (!a) return;
+        var n = new Date(), p = function (x) { return String(x).padStart(2, '0'); };
+        var today = n.getFullYear() + '-' + p(n.getMonth() + 1) + '-' + p(n.getDate());
+        a.hidden = Boolean((a.dataset.start && today < a.dataset.start) || (a.dataset.end && today > a.dataset.end));
+      })();
+    </script>
+
+    <header class="site-header" hidden={down}>
       <div class="container bar">
         <button class="menu-btn" id="menu-btn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="menu">
           <span></span><span></span><span></span>
@@ -112,11 +138,19 @@ const menu = (Object.keys(CATEGORIES) as Category[]).map((key) => {
       <a class="menu-link" href="/compare">Compare devices</a>
     </aside>
 
-    <div class="container"><AdSlot slot="top" /></div>
-
-    <main id="main">
-      <slot />
-    </main>
+    {down ? (
+      <main id="main" class="container maintenance">
+        <h1>{siteName}</h1>
+        <p>{maintenance?.message || 'We are updating the site. Please check back soon.'}</p>
+      </main>
+    ) : (
+      <>
+        <div class="container"><AdSlot slot="top" /></div>
+        <main id="main">
+          <slot />
+        </main>
+      </>
+    )}
 
     <footer class="site-footer">
       <div class="container">

@@ -6,6 +6,7 @@ import { SITE } from '../site.config';
 import { allDevices, slugOf } from '../lib/devices';
 import { CATEGORIES, type Category } from '../lib/metrics';
 import { slugify } from '../lib/format';
+import admin from '../data/admin.json';
 
 const devices = await allDevices();
 const shown = devices.slice(0, 60);
@@ -19,6 +20,11 @@ const cats = (Object.keys(CATEGORIES) as Category[]).map((key) => ({
   ...CATEGORIES[key],
   count: devices.filter((d) => d.data.category === key).length,
 }));
+
+// Chosen in the admin dashboard.
+const featured = devices.filter((d) => d.data.featured);
+const brandMeta = (admin as { brands?: Record<string, { featured?: boolean }> }).brands ?? {};
+const featuredBrands = brands.filter(([name]) => brandMeta[slugify(name)]?.featured);
 
 // Suggested head-to-heads: the two newest devices in each category.
 const matchups = cats
@@ -36,6 +42,22 @@ const matchups = cats
 
   <div class="container home-grid">
     <div class="home-main">
+      {featured.length > 0 && (
+        <section class="section featured">
+          <div class="section-head"><h2>Featured</h2></div>
+          <div class="grid">
+            {featured.map((d) => (<div><DeviceCard device={d} /></div>))}
+          </div>
+        </section>
+      )}
+      {featuredBrands.length > 0 && (
+        <section class="section">
+          <div class="section-head"><h2>Featured brands</h2></div>
+          <div class="filters">
+            {featuredBrands.map(([name]) => (<a class="btn-ghost" href={`/brands/${slugify(name)}`}>{name}</a>))}
+          </div>
+        </section>
+      )}
       <section>
         <div class="section-head"><h2>Latest devices</h2></div>
 

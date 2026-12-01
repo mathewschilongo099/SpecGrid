@@ -15,6 +15,7 @@
   var $$ = function (s, r) { return [].slice.call((r || document).querySelectorAll(s)); };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var slugify = function (s) { return String(s).toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''); };
+  var siteSlug = function (s) { return String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, ''); }; // same as src/lib/format.ts
   var b64d = function (s) { return new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g, '')), function (c) { return c.charCodeAt(0); })); };
   var clone = function (o) { return JSON.parse(JSON.stringify(o)); };
   var json = function (o) { return JSON.stringify(o, null, 2) + '\n'; };
@@ -31,7 +32,7 @@
   }
 
   var app = $('#app'), token = store(), blobs = {};
-  var S = { head: '', files: {}, devices: {}, admin: null, prices: {}, view: 'list', cur: null, dirty: false, sel: {}, f: { q: '', status: 'all', brand: '', cat: '', sort: 'name' }, shown: PAGE };
+  var S = { head: '', files: {}, devices: {}, admin: null, prices: {}, view: 'home', cur: null, dirty: false, sel: {}, f: { q: '', status: 'all', brand: '', cat: '', sort: 'name' }, shown: PAGE };
 
   function toast(msg, bad) {
     var t = $('#toast'); t.textContent = msg; t.className = 'show' + (bad ? ' bad' : '');
@@ -74,7 +75,7 @@
     }
     S.devices = devices;
     var a = await readJson(ADMIN, {});
-    S.admin = Object.assign({}, a, { hidden: a.hidden || [], deleted: a.deleted || [], affiliates: a.affiliates || {}, site: a.site || {} });
+    S.admin = Object.assign({}, a, { hidden: a.hidden || [], deleted: a.deleted || [], affiliates: a.affiliates || {}, site: a.site || {}, brands: a.brands || {} });
     S.prices = await readJson(PRICES, {});
     Object.keys(S.sel).forEach(function (s) { if (!S.devices[s]) delete S.sel[s]; });
   }
@@ -114,12 +115,159 @@
     var site = S.admin && S.admin.site.url;
     $('#logout').hidden = !token;
     $('#site').hidden = !(token && site); if (site) $('#site').href = site;
-    $('#tabs').hidden = !token || !S.admin || S.view === 'edit';
-    $$('#tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === S.view); });
+    drawNav();
     $('#selbar').hidden = true;
     if (!token) return renderLogin();
     if (!S.admin) { app.innerHTML = '<section><p>Could not load the site data.</p><button class="btn" data-act="reload">Try again</button></section>'; return; }
-    ({ list: renderList, edit: renderEditor, auto: renderAuto, history: renderHistory, site: renderSite })[S.view]();
+    ({ home: renderHome, list: renderList, edit: renderEditor, brands: renderBrands, announce: renderAnnounce, auto: renderAuto, history: renderHistory, health: renderHealth, site: renderSite })[S.view]();
+  }
+
+  var NAV = [
+    ['Overview', [['home', 'Dashboard']]],
+    ['Catalogue', [['list', 'Devices'], ['add', 'Add device'], ['brands', 'Brands'], ['auto', 'Device finder']]],
+    ['Website', [['announce', 'Announcement & maintenance'], ['site', 'Settings & backup']]],
+    ['System', [['history', 'Activity log'], ['health', 'System health']]]
+  ];
+  function drawNav() {
+    var on = !!(token && S.admin), side = $('#side');
+    side.hidden = !on; $('#menu-btn').hidden = !on; document.body.classList.toggle('in', on);
+    if (!on) return setMenu(false);
+    side.innerHTML = NAV.map(function (g) {
+      return '<details open><summary>' + g[0] + '</summary>' + g[1].map(function (i) {
+        var cur = S.view === i[0] || (S.view === 'edit' && i[0] === (S.cur.isNew ? 'add' : 'list'));
+        return '<button data-act="' + (i[0] === 'add' ? 'new' : 'tab') + '" data-tab="' + i[0] + '"' + (cur ? ' class="on" aria-current="page"' : '') + '>' + i[1] + '</button>';
+      }).join('') + '</details>';
+    }).join('');
+  }
+  function setMenu(open) {
+    document.body.classList.toggle('menu-open', open);
+    $('#scrim').hidden = !open;
+    $('#menu-btn').setAttribute('aria-expanded', String(open));
+  }
+
+  /* ---------- overview ---------- */
+  var brandList = function () { return Object.keys(S.devices).map(function (s) { return S.devices[s].brand; }).filter(function (b, i, a) { return a.indexOf(b) === i; }).sort(); };
+  var STATUSES = { '': 'Available (no label)', upcoming: 'Upcoming', 'new': 'New arrival', discontinued: 'Discontinued' };
+
+  async function renderHome() {
+    var ids = Object.keys(S.devices);
+    var n = function (k) { return ids.filter(function (s) { return matches(s, k); }).length; };
+    var cards = [['all', 'Total devices'], ['live', 'Published'], ['hidden', 'Hidden'], ['new', 'Waiting for review'], ['featured', 'Featured'], ['nophoto', 'Missing images'], ['noprice', 'Missing prices']];
+    var recent = ids.filter(function (s) { return S.devices[s].updated; }).sort(function (a, b) { return String(S.devices[b].updated).localeCompare(String(S.devices[a].updated)); }).slice(0, 5);
+    var perCat = Object.keys(CATS).map(function (k) { return [CATS[k], ids.filter(function (s) { return S.devices[s].category === k; }).length]; });
+    var m = S.admin.maintenance || {};
+    app.innerHTML = '<h2>Dashboard</h2>' +
+      (m.enabled ? '<p class="alert">Maintenance mode is ON. Visitors see your maintenance message.</p>' : '') +
+      '<div class="stats">' + cards.map(function (c) { return '<button data-act="goto" data-v="' + c[0] + '"><b>' + n(c[0]) + '</b>' + c[1] + '</button>'; }).join('') +
+      '<button data-act="tab" data-tab="brands"><b>' + brandList().length + '</b>Brands</button><div><b>' + Object.keys(CATS).length + '</b>Categories</div></div>' +
+      '<section><h3>Quick actions</h3><div class="actions"><button class="btn" data-act="new">+ Add device</button><button class="btn ghost" data-act="tab" data-tab="announce">Announcement &amp; maintenance</button><button class="btn ghost" data-act="tab" data-tab="auto">Find new devices</button></div></section>' +
+      '<div class="cols"><section><h3>Devices by category</h3>' + perCat.map(function (c) { return '<label class="meter">' + c[0] + ' <b>' + c[1] + '</b><progress max="' + (ids.length || 1) + '" value="' + c[1] + '"></progress></label>'; }).join('') + '</section>' +
+      '<section><h3>Recently updated</h3>' + (recent.map(function (s) { return '<button class="log" data-act="open" data-slug="' + esc(s) + '"><b>' + esc(S.devices[s].name) + '</b><span class="muted">' + esc(S.devices[s].updated) + '</span></button>'; }).join('') || '<p class="muted">Nothing yet.</p>') + '</section></div>' +
+      '<section><h3>Recent changes</h3><div id="log" class="muted">Loading…</div></section>' +
+      '<section><h3>Visitors and page views</h3><p class="muted">Not available. No analytics service is connected to the site yet.</p></section>';
+    try {
+      var list = await gh('/commits?sha=' + BRANCH + '&per_page=6');
+      if ($('#log')) $('#log').innerHTML = list.map(commitLink).join('') || 'No changes yet.';
+    } catch (e) { if ($('#log')) $('#log').textContent = 'Could not read recent changes.'; }
+  }
+  var commitLink = function (c) { return '<a class="log" target="_blank" rel="noopener" href="' + esc(c.html_url) + '"><b>' + esc(c.commit.message.split('\n')[0]) + '</b><span class="muted">' + esc(c.commit.author.name) + ' · ' + esc(new Date(c.commit.author.date).toLocaleString()) + '</span></a>'; };
+
+  /* ---------- brands ---------- */
+  function renderBrands() {
+    var meta = S.admin.brands;
+    app.innerHTML = '<h2>Brands</h2><p class="muted">Brands come from your devices. To add a brand, add its first device. Renaming a brand updates all of its devices.</p>' +
+      (brandList().map(function (b) {
+        var key = siteSlug(b), m = meta[key] || {};
+        var count = Object.keys(S.devices).filter(function (s) { return S.devices[s].brand === b; }).length;
+        return '<section class="brand" data-b="' + esc(b) + '"><h3>' + esc(b) + '</h3><p><button class="link" data-act="brand-devices">View ' + count + ' device(s)</button></p>' +
+          '<label>Brand name<input class="b-name" maxlength="60" value="' + esc(b) + '"></label>' +
+          '<label>Description (shown on the brand page)<textarea class="b-desc" rows="3" maxlength="600">' + esc(m.description || '') + '</textarea></label>' +
+          '<label><input type="checkbox" class="b-feat"' + (m.featured ? ' checked' : '') + '>Feature on the home page</label>' +
+          '<button class="btn" data-act="save-brand">Save brand</button></section>';
+      }).join('') || '<p class="muted">No brands yet.</p>');
+  }
+  async function saveBrand(box) {
+    var old = box.dataset.b, name = $('.b-name', box).value.trim(), desc = $('.b-desc', box).value.trim(), feat = $('.b-feat', box).checked;
+    if (!siteSlug(name)) throw new Error('Enter a brand name using letters or numbers.');
+    await load();
+    var ids = Object.keys(S.devices).filter(function (s) { return S.devices[s].brand === old; });
+    if (!ids.length) throw new Error('This brand no longer has devices.');
+    if (name !== old && !confirm('Rename "' + old + '" to "' + name + '" on ' + ids.length + ' device(s)?' + (brandList().indexOf(name) >= 0 ? '\n\nThe two brands will be merged.' : '') + '\n\nThe brand page address may change.')) return;
+    var admin = clone(S.admin), files = [];
+    if (name !== old) ids.forEach(function (s) { var d = clone(S.devices[s]); d.brand = name; d.source = 'manual'; d.updated = today(); files.push({ path: DIR + s + '.json', text: json(d) }); });
+    delete admin.brands[siteSlug(old)];
+    if (desc || feat) { var m = {}; if (desc) m.description = desc; if (feat) m.featured = true; admin.brands[siteSlug(name)] = m; }
+    files.push({ path: ADMIN, text: json(admin) });
+    await commit('Admin: brand ' + name, files);
+    await load(); render(); toast('Brand saved. The site updates in 1–2 minutes.');
+  }
+
+  /* ---------- announcement and maintenance ---------- */
+  function renderAnnounce() {
+    var a = S.admin.announcement || {}, m = S.admin.maintenance || {};
+    var f = function (id, label, val, extra) { return '<label>' + label + '<input id="' + id + '" value="' + esc(val || '') + '"' + (extra || '') + '></label>'; };
+    app.innerHTML = '<h2>Announcement &amp; maintenance</h2><section><h3>Announcement bar</h3>' +
+      '<label><input id="a-on" type="checkbox"' + (a.enabled ? ' checked' : '') + '>Show the announcement</label>' + f('a-text', 'Message', a.text, ' maxlength="200"') + f('a-link', 'Link (optional): https://… or /compare', a.link) +
+      f('a-start', 'Start date (optional)', a.start, ' type="date"') + f('a-end', 'Last day shown (optional)', a.end, ' type="date"') +
+      '<p class="muted">Preview</p><div class="preview" id="a-prev">' + esc(a.text || 'Your message appears here.') + '</div><button class="btn" data-act="save-announce">Publish announcement settings</button></section>' +
+      '<section class="danger-zone"><h3>Maintenance mode</h3><p class="muted">' + (m.enabled ? 'ON: visitors see the message below instead of the pages.' : 'OFF: the website is open.') + '</p>' +
+      f('m-msg', 'Message for visitors', m.message, ' maxlength="300" placeholder="We are updating SpecGrid. Please check back soon."') +
+      '<p class="muted">This covers the page content. It is not a security lock: the data files stay reachable by direct address.</p>' +
+      '<div class="actions"><button class="btn ' + (m.enabled ? '' : 'danger') + '" data-act="maint" data-v="' + (m.enabled ? 'off' : 'on') + '">' + (m.enabled ? 'Turn maintenance OFF' : 'Turn maintenance ON') + '</button>' + (m.enabled ? '<button class="btn ghost" data-act="maint" data-v="on">Save message</button>' : '') + '</div></section>';
+  }
+  async function saveAnnounce() {
+    var v = function (id) { return $('#' + id).value.trim(); };
+    var a = { enabled: $('#a-on').checked, text: v('a-text'), link: v('a-link'), start: v('a-start'), end: v('a-end') };
+    if (a.enabled && !a.text) throw new Error('Write a message first.');
+    if (a.link && !/^(https:\/\/|\/(?![\/\\]))/i.test(a.link)) throw new Error('The link must start with https:// or /');
+    if (a.start && a.end && a.end < a.start) throw new Error('The last day is before the start date.');
+    await load(); var admin = clone(S.admin); admin.announcement = a;
+    await commit('Admin: announcement ' + (a.enabled ? 'on' : 'off'), [{ path: ADMIN, text: json(admin) }]);
+    await load(); render(); toast('Saved. The site updates in 1–2 minutes.');
+  }
+  async function saveMaintenance(on) {
+    var message = $('#m-msg').value.trim();
+    await load();
+    var was = !!(S.admin.maintenance || {}).enabled;
+    if (on !== was && !confirm(on ? 'Turn maintenance mode ON? Visitors will not see the website content.' : 'Turn maintenance mode OFF and open the website?')) return render();
+    var admin = clone(S.admin); admin.maintenance = { enabled: on, message: message };
+    await commit('Admin: maintenance ' + (on ? 'on' : 'off'), [{ path: ADMIN, text: json(admin) }]);
+    await load(); render(); toast('Saved. The site updates in 1–2 minutes.');
+  }
+
+  /* ---------- system health ---------- */
+  async function renderHealth() {
+    app.innerHTML = '<h2>System health</h2><section><h3>GitHub connection</h3><p id="h-repo" class="muted">Checking…</p></section><section><h3>Device finder runs</h3><div id="runs" class="muted">Loading…</div></section>' +
+      '<section><h3>Not monitored</h3><p class="muted">Website build status and uptime are in your Cloudflare dashboard. This admin cannot read them.</p></section>';
+    try {
+      var r = await gh('');
+      if ($('#h-repo')) $('#h-repo').textContent = 'Connected to ' + r.full_name + ' · ' + (r.size / 1024).toFixed(1) + ' MB stored · ' + Object.keys(S.devices).length + ' device files read';
+    } catch (e) { if ($('#h-repo')) $('#h-repo').textContent = 'Connection problem: ' + e.message.slice(0, 80); }
+    showRuns();
+  }
+  async function showRuns() {
+    try {
+      var r = await gh('/actions/workflows/' + WORKFLOW + '/runs?per_page=5');
+      if ($('#runs')) $('#runs').innerHTML = r.workflow_runs.map(function (x) {
+        return '<a class="log" target="_blank" rel="noopener" href="' + esc(x.html_url) + '">' + esc(x.status === 'completed' ? x.conclusion : x.status) + ' · ' + esc(new Date(x.created_at).toLocaleString()) + '</a>';
+      }).join('') || 'No runs yet.';
+    } catch (e) { if ($('#runs')) $('#runs').textContent = 'Could not read this. Check it on GitHub instead.'; }
+  }
+
+  /* ---------- export ---------- */
+  function exportCsv() {
+    // A leading apostrophe stops spreadsheet apps from running a cell as a formula.
+    var cell = function (v) { var s = String(v == null ? '' : v); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
+    var rows = [['slug', 'name', 'brand', 'category', 'released', 'priceUSD', 'visibility', 'label', 'featured', 'photos', 'updated']].concat(filtered().map(function (s) {
+      var d = S.devices[s];
+      return [s, d.name, d.brand, d.category, d.released, priceOf(d), statusOf(s), d.status, d.featured ? 'yes' : '', photosOf(d).length, d.updated];
+    }));
+    download('specgrid-devices-' + today() + '.csv', '﻿' + rows.map(function (r) { return r.map(cell).join(','); }).join('\r\n'), 'text/csv');
+  }
+  function download(name, text, type) {
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], { type: type }));
+    a.download = name; document.body.appendChild(a); a.click(); a.remove();
   }
 
   function renderLogin() {
@@ -138,20 +286,21 @@
   function renderList() {
     var ids = Object.keys(S.devices), f = S.f;
     var count = function (k) { return ids.filter(function (s) { return matches(s, k); }).length; };
-    var cards = [['all', 'all devices'], ['live', 'published'], ['new', 'new, to review'], ['hidden', 'hidden'], ['nophoto', 'no photo'], ['noprice', 'no price']];
-    var brands = ids.map(function (s) { return S.devices[s].brand; }).filter(function (b, i, a) { return a.indexOf(b) === i; }).sort();
+    var cards = [['all', 'all devices'], ['live', 'published'], ['new', 'new, to review'], ['hidden', 'hidden'], ['featured', 'featured'], ['nophoto', 'no photo'], ['noprice', 'no price']];
+    var brands = brandList();
     var opt = function (v, label, cur) { return '<option value="' + esc(v) + '"' + (v === cur ? ' selected' : '') + '>' + esc(label) + '</option>'; };
-    app.innerHTML = '<div class="stats">' + cards.map(function (c) { return '<button data-act="status" data-v="' + c[0] + '" class="' + (f.status === c[0] ? 'on' : '') + '"><b>' + count(c[0]) + '</b>' + c[1] + '</button>'; }).join('') + '</div>' +
+    app.innerHTML = '<h2>Devices</h2>' + '<div class="stats">' + cards.map(function (c) { return '<button data-act="status" data-v="' + c[0] + '" class="' + (f.status === c[0] ? 'on' : '') + '"><b>' + count(c[0]) + '</b>' + c[1] + '</button>'; }).join('') + '</div>' +
       '<div class="bar"><input id="q" type="search" placeholder="Search devices" value="' + esc(f.q) + '"><button class="btn" data-act="new">+ Add device</button></div>' +
       '<div class="bar"><select id="brand">' + opt('', 'All brands', f.brand) + brands.map(function (b) { return opt(b, b, f.brand); }).join('') + '</select>' +
       '<select id="cat">' + opt('', 'All types', f.cat) + Object.keys(CATS).map(function (k) { return opt(k, CATS[k], f.cat); }).join('') + '</select>' +
       '<select id="sort">' + opt('name', 'Name A–Z', f.sort) + opt('released', 'Newest release', f.sort) + opt('updated', 'Recently updated', f.sort) + '</select></div>' +
-      '<div class="bar"><label><input id="all" type="checkbox">Select all shown</label><span class="muted" id="found"></span></div><div id="rows"></div>';
+      '<div class="bar"><label><input id="all" type="checkbox">Select all shown</label><span class="muted" id="found"></span><button class="btn ghost" data-act="csv">Export CSV</button></div><div id="rows"></div>';
     drawRows();
   }
   function matches(s, status) {
     var d = S.devices[s];
     if (status === 'all') return true;
+    if (status === 'featured') return !!d.featured;
     if (status === 'nophoto') return !photosOf(d).length;
     if (status === 'noprice') return priceOf(d) === null;
     return statusOf(s) === status;
@@ -176,7 +325,7 @@
       var badge = st === 'new' ? '<span class="badge new">new</span>' : st === 'hidden' ? '<span class="badge hidden-b">hidden</span>' : '<span class="badge live">live</span>';
       return '<div class="row' + (S.sel[s] ? ' sel' : '') + '"><label><input type="checkbox" class="pick" aria-label="Select ' + esc(d.name) + '" data-slug="' + esc(s) + '"' + (S.sel[s] ? ' checked' : '') + '></label>' +
         '<button class="open" data-act="open" data-slug="' + esc(s) + '"><span class="th">' + (ph.length ? '<img loading="lazy" src="' + esc(imgUrl(ph[0].src)) + '" alt="">' : esc(String(d.brand || '?')[0])) + '</span>' +
-        '<span class="t"><b>' + esc(d.name) + '</b><small>' + esc(d.brand) + ' · ' + esc(CATS[d.category] || d.category) + ' · ' + (p !== null ? '$' + p : 'no price') + ' · ' + ph.length + ' photo' + (ph.length === 1 ? '' : 's') + '</small>' +
+        '<span class="t"><b>' + esc(d.name) + '</b><small>' + esc(d.brand) + ' · ' + esc(CATS[d.category] || d.category) + ' · ' + (p !== null ? '$' + p : 'no price') + ' · ' + ph.length + ' photo' + (ph.length === 1 ? '' : 's') + (d.featured ? ' · ★ featured' : '') + (d.status ? ' · ' + esc(STATUSES[d.status] || d.status) : '') + '</small>' +
         (m.length ? '<small class="warn">Missing: ' + m.join(', ') + '</small>' : '') + '</span>' + badge + '</button></div>';
     }).join('') || '<p class="muted">No devices found.</p>') + (ids.length > S.shown ? '<button class="btn ghost" data-act="more">Show more</button>' : '');
     drawSelection();
@@ -184,7 +333,11 @@
   function drawSelection() {
     var n = Object.keys(S.sel).length, bar = $('#selbar');
     bar.hidden = !n || S.view !== 'list';
-    bar.innerHTML = '<b>' + n + ' selected</b><button class="btn" data-act="bulk" data-v="publish">Publish</button><button class="btn ghost" data-act="bulk" data-v="hide">Hide</button><button class="btn danger" data-act="bulk" data-v="delete">Delete</button><button class="btn ghost" data-act="clear">Cancel</button>';
+    bar.innerHTML = '<b>' + n + ' selected</b><button class="btn" data-act="bulk" data-v="publish">Publish</button><button class="btn ghost" data-act="bulk" data-v="hide">Hide</button><button class="btn danger" data-act="bulk" data-v="delete">Delete</button><button class="btn ghost" data-act="clear">Cancel</button>' +
+      '<select id="bulk-more" aria-label="More bulk actions"><option value="">More actions…</option><option value="feature">Feature</option><option value="unfeature">Remove from featured</option>' +
+      Object.keys(STATUSES).map(function (k) { return '<option value="status:' + k + '">Label: ' + STATUSES[k] + '</option>'; }).join('') +
+      Object.keys(CATS).map(function (k) { return '<option value="category:' + k + '">Move to ' + CATS[k] + '</option>'; }).join('') +
+      brandList().map(function (b) { return '<option value="brand:' + esc(b) + '">Set brand: ' + esc(b) + '</option>'; }).join('') + '</select>';
   }
 
   /* ---------- bulk actions ---------- */
@@ -224,6 +377,28 @@
     return true;
   }
 
+  // Changes one field on several devices in a single commit.
+  async function bulkSet(action, label, slugs) {
+    await load();
+    slugs = slugs.filter(function (s) { return S.devices[s]; });
+    if (!slugs.length) throw new Error('Those devices no longer exist.');
+    if (!confirm(label + ': apply to ' + slugs.length + ' device(s)?')) return drawSelection();
+    var at = action.indexOf(':'), kind = at < 0 ? action : action.slice(0, at), value = action.slice(at + 1);
+    var files = slugs.map(function (s) {
+      var d = clone(S.devices[s]);
+      if (kind === 'feature') d.featured = true;
+      else if (kind === 'unfeature') delete d.featured;
+      else if (kind === 'status') { if (value) d.status = value; else delete d.status; }
+      else if (kind === 'category' && CATS[value]) d.category = value;
+      else if (kind === 'brand' && value) d.brand = value;
+      else throw new Error('Unknown action.');
+      d.source = 'manual'; d.updated = today();
+      return { path: DIR + s + '.json', text: json(d) };
+    });
+    await commit('Admin: ' + label + ' (' + slugs.length + ' devices)', files);
+    S.sel = {}; await load(); render(); toast('Saved. The site updates in 1–2 minutes.');
+  }
+
   /* ---------- editor ---------- */
   function edit(slug, d, isNew) {
     var id = isNew ? '' : slug;
@@ -250,7 +425,9 @@
       }).join('') + '</div><label>Add photos (you can choose several)<input id="f-files" type="file" accept="image/*" multiple></label></section>' +
       '<section><h3>Basics</h3>' + input('f-name', 'Name (include the brand)', d.name) + input('f-brand', 'Brand', d.brand) +
       '<label>Category<select id="f-cat">' + Object.keys(CATS).map(function (k) { return '<option value="' + k + '"' + (d.category === k ? ' selected' : '') + '>' + CATS[k] + '</option>'; }).join('') + '</select></label>' +
-      input('f-rel', 'Released (2025 or 2025-09)', d.released) + '</section>' +
+      input('f-rel', 'Released (2025 or 2025-09)', d.released) +
+      '<label>Label shown on the site<select id="f-status">' + Object.keys(STATUSES).map(function (k) { return '<option value="' + k + '"' + ((d.status || '') === k ? ' selected' : '') + '>' + STATUSES[k] + '</option>'; }).join('') + '</select></label>' +
+      '<label><input id="f-featured" type="checkbox"' + (d.featured ? ' checked' : '') + '>Featured on the home page</label></section>' +
       '<section><h3>Price</h3>' + input('f-price', 'Price in USD. Leave empty to show "Check price".', c.price, ' type="number" step="0.01" min="0"') + input('f-pnote', 'Note (optional)', c.priceNote, ' placeholder="US launch price, 256GB"') + '</section>' +
       '<section><h3>Buy links (affiliate)</h3><p class="muted">Paste your affiliate link for each store.</p>' +
       c.buy.map(function (b) { return '<div class="brow"><input class="bs" placeholder="Store" value="' + esc(b.store) + '"><input class="bu" placeholder="https://…" value="' + esc(b.url) + '"><button class="x bad" data-act="del-row">✕</button></div>'; }).join('') +
@@ -277,6 +454,8 @@
     if (!$('#f-name')) return;
     var c = S.cur, d = c.d, val = function (id) { return $('#' + id).value.trim(); };
     d.name = val('f-name'); d.brand = val('f-brand'); d.category = $('#f-cat').value; d.released = val('f-rel');
+    if ($('#f-status').value) d.status = $('#f-status').value; else delete d.status;
+    if ($('#f-featured').checked) d.featured = true; else delete d.featured;
     c.price = val('f-price'); c.priceNote = val('f-pnote');
     $$('.photo').forEach(function (el) { c.photos[+el.dataset.i].label = $('.pl', el).value; });
     c.buy = $$('.brow').map(function (r) { return { store: $('.bs', r).value.trim(), url: $('.bu', r).value.trim() }; });
@@ -352,7 +531,7 @@
 
   /* ---------- phone finder ---------- */
   async function renderAuto() {
-    app.innerHTML = '<h2>Find phones</h2><section><h3>Run the finder</h3><p class="muted">Looks for devices across brands and adds up to 25 per run. They arrive as <b>new</b> and stay hidden, without pictures, until you publish them. It also runs once a day.</p>' +
+    app.innerHTML = '<h2>Device finder</h2><section><h3>Run the finder</h3><p class="muted">Looks for devices across brands and adds up to 25 per run. They arrive as <b>new</b> and stay hidden, without pictures, until you publish them. It also runs once a day.</p>' +
       '<div class="actions"><button class="btn" data-act="run">Find new phones now</button><a class="btn ghost" target="_blank" rel="noopener" href="https://github.com/' + OWNER + '/' + REPO + '/actions/workflows/' + WORKFLOW + '">Open in GitHub</a></div></section>' +
       '<section><h3>Recent runs</h3><div id="runs" class="muted">Loading…</div><button class="btn ghost" data-act="reload">Refresh</button></section>' +
       '<section><h3>Your search list</h3><p class="muted">One device per line, for example "Tecno Spark 40". Lines starting with # are ignored.</p><textarea id="watch" rows="14" disabled></textarea><button class="btn" data-act="save-watch" disabled>Save list</button></section>';
@@ -360,11 +539,8 @@
       var text = S.files[WATCH] ? await blobText(S.files[WATCH]) : '';
       if (!$('#watch')) return;
       $('#watch').value = text; $('#watch').disabled = false; $('[data-act=save-watch]').disabled = false;
-      var r = await gh('/actions/workflows/' + WORKFLOW + '/runs?per_page=5');
-      if ($('#runs')) $('#runs').innerHTML = r.workflow_runs.map(function (x) {
-        return '<a class="log" target="_blank" rel="noopener" href="' + esc(x.html_url) + '">' + esc(x.status === 'completed' ? x.conclusion : x.status) + ' · ' + esc(new Date(x.created_at).toLocaleString()) + '</a>';
-      }).join('') || 'No runs yet.';
-    } catch (e) { if ($('#runs')) $('#runs').textContent = 'Could not read this. Open it in GitHub instead. (' + e.message.slice(0, 60) + ')'; }
+      showRuns();
+    } catch (e) { toast(e.message, true); }
   }
   async function runFinder() {
     try { await post('/actions/workflows/' + WORKFLOW + '/dispatches', { ref: BRANCH }); }
@@ -376,14 +552,15 @@
     await load(); await commit('Admin: search list', [{ path: WATCH, text: text }]); await load(); toast('Search list saved.');
   }
 
+  var history = [];
   async function renderHistory() {
-    app.innerHTML = '<h2>History</h2><section><p class="muted">The latest changes to the site. Tap one to see exactly what changed.</p><div id="log" class="muted">Loading…</div></section>';
-    try {
-      var list = await gh('/commits?sha=' + BRANCH + '&per_page=30');
-      if ($('#log')) $('#log').innerHTML = list.map(function (c) {
-        return '<a class="log" target="_blank" rel="noopener" href="' + esc(c.html_url) + '"><b>' + esc(c.commit.message.split('\n')[0]) + '</b><br><span class="muted">' + esc(new Date(c.commit.author.date).toLocaleString()) + '</span></a>';
-      }).join('');
-    } catch (e) { toast(e.message, true); }
+    app.innerHTML = '<h2>Activity log</h2><section><p class="muted">The latest 100 changes. Tap one to see exactly what changed, including the old and new values.</p><div class="bar"><input id="log-q" type="search" placeholder="Search changes, for example delete or brand"></div><div id="log" class="muted">Loading…</div></section>';
+    try { history = await gh('/commits?sha=' + BRANCH + '&per_page=100'); drawLog(); } catch (e) { toast(e.message, true); }
+  }
+  function drawLog() {
+    if (!$('#log')) return;
+    var q = $('#log-q').value.toLowerCase();
+    $('#log').innerHTML = history.filter(function (c) { return (c.commit.message + ' ' + c.commit.author.name).toLowerCase().indexOf(q) >= 0; }).map(commitLink).join('') || 'No matching changes.';
   }
 
   function renderSite() {
@@ -416,13 +593,11 @@
     await load(); render();
   }
   function backup() {
-    var a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([json({ date: today(), devices: S.devices, admin: S.admin, prices: S.prices })], { type: 'application/json' }));
-    a.download = 'specgrid-backup-' + today() + '.json'; document.body.appendChild(a); a.click(); a.remove();
+    download('specgrid-backup-' + today() + '.json', json({ date: today(), devices: S.devices, admin: S.admin, prices: S.prices }), 'application/json');
   }
 
   /* ---------- session ---------- */
-  function logout() { token = ''; store('', ''); S.admin = null; S.sel = {}; S.view = 'list'; S.dirty = false; blobs = {}; render(); }
+  function logout() { token = ''; store('', ''); S.admin = null; S.sel = {}; S.view = 'home'; S.dirty = false; blobs = {}; render(); }
   async function login() {
     token = ($('#tok').value || '').trim();
     if (!token) return;
@@ -448,14 +623,25 @@
     var b = e.target.closest('[data-act]'); if (!b) return;
     var a = b.dataset.act, v = b.dataset.v, slug = b.dataset.slug, c = S.cur;
     if (a === 'login') return run(login);
-    if (a === 'tab') return run(async function () { S.view = b.dataset.tab; await load(); render(); });
+    if (a === 'menu') return setMenu(!document.body.classList.contains('menu-open'));
+    if (a === 'tab' || a === 'goto') {
+      if (S.view === 'edit' && !leave()) return;
+      setMenu(false);
+      if (a === 'goto') S.f = { q: '', status: v, brand: '', cat: '', sort: 'name' };
+      return run(async function () { S.view = a === 'goto' ? 'list' : b.dataset.tab; S.dirty = false; await load(); render(); window.scrollTo(0, 0); });
+    }
+    if (a === 'csv') return exportCsv();
+    if (a === 'brand-devices') { S.f = { q: '', status: 'all', brand: b.closest('.brand').dataset.b, cat: '', sort: 'name' }; S.view = 'list'; return render(); }
+    if (a === 'save-brand') return run(function () { return saveBrand(b.closest('.brand')); });
+    if (a === 'save-announce') return run(saveAnnounce);
+    if (a === 'maint') return run(function () { return saveMaintenance(v === 'on'); });
     if (a === 'reload') return run(async function () { await load(); render(); });
     if (a === 'status') { S.f.status = v; S.shown = PAGE; return render(); }
     if (a === 'more') { S.shown += PAGE; return drawRows(); }
     if (a === 'clear') { S.sel = {}; return drawRows(); }
     if (a === 'bulk') return run(function () { return bulk(v, Object.keys(S.sel)); });
     if (a === 'open') { edit(slug, clone(S.devices[slug]), false); return; }
-    if (a === 'new') return edit('', blank(), true);
+    if (a === 'new') { if (S.view === 'edit' && !leave()) return; setMenu(false); return edit('', blank(), true); }
     if (a === 'back') { if (leave()) { S.view = 'list'; S.dirty = false; render(); } return; }
     if (a === 'save') return run(function () { return save(v === 'publish'); });
     if (a === 'delete') return run(function () { return bulk('delete', [c.slug]); });
@@ -488,6 +674,8 @@
   });
 
   app.addEventListener('input', function (e) {
+    if (e.target.id === 'log-q') return drawLog();
+    if (e.target.id === 'a-text') { $('#a-prev').textContent = e.target.value || 'Your message appears here.'; return; }
     if (e.target.id === 'q') { S.f.q = e.target.value; S.shown = PAGE; return drawRows(); }
     if (S.view === 'edit' && e.target.type !== 'file') S.dirty = true;
   });
@@ -507,6 +695,12 @@
       });
     }
   });
+  $('#selbar').addEventListener('change', function (e) {
+    var t = e.target; if (t.id !== 'bulk-more' || !t.value) return;
+    var action = t.value, label = t.options[t.selectedIndex].text; t.value = '';
+    run(function () { return bulkSet(action, label, Object.keys(S.sel)); });
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setMenu(false); });
   $('#logout').addEventListener('click', function () { if (leave()) logout(); });
   window.addEventListener('beforeunload', function (e) { if (S.dirty) { e.preventDefault(); e.returnValue = ''; } });
 

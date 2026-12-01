@@ -1,6 +1,6 @@
 ---
 import { slugOf, urlFor, type Device } from '../lib/devices';
-import { fmtPrice, hue, keySpecs, releaseLabel, releaseTs } from '../lib/format';
+import { fmtPrice, hue, keySpecs, releaseLabel, releaseTs, STATUS_LABELS } from '../lib/format';
 
 interface Props {
   device: Device;
@@ -32,6 +32,7 @@ const priceText =
   </div>
   <div class="card-body">
     <div>
+      {d.status && <span class="tag">{STATUS_LABELS[d.status]}</span>}
       <h3>{d.name}</h3>
       <p class="muted" style="font-size:13px">{releaseLabel(d.released)}</p>
     </div>
