@@ -26,5 +26,10 @@
     "xiaomi-15",
     "apple-iphone-16-pro",
     "samsung-galaxy-tab-s10-ultra"
-  ]
+  ],
+  "brands": {},
+  "maintenance": {
+    "enabled": true,
+    "message": "Hello the website is under maintenance"
+  }
 }
