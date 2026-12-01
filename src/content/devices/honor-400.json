@@ -3,7 +3,7 @@
   "brand": "Honor",
   "category": "smartphones",
   "released": "2025-05",
-  "source": "mobileapi",
+  "source": "manual",
   "metrics": {
     "displayInches": 6.55,
     "refreshHz": 120,
@@ -72,5 +72,23 @@
     }
   },
   "updated": "2026-12-01",
-  "draft": true
+  "featured": true,
+  "images": [
+    {
+      "src": "/img/devices/honor-400--mx507w3r-0.jpg"
+    },
+    {
+      "src": "/img/devices/honor-400--mx507w3r-1.jpg"
+    },
+    {
+      "src": "/img/devices/honor-400--mx507w3r-2.jpg"
+    },
+    {
+      "src": "/img/devices/honor-400--mx507w3r-3.jpg"
+    },
+    {
+      "src": "/img/devices/honor-400--mx507w3r-4.jpg"
+    }
+  ],
+  "image": "/img/devices/honor-400--mx507w3r-0.jpg"
 }

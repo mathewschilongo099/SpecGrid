@@ -31,5 +31,8 @@
   "maintenance": {
     "enabled": false,
     "message": "Hello the website is under maintenance"
-  }
+  },
+  "categories": [],
+  "comparisons": [],
+  "compareLimit": 4
 }
