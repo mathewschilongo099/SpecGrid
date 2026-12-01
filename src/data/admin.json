@@ -29,7 +29,7 @@
   ],
   "brands": {},
   "maintenance": {
-    "enabled": true,
+    "enabled": false,
     "message": "Hello the website is under maintenance"
   }
 }
