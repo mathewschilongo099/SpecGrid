@@ -5,7 +5,7 @@ import '../../styles/specs.css';
 import admin from '../../data/admin.json';
 import { allDevices, slugOf, urlFor, type Device } from '../../lib/devices';
 import { CATEGORIES, GROUPS, METRICS } from '../../lib/metrics';
-import { fmtMetric, fmtPrice, fmtValue, hue, keySpecs, releaseLabel, releaseTs, slugify } from '../../lib/format';
+import { fmtMetric, fmtPrice, fmtValue, hue, keySpecs, releaseLabel, releaseTs, slugify, STATUS_LABELS } from '../../lib/format';
 
 export async function getStaticPaths() {
   const list = await allDevices();
@@ -165,6 +165,7 @@ const jsonLd = [
       <div class="device-meta">
         <p class="eyebrow"><a href={`/brands/${slugify(d.brand)}`}>{d.brand}</a> · {info.singular}</p>
         <h1>{d.name}</h1>
+        {d.status && <span class="tag">{STATUS_LABELS[d.status]}</span>}
         <p class="muted">{subline}</p>
         {tiles.length > 0 && (
           <div class="tiles">

@@ -19,6 +19,9 @@ const devices = defineCollection({
     /** Where the data came from. "sample" marks demo data, "manual" is never overwritten by ingestion. */
     source: z.string().default('sample'),
     updated: z.string().optional(),
+    /** Set in the admin: show on the home page, and an optional availability label. */
+    featured: z.boolean().optional(),
+    status: z.enum(['upcoming', 'new', 'discontinued']).optional(),
     /** Numeric values used for highlighting winners and scoring. See src/lib/metrics.ts */
     metrics: z.record(z.number()).default({}),
     /** Free-form display specs grouped by section: { Display: { Panel: "OLED" } } */

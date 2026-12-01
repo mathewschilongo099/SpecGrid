@@ -5,6 +5,8 @@ const MONTHS = [
   'July', 'August', 'September', 'October', 'November', 'December',
 ];
 
+export const STATUS_LABELS = { upcoming: 'Upcoming', new: 'New arrival', discontinued: 'Discontinued' } as const;
+
 export const slugify = (s: string): string =>
   s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
 

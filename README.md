@@ -15,6 +15,8 @@ The admin lives in `admin-app/` and is deployed as its own Cloudflare Worker (`s
 
 New devices found by the pipeline are saved as drafts (`"draft": true`) without photos. Review, add photos and publish them in the admin. Devices deleted there are not added again.
 
+The dashboard has: overview, devices (labels, featured, bulk actions, CSV export), brands, announcement bar, maintenance mode, settings, backup download, activity log and system health. There is one level of access: whoever holds a GitHub token with write access. Separate roles, visitor analytics, messages and user accounts need a server and database, which this static site does not have yet.
+
 ## Live data pipeline
 
 `npm run refresh` runs everything, and the GitHub workflow runs the same command every day:
