@@ -26,6 +26,7 @@ const { announcement, maintenance } = admin as {
   maintenance?: { enabled?: boolean; message?: string };
 };
 const down = Boolean(maintenance?.enabled);
+const compareMax = Math.min(6, Math.max(2, Number((admin as { compareLimit?: number }).compareLimit) || 4));
 const notice = !down && announcement?.enabled && announcement.text ? announcement : null;
 const noticeLink = notice?.link && /^(https:\/\/|\/(?![\/\\]))/i.test(notice.link) ? notice.link : null;
 const nav = [
@@ -51,7 +52,7 @@ const menu = (Object.keys(CATEGORIES) as Category[]).map((key) => {
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang="en" data-compare-max={compareMax}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />

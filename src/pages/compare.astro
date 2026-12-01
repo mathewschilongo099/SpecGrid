@@ -1,14 +1,17 @@
 ---
 import Base from '../layouts/Base.astro';
+import admin from '../data/admin.json';
+
+const max = Math.min(6, Math.max(2, Number((admin as { compareLimit?: number }).compareLimit) || 4));
 ---
 
 <Base
   title="Compare devices"
-  description="Compare up to four phones, laptops or tablets side by side with highlighted winners and weighted scores."
+  description={`Compare up to ${max} devices side by side with highlighted winners and weighted scores.`}
 >
   <section class="page-head container">
     <h1>Compare devices</h1>
-    <p class="lede">Pick up to four devices. Winners are highlighted per spec, and a weighted score ranks them for gaming, camera, battery or value.</p>
+    <p class="lede">Pick up to {max} devices. Winners are highlighted per spec, and a weighted score ranks them for gaming, camera, battery or value.</p>
   </section>
 
   <section class="container">

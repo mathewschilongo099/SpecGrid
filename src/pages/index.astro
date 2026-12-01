@@ -26,6 +26,15 @@ const featured = devices.filter((d) => d.data.featured);
 const brandMeta = (admin as { brands?: Record<string, { featured?: boolean }> }).brands ?? {};
 const featuredBrands = brands.filter(([name]) => brandMeta[slugify(name)]?.featured);
 
+const bySlug = new Map(devices.map((d) => [slugOf(d), d]));
+const maxCompare = Number((admin as { compareLimit?: number }).compareLimit) || 4;
+const recommended = ((admin as { comparisons?: { title?: string; devices: string[] }[] }).comparisons ?? [])
+  .filter((c) => c.devices.length >= 2 && c.devices.length <= maxCompare && c.devices.every((s) => bySlug.has(s)))
+  .map((c) => ({
+    label: c.title || c.devices.map((s) => bySlug.get(s)!.data.name).join(' vs '),
+    href: `/compare?d=${c.devices.join(',')}`,
+  }));
+
 // Suggested head-to-heads: the two newest devices in each category.
 const matchups = cats
   .map((c) => devices.filter((d) => d.data.category === c.key).slice(0, 2))
@@ -88,6 +97,17 @@ const matchups = cats
       </section>
 
       <AdSlot slot="home-mid" />
+
+      {recommended.length > 0 && (
+        <section class="section">
+          <div class="section-head"><h2>Recommended comparisons</h2></div>
+          <div class="vs-list">
+            {recommended.map((m) => (
+              <a class="vs" href={m.href}><span>{m.label}</span><small>Compare →</small></a>
+            ))}
+          </div>
+        </section>
+      )}
 
       {matchups.length > 0 && (
         <section class="section">

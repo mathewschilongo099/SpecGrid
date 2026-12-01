@@ -1,6 +1,11 @@
-export type Category = 'smartphones' | 'laptops' | 'tablets';
+import admin from '../data/admin.json';
 
-export const CATEGORIES: Record<Category, { label: string; singular: string; blurb: string }> = {
+/** A category slug. Built-in ones are below; more can be added in the admin dashboard. */
+export type Category = string;
+
+type CategoryInfo = { label: string; singular: string; blurb: string };
+
+const BUILTIN: Record<string, CategoryInfo> = {
   smartphones: {
     label: 'Phones',
     singular: 'Smartphone',
@@ -16,6 +21,13 @@ export const CATEGORIES: Record<Category, { label: string; singular: string; blu
     singular: 'Tablet',
     blurb: 'Find the right tablet by display, performance and battery life.',
   },
+};
+
+const saved = (admin as { categories?: ({ slug: string } & CategoryInfo)[] }).categories ?? [];
+
+export const CATEGORIES: Record<Category, CategoryInfo> = {
+  ...BUILTIN,
+  ...Object.fromEntries(saved.map(({ slug, ...info }) => [slug, info])),
 };
 
 /** Order in which spec sections appear on device and compare pages. */
@@ -42,7 +54,7 @@ export interface MetricDef {
   suffix?: string;
 }
 
-const ALL: Category[] = ['smartphones', 'laptops', 'tablets'];
+const ALL: Category[] = Object.keys(CATEGORIES);
 
 export const METRICS: MetricDef[] = [
   { key: 'displayInches', label: 'Screen size', group: 'Display', better: null, categories: ALL, suffix: '"' },

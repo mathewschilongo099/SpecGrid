@@ -13,12 +13,14 @@ export async function getStaticPaths() {
 
 const { brand } = Astro.props as { brand: string };
 const devices = (await allDevices()).filter((d) => d.data.brand === brand);
-const about = (admin as { brands?: Record<string, { description?: string }> }).brands?.[slugify(brand)]?.description;
+const meta = (admin as { brands?: Record<string, { description?: string; logo?: string }> }).brands?.[slugify(brand)];
+const about = meta?.description;
 ---
 
 <Base title={`${brand} devices`} description={about || `All ${brand} phones, laptops and tablets with full specs and comparisons.`}>
   <section class="page-head container">
     <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><span>{brand}</span></nav>
+    {meta?.logo && <img class="brand-logo" src={meta.logo} alt={`${brand} logo`} />}
     <h1>{brand}</h1>
     <p class="lede">{devices.length} device{devices.length === 1 ? '' : 's'} from {brand}.</p>
     {about && <p>{about}</p>}

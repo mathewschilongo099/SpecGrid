@@ -38,6 +38,8 @@ export const fmtPrice = (v?: number): string =>
 export const fmtValue = (v: string | number | boolean): string =>
   v === true ? 'Yes' : v === false ? 'No' : String(v);
 
+const OTHER_SPECS: [string, string][] = [['displayInches', 'Screen'], ['ramGB', 'RAM'], ['storageGB', 'Storage'], ['batteryMAh', 'Battery']];
+
 const KEY_SPECS: Record<Category, [string, string][]> = {
   smartphones: [['displayInches', 'Screen'], ['ramGB', 'RAM'], ['batteryMAh', 'Battery'], ['mainCameraMP', 'Camera']],
   laptops: [['displayInches', 'Screen'], ['ramGB', 'RAM'], ['storageGB', 'Storage'], ['batteryWh', 'Battery']],
@@ -47,7 +49,7 @@ const KEY_SPECS: Record<Category, [string, string][]> = {
 /** The 4 headline specs shown on cards and device headers. */
 export function keySpecs(d: { category: Category; metrics: Record<string, number> }) {
   const out: { label: string; value: string }[] = [];
-  for (const [key, label] of KEY_SPECS[d.category]) {
+  for (const [key, label] of KEY_SPECS[d.category] ?? OTHER_SPECS) {
     const def = METRICS.find((m) => m.key === key);
     const v = d.metrics[key];
     if (def && typeof v === 'number') out.push({ label, value: fmtMetric(def, v) });
