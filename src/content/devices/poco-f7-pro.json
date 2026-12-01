@@ -1,0 +1,47 @@
+{
+  "name": "POCO F7 Pro",
+  "brand": "POCO",
+  "category": "smartphones",
+  "released": "2025",
+  "source": "mobileapi",
+  "metrics": {
+    "displayInches": 6.67,
+    "refreshHz": 120,
+    "storageGB": 256,
+    "ramGB": 12,
+    "batteryMAh": 6000,
+    "weightG": 206,
+    "thicknessMM": 8.12,
+    "peakNits": 3200
+  },
+  "specs": {
+    "Display": {
+      "Panel": "Color / LTPS AMOLED68,7G colors, 120 Hz, Touch sampling rate 480 Hz1440 x 3200 px (6.67\") 526 ppimax. luminance 3200 nitów [cd/m²]contrast 5000000:1∼89.4% screen-to-body ratio",
+      "Size": "6.67 inches",
+      "Resolution": "1440 x 3200 pixels",
+      "Protection": "Corning Gorilla Glass 7i"
+    },
+    "Performance": {
+      "Chipset": "Qualcomm Snapdragon 8 Gen 3 SM8650Processor clock: 3.30 GHzNumber of cores: 8GPU: Adreno 750",
+      "CPU": "3.30 GHz, 8 cores",
+      "GPU": "Adreno 750"
+    },
+    "Memory": {
+      "Configurations": "256 GB512 GB RAM: 12 GB"
+    },
+    "Battery": {
+      "Type": "Li-Po 6000 mAh"
+    },
+    "Software": {
+      "OS": "Android15, HyperOS 2"
+    },
+    "Design": {
+      "Dimensions": "160.26 x 74.95 x 8.12 mm",
+      "Weight": "206.00 g",
+      "SIM": "nanoSIM, nanoSIM",
+      "Other": "IP68"
+    }
+  },
+  "updated": "2026-12-01",
+  "draft": true
+}

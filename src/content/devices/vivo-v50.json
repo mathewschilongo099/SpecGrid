@@ -1,0 +1,76 @@
+{
+  "name": "Vivo V50",
+  "brand": "Vivo",
+  "category": "smartphones",
+  "released": "2025-02",
+  "source": "mobileapi",
+  "metrics": {
+    "displayInches": 6.77,
+    "refreshHz": 120,
+    "peakNits": 4500,
+    "cpuCores": 8,
+    "storageGB": 128,
+    "ramGB": 8,
+    "mainCameraMP": 50,
+    "batteryMAh": 6000,
+    "chargeW": 90,
+    "weightG": 189,
+    "thicknessMM": 7.4
+  },
+  "specs": {
+    "Display": {
+      "Panel": "AMOLED, 1B colors, HDR10+, 120Hz, 3840Hz PWM, 1300 nits (HBM), 4500 nits (peak)",
+      "Size": "6.77 inches, 110.9 cm2(~88.5% screen-to-body ratio)",
+      "Resolution": "1080 x 2392 pixels (~388 ppi density)",
+      "Protection": "Diamond Shield Glass, Mohs level 4"
+    },
+    "Performance": {
+      "Chipset": "Qualcomm SM7550-AB Snapdragon 7 Gen 3 (4 nm)",
+      "CPU": "Octa-core (1x2.63 GHz Cortex-A715 & 3x2.4 GHz Cortex-A715 & 4x1.8 GHz Cortex-A510)",
+      "GPU": "Adreno 720"
+    },
+    "Memory": {
+      "Configurations": "128GB 8GB RAM, 256GB 8GB RAM, 256GB 12GB RAM, 512GB 12GB RAM",
+      "Card slot": "No"
+    },
+    "Camera": {
+      "Main camera": "50 MP, f/1.9, 23mm (wide), 1/1.55\", 1.0µm, PDAF, OIS50 MP, f/2.0, 15mm, 119˚ (ultrawide), 1/2.76\", 0.64µm, AF",
+      "Main camera features": "Color spectrum sensor, Zeiss optics, Ring-LED flash, panorama, HDR",
+      "Main camera video": "4K@30fps, 1080p@30fps, gyro-EIS, OIS",
+      "Selfie camera": "50 MP, f/2.0, 21mm (wide), 1/2.76\", 0.64µm, AF",
+      "Selfie camera video": "4K@30fps, 1080p@30fps"
+    },
+    "Battery": {
+      "Type": "Si/C Li-Ion 6000 mAh",
+      "Charging": "90W wired, PDReverse wired"
+    },
+    "Connectivity": {
+      "Network": "GSM / HSPA / LTE / 5G",
+      "Speed": "HSPA, LTE, 5G",
+      "Wi-Fi": "Wi-Fi 802.11 a/b/g/n/ac/6, dual-band",
+      "Bluetooth": "5.4, A2DP, LE",
+      "Positioning": "GPS, GALILEO, GLONASS, QZSS, BDS, NavIC",
+      "NFC": "Yes (market/region dependent)",
+      "USB": "USB Type-C 2.0, OTG",
+      "Radio": "No"
+    },
+    "Software": {
+      "OS": "Android 15, up to 3 major Android upgrades, Funtouch 15"
+    },
+    "Design": {
+      "Dimensions": "163.3 x 76.7 x 7.4 / 7.6 / 7.7 mm",
+      "Weight": "189 g or 199 g (6.67 oz)",
+      "Build": "Glass front, glass back or plastic back",
+      "SIM": "Nano-SIM + Nano-SIM",
+      "Other": "IP68/IP69 dust tight and water resistant (high pressure water jets; immersible up to 1.5m for 30 min)",
+      "Speakers": "Yes, with stereo speakers",
+      "3.5mm jack": "No",
+      "Sensors": "Fingerprint (under display, optical), accelerometer, gyro, proximity, compass"
+    },
+    "Price": {
+      "Price": "€ 449.00 / $ 593.33"
+    }
+  },
+  "updated": "2026-12-01",
+  "draft": true
+}

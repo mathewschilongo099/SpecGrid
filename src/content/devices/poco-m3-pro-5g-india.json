@@ -1,0 +1,48 @@
+{
+  "name": "POCO M3 Pro 5G India",
+  "brand": "POCO",
+  "category": "smartphones",
+  "released": "2021",
+  "source": "mobileapi",
+  "metrics": {
+    "displayInches": 6.5,
+    "refreshHz": 90,
+    "storageGB": 64,
+    "ramGB": 4,
+    "batteryMAh": 5000,
+    "weightG": 190,
+    "thicknessMM": 8.92
+  },
+  "specs": {
+    "Display": {
+      "Panel": "Color / IPS TFT16,7M colors, 90 Hz1080 x 2400 px (6.50\") 405 ppi∼83.7% screen-to-body ratio",
+      "Size": "6.50 inches",
+      "Resolution": "1080 x 2400 pixels",
+      "Protection": "Corning Gorilla Glass 3"
+    },
+    "Performance": {
+      "Chipset": "MediaTek Dimensity 700 MT6833Processor clock: 2.20 GHzNumber of cores: 8GPU: ARM Mail-G57 MC2 @955 Mhz",
+      "CPU": "2.20 GHz, 8 cores",
+      "GPU": "ARM Mail-G57 MC2 @955 Mhz"
+    },
+    "Memory": {
+      "Configurations": "128 GB64 GBBuy memory card RAM: 4 GB6 GB",
+      "Card slot": "microSD, microSDHC, microSDXC (up to 1 TB)"
+    },
+    "Battery": {
+      "Type": "Li-Po 5000 mAh",
+      "Charging": "Quick Charge 3.0"
+    },
+    "Software": {
+      "OS": "Android11, MIUI 12"
+    },
+    "Design": {
+      "Dimensions": "161.81 x 75.34 x 8.92 mm",
+      "Weight": "190.00 g",
+      "SIM": "nanoSIM, nanoSIM",
+      "Other": "IP53"
+    }
+  },
+  "updated": "2026-12-01",
+  "draft": true
+}

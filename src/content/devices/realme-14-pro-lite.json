@@ -1,0 +1,49 @@
+{
+  "name": "Realme 14 Pro Lite",
+  "brand": "Realme",
+  "category": "smartphones",
+  "released": "2025",
+  "source": "mobileapi",
+  "metrics": {
+    "displayInches": 6.7,
+    "refreshHz": 240,
+    "storageGB": 128,
+    "ramGB": 8,
+    "batteryMAh": 5200,
+    "chargeW": 45,
+    "weightG": 188,
+    "thicknessMM": 8.23,
+    "peakNits": 2000
+  },
+  "specs": {
+    "Display": {
+      "Panel": "Color / OLED1,07G colors, 120 Hz, Touch sampling rate 240 Hz1080 x 2412 px (6.70\") 394 ppimax. luminance 2000 nitów [cd/m²]contrast 5000000:1, 100% DCI-P3∼90.6% screen-to-body ratio",
+      "Size": "6.70 inches",
+      "Resolution": "1080 x 2412 pixels",
+      "Protection": "Corning Gorilla Glass 7i"
+    },
+    "Performance": {
+      "Chipset": "Qualcomm Snapdragon 7s Gen 2 SM7435-ABProcessor clock: 2.40 GHzNumber of cores: 8GPU: Adreno 710",
+      "CPU": "2.40 GHz, 8 cores",
+      "GPU": "Adreno 710"
+    },
+    "Memory": {
+      "Configurations": "128 GB256 GB RAM: 8 GB"
+    },
+    "Battery": {
+      "Type": "Li-Po 5200 mAh",
+      "Charging": "SuperVOOC  up to 45 W"
+    },
+    "Software": {
+      "OS": "Android14, realme UI 5.0"
+    },
+    "Design": {
+      "Dimensions": "161.34 x 73.91 x 8.23 mm",
+      "Weight": "188.00 g",
+      "SIM": "nanoSIM, nanoSIM",
+      "Other": "IP65"
+    }
+  },
+  "updated": "2026-12-01",
+  "draft": true
+}

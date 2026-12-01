@@ -1,0 +1,45 @@
+{
+  "name": "Motorola I see the Motorola Edge 30 Neo as definitely feminine",
+  "brand": "Motorola",
+  "category": "smartphones",
+  "released": "2022",
+  "source": "mobileapi",
+  "metrics": {
+    "displayInches": 6.28,
+    "refreshHz": 120,
+    "storageGB": 128,
+    "ramGB": 8,
+    "batteryMAh": 4020,
+    "weightG": 155,
+    "thicknessMM": 7.75
+  },
+  "specs": {
+    "Display": {
+      "Panel": "Color / P-OLED16,7M colors, 120 Hz1080 x 2400 px (6.28\") 419 ppi∼87.5% screen-to-body ratio",
+      "Size": "6.28 inches",
+      "Resolution": "1080 x 2400 pixels"
+    },
+    "Performance": {
+      "Chipset": "Qualcomm Snapdragon 695 SM6375Processor clock: 2.20 GHzNumber of cores: 8GPU: Adreno 619 @840 MHz",
+      "CPU": "2.20 GHz, 8 cores",
+      "GPU": "Adreno 619 @840 MHz"
+    },
+    "Memory": {
+      "Configurations": "128 GB256 GB RAM: 8 GB"
+    },
+    "Battery": {
+      "Type": "Li-Ion 4020 mAh"
+    },
+    "Software": {
+      "OS": "Android12"
+    },
+    "Design": {
+      "Dimensions": "152.90 x 71.20 x 7.75 mm",
+      "Weight": "155.00 g",
+      "SIM": "Available in 2 variants:nanoSIMnanoSIM, nanoSIM",
+      "Other": "IP52"
+    }
+  },
+  "updated": "2026-12-01",
+  "draft": true
+}

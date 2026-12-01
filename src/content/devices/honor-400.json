@@ -1,0 +1,76 @@
+{
+  "name": "Honor 400",
+  "brand": "Honor",
+  "category": "smartphones",
+  "released": "2025-05",
+  "source": "mobileapi",
+  "metrics": {
+    "displayInches": 6.55,
+    "refreshHz": 120,
+    "peakNits": 5000,
+    "cpuCores": 8,
+    "storageGB": 256,
+    "ramGB": 8,
+    "mainCameraMP": 200,
+    "batteryMAh": 5300,
+    "chargeW": 66,
+    "weightG": 184,
+    "thicknessMM": 7.3
+  },
+  "specs": {
+    "Display": {
+      "Panel": "AMOLED, 1B colors, 120Hz, 3840Hz PWM, HDR, 5000 nits (peak)",
+      "Size": "6.55 inches, 105.4 cm2(~90.3% screen-to-body ratio)",
+      "Resolution": "1264 x 2736 pixels, 19.5:9 ratio (~460 ppi density)",
+      "Protection": "Mohs level 4"
+    },
+    "Performance": {
+      "Chipset": "Qualcomm SM7550-AB Snapdragon 7 Gen 3 (4 nm)",
+      "CPU": "Octa-core (1x2.63 GHz Cortex-A715 & 3x2.4 GHz Cortex-A715 & 4x1.8 GHz Cortex-A510)",
+      "GPU": "Adreno 720"
+    },
+    "Memory": {
+      "Configurations": "256GB 8GB RAM, 256GB 12GB RAM, 512GB 8GB RAM, 512GB 12GB RAM",
+      "Card slot": "No"
+    },
+    "Camera": {
+      "Main camera": "200 MP, f/1.9, (wide), 1/1.4\", 0.56µm, PDAF, OIS12 MP, f/2.2, 112˚ (ultrawide), AF",
+      "Main camera features": "LED flash, HDR, panorama",
+      "Main camera video": "4K, 1080p, gyro-EIS, OIS",
+      "Selfie camera": "50 MP, f/2.0, (wide), 0.64µm",
+      "Selfie camera video": "4K, 1080p, gyro-EIS"
+    },
+    "Battery": {
+      "Type": "Market-dependent versions:· Si/C Li-Ion 5300 mAh - Europe· Si/C Li-Ion 6000 mAh - ROW",
+      "Charging": "66W wired (for 5300 mAh), 44% in 15 min, 100% in 46 min80W wired (for 6000 mAh), 40% in 15 min5W reverse wired"
+    },
+    "Connectivity": {
+      "Network": "GSM / HSPA / LTE / 5G",
+      "Speed": "HSPA, LTE, 5G",
+      "Wi-Fi": "Wi-Fi 802.11 a/b/g/n/ac/6, dual-band, Wi-Fi Direct",
+      "Bluetooth": "5.4, A2DP, LE, aptX HD",
+      "Positioning": "GPS, GALILEO, GLONASS, QZSS, BDS",
+      "NFC": "Yes",
+      "USB": "USB Type-C 2.0, OTG",
+      "Radio": "No"
+    },
+    "Software": {
+      "OS": "Android 15, up to 6 major Android upgrades, MagicOS 9"
+    },
+    "Design": {
+      "Dimensions": "156.5 x 74.6 x 7.3 mm (6.16 x 2.94 x 0.29 in)",
+      "Weight": "184 g (6.49 oz)",
+      "Build": "Glass front, plastic frame, plastic back",
+      "SIM": "· Nano-SIM + Nano-SIM +eSIM(max 2 at a time)· Nano-SIM + eSIM",
+      "Other": "IP65 dust tight and water resistant (low pressure water jets)IP66 dust tight and water resistant (high pressure water jets)* market/region dependent availability",
+      "Speakers": "Yes, with stereo speakers",
+      "3.5mm jack": "No",
+      "Sensors": "Fingerprint (under display, optical), accelerometer, compass, proximity (ultrasonic)"
+    },
+    "Price": {
+      "Price": "£ 316.00 / € 179.90 / $ 487.59"
+    }
+  },
+  "updated": "2026-12-01",
+  "draft": true
+}

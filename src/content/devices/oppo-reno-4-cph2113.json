@@ -1,0 +1,47 @@
+{
+  "name": "Oppo Reno 4 CPH2113",
+  "brand": "Oppo",
+  "category": "smartphones",
+  "released": "2020",
+  "source": "mobileapi",
+  "metrics": {
+    "displayInches": 6.43,
+    "refreshHz": 60,
+    "storageGB": 128,
+    "ramGB": 8,
+    "batteryMAh": 4015,
+    "weightG": 165,
+    "thicknessMM": 7.7
+  },
+  "specs": {
+    "Display": {
+      "Panel": "Color / AMOLED16,7M colors, 60 Hz1080 x 2400 px (6.43\") 409 ppi∼84.3% screen-to-body ratio",
+      "Size": "6.43 inches",
+      "Resolution": "1080 x 2400 pixels",
+      "Protection": "Corning Gorilla Glass"
+    },
+    "Performance": {
+      "Chipset": "Qualcomm Snapdragon 720GProcessor clock: 2.30 GHzNumber of cores: 8GPU: Adreno 618",
+      "CPU": "2.30 GHz, 8 cores",
+      "GPU": "Adreno 618"
+    },
+    "Memory": {
+      "Configurations": "128 GB256 GBBuy memory card RAM: 12 GB8 GB",
+      "Card slot": "microSD, microSDHC, microSDXC"
+    },
+    "Battery": {
+      "Type": "Li-Ion 4015 mAh",
+      "Charging": "VOOC"
+    },
+    "Software": {
+      "OS": "Android10, ColorOS 7.2"
+    },
+    "Design": {
+      "Dimensions": "160.30 x 73.90 x 7.70 mm",
+      "Weight": "165.00 g",
+      "SIM": "nanoSIM, nanoSIM"
+    }
+  },
+  "updated": "2026-12-01",
+  "draft": true
+}

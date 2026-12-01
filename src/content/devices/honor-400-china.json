@@ -1,0 +1,48 @@
+{
+  "name": "Honor 400 China",
+  "brand": "Honor",
+  "category": "smartphones",
+  "released": "2025",
+  "source": "mobileapi",
+  "metrics": {
+    "displayInches": 6.55,
+    "refreshHz": 120,
+    "storageGB": 256,
+    "ramGB": 12,
+    "batteryMAh": 7200,
+    "chargeW": 80,
+    "weightG": 196,
+    "thicknessMM": 7.8,
+    "peakNits": 5000
+  },
+  "specs": {
+    "Display": {
+      "Panel": "Color / AMOLED1,07G colors, 120 Hz1264 x 2736 px (6.55\") 460 ppimax. luminance 5000 nitów [cd/m²]∼90.3% screen-to-body ratio",
+      "Size": "6.55 inches",
+      "Resolution": "1264 x 2736 pixels"
+    },
+    "Performance": {
+      "Chipset": "Qualcomm Snapdragon 7 Gen 4 SM7750-ABProcessor clock: 2.80 GHzNumber of cores: 8GPU: Adreno 722",
+      "CPU": "2.80 GHz, 8 cores",
+      "GPU": "Adreno 722"
+    },
+    "Memory": {
+      "Configurations": "256 GB512 GB RAM: 12 GB16 GB"
+    },
+    "Battery": {
+      "Type": "Li-Po 7200 mAh",
+      "Charging": "SuperCharge  up to 80 W"
+    },
+    "Software": {
+      "OS": "Android15, MagicOS 9.0"
+    },
+    "Design": {
+      "Dimensions": "156.30 x 74.70 x 7.80 mm",
+      "Weight": "196.00 g",
+      "SIM": "nanoSIM, nanoSIM",
+      "Other": "IP68, IP69"
+    }
+  },
+  "updated": "2026-12-01",
+  "draft": true
+}

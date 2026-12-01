@@ -1,0 +1,77 @@
+{
+  "name": "Nothing Phone (2a) Plus",
+  "brand": "Nothing",
+  "category": "smartphones",
+  "released": "2024-08",
+  "source": "mobileapi",
+  "metrics": {
+    "displayInches": 6.7,
+    "refreshHz": 160,
+    "peakNits": 1300,
+    "cpuCores": 8,
+    "storageGB": 256,
+    "ramGB": 8,
+    "mainCameraMP": 50,
+    "batteryMAh": 5000,
+    "chargeW": 50,
+    "weightG": 190,
+    "thicknessMM": 8.5
+  },
+  "specs": {
+    "Display": {
+      "Panel": "AMOLED, 1B colors, 120Hz, 2160Hz PWM, HDR10+, 700 nits (typ), 1100 nits (HBM), 1300 nits (peak)",
+      "Size": "6.7 inches, 107.5 cm2(~87.1% screen-to-body ratio)",
+      "Resolution": "1080 x 2412 pixels, 20:9 ratio (~395 ppi density)",
+      "Protection": "Corning Gorilla Glass 5"
+    },
+    "Performance": {
+      "Chipset": "Mediatek Dimensity 7350 Pro (4 nm)",
+      "CPU": "Octa-core (2x3.0 GHz Cortex-A715 & 6x 2.0 GHz Cortex-A510)",
+      "GPU": "Mali-G610 MC4"
+    },
+    "Memory": {
+      "Configurations": "256GB 8GB RAM, 256GB 12GB RAM",
+      "Card slot": "No"
+    },
+    "Camera": {
+      "Main camera": "50 MP, f/1.9, 24mm (wide), 1/1.57\", 1.0µm, PDAF, OIS50 MP, f/2.2, 114˚ (ultrawide), 1/2.76\", 0.64µm",
+      "Main camera features": "LED flash, panorama, HDR",
+      "Main camera video": "4K@30fps, 1080p@60/120fps, gyro-EIS",
+      "Selfie camera": "50 MP, f/2.2, (wide), 1/2.76\"",
+      "Selfie camera video": "4K@30fps"
+    },
+    "Battery": {
+      "Type": "5000 mAh",
+      "Charging": "50W wired, 50% in 21 min, 100% in 56 min"
+    },
+    "Connectivity": {
+      "Network": "GSM / HSPA / LTE / 5G",
+      "Speed": "HSPA, LTE (CA), 5G",
+      "Wi-Fi": "Wi-Fi 802.11 a/b/g/n/ac/6, dual-band, Wi-Fi Direct",
+      "Bluetooth": "5.3, A2DP, LE",
+      "Positioning": "GPS, GALILEO, GLONASS, BDS, QZSS",
+      "NFC": "Yes, 360˚",
+      "USB": "USB Type-C 2.0, OTG",
+      "Radio": "No"
+    },
+    "Software": {
+      "OS": "Android 14, up to 3 major Android upgrades, Nothing OS 3.0"
+    },
+    "Design": {
+      "Dimensions": "161.7 x 76.3 x 8.5 mm (6.37 x 3.00 x 0.33 in)",
+      "Weight": "190 g (6.70 oz)",
+      "Build": "Glass front (Gorilla Glass 5), plastic frame, plastic back",
+      "SIM": "Nano-SIM + Nano-SIM",
+      "Other": "3 LED light strips on the back (notifications, camera fill light, 26 addressable zones)IP54 dust protected and water resistant (water splashes)",
+      "Speakers": "Yes, with stereo speakers",
+      "3.5mm jack": "No",
+      "Sensors": "Fingerprint (under display, optical), accelerometer, gyro, proximity, compass",
+      "Other features": "Circle to Search"
+    },
+    "Price": {
+      "Price": "€ 277.00"
+    }
+  },
+  "updated": "2026-12-01",
+  "draft": true
+}

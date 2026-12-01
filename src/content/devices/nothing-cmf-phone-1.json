@@ -1,0 +1,75 @@
+{
+  "name": "Nothing CMF Phone 1",
+  "brand": "Nothing",
+  "category": "smartphones",
+  "released": "2024-07",
+  "source": "mobileapi",
+  "metrics": {
+    "displayInches": 6.67,
+    "refreshHz": 120,
+    "peakNits": 2000,
+    "cpuCores": 8,
+    "storageGB": 128,
+    "ramGB": 6,
+    "mainCameraMP": 50,
+    "batteryMAh": 5000,
+    "chargeW": 33,
+    "weightG": 197,
+    "thicknessMM": 8.2
+  },
+  "specs": {
+    "Display": {
+      "Panel": "AMOLED, 120Hz, 960Hz PWM, 500 nits (typ), 2000 nits (peak)",
+      "Size": "6.67 inches, 107.4 cm2(~85.1% screen-to-body ratio)",
+      "Resolution": "1080 x 2400 pixels, 20:9 ratio (~395 ppi density)"
+    },
+    "Performance": {
+      "Chipset": "Mediatek Dimensity 7300 (4 nm)",
+      "CPU": "Octa-core (4x2.5 GHz Cortex-A78 & 4x2.0 GHz Cortex-A55)",
+      "GPU": "Mali-G615 MC2"
+    },
+    "Memory": {
+      "Configurations": "128GB 6GB RAM, 128GB 8GB RAM, 256GB 8GB RAM",
+      "Card slot": "microSDXC"
+    },
+    "Camera": {
+      "Main camera": "50 MP, f/1.8, (wide), PDAF2 MP, f/2.4, (depth)",
+      "Main camera features": "LED flash, panorama, HDR",
+      "Main camera video": "4K@30fps, 1080p@30/60fps, gyro-EIS",
+      "Selfie camera": "16 MP, f/2.0, (wide)",
+      "Selfie camera video": "1080p@30fps"
+    },
+    "Battery": {
+      "Type": "5000 mAh",
+      "Charging": "33W wired5W reverse wired"
+    },
+    "Connectivity": {
+      "Network": "GSM / HSPA / LTE / 5G",
+      "Speed": "HSPA, LTE, 5G",
+      "Wi-Fi": "Wi-Fi 802.11 a/b/g/n/ac/6, dual-band",
+      "Bluetooth": "5.3, A2DP, BLE",
+      "Positioning": "GPS, GALILEO, GLONASS, BDS, QZSS",
+      "NFC": "No",
+      "USB": "USB Type-C",
+      "Radio": "No"
+    },
+    "Software": {
+      "OS": "Android 14, upgradable to Android 15, up to 2 major Android upgrades, Nothing OS 3.0"
+    },
+    "Design": {
+      "Dimensions": "164 x 77 x 8.2 mm (6.46 x 3.03 x 0.32 in)",
+      "Weight": "197 g or 202 g (6.95 oz)",
+      "Build": "Glass front, plastic back or silicone polymer back (eco leather)",
+      "SIM": "Nano-SIM + Nano-SIM",
+      "Other": "User-replaceable back coverDust and splash resistant",
+      "Speakers": "Yes",
+      "3.5mm jack": "No",
+      "Sensors": "Fingerprint (under display, optical), accelerometer, gyro, proximity, compass"
+    },
+    "Price": {
+      "Price": "€ 148.03 / $ 207.06"
+    }
+  },
+  "updated": "2026-12-01",
+  "draft": true
+}

@@ -1,0 +1,76 @@
+{
+  "name": "Huawei Pura 80",
+  "brand": "Huawei",
+  "category": "smartphones",
+  "released": "2025-07",
+  "source": "mobileapi",
+  "metrics": {
+    "displayInches": 6.6,
+    "refreshHz": 120,
+    "peakNits": 2800,
+    "cpuCores": 8,
+    "storageGB": 256,
+    "ramGB": 12,
+    "mainCameraMP": 50,
+    "batteryMAh": 5170,
+    "chargeW": 66,
+    "weightG": 211,
+    "thicknessMM": 8.2
+  },
+  "specs": {
+    "Display": {
+      "Panel": "LTPO OLED, 1B colors, HDR Vivid, 120Hz, 1440Hz PWM, 2800 nits (peak)",
+      "Size": "6.6 inches, 105.9 cm2(~90.3% screen-to-body ratio)",
+      "Resolution": "1256 x 2760 pixels (~459 ppi density)",
+      "Protection": "Kunlun Glass 2"
+    },
+    "Performance": {
+      "Chipset": "Kirin 9010s (7 nm)",
+      "CPU": "Octa-core"
+    },
+    "Memory": {
+      "Configurations": "256GB 12GB RAM, 512GB 12GB RAM, 1TB 12GB RAM",
+      "Card slot": "No"
+    },
+    "Camera": {
+      "Main camera": "50 MP, f/1.4-4.0, 24mm (wide), 1/1.3\", PDAF, OIS12 MP, f/3.4, 125mm (periscope telephoto), PDAF, OIS, 5x optical zoom13 MP, f/2.2, 13mm (ultrawide)",
+      "Main camera features": "Laser AF, color spectrum sensor, LED flash, panorama, HDR",
+      "Main camera video": "4K, 1080p, 1080p@480fps (interpolated), HDR Vivid, gyro-EIS, OIS",
+      "Selfie camera": "13 MP, f/2.0, (ultrawide), AF",
+      "Selfie camera video": "4K, 1080p, 1080p@240fps, HDR Vivid, gyro-EIS"
+    },
+    "Battery": {
+      "Type": "Market-dependent versions:· Li-Po 5170 mAh - International· Li-Po 5600 mAh - China",
+      "Charging": "66W wired50W wireless7.5W reverse wireless5W reverse wired"
+    },
+    "Connectivity": {
+      "Network": "GSM / CDMA / HSPA / CDMA2000 / LTE / 5G",
+      "Speed": "HSPA, LTE, 5G (China only)",
+      "Wi-Fi": "Wi-Fi 802.11 a/b/g/n/ac/6/7, dual-band, Wi-Fi Direct",
+      "Bluetooth": "5.2, A2DP, LE, L2HC",
+      "Positioning": "GPS (L1+L5), GLONASS (L1), BDS (B1I+B1c+B2a+B2b), GALILEO (E1+E5a+E5b), QZSS (L1+L5), NavIC",
+      "NFC": "Yes",
+      "USB": "USB Type-C 2.0, OTG, DisplayPort 1.2",
+      "Radio": "No"
+    },
+    "Software": {
+      "OS": "EMUI 15 (International), HarmonyOS 5.1 (China)"
+    },
+    "Design": {
+      "Dimensions": "157.7 x 74.4 x 8.2 mm (6.21 x 2.93 x 0.32 in)",
+      "Weight": "211 g (7.44 oz)",
+      "Build": "Glass front, aluminum frame, glass back",
+      "SIM": "Nano-SIM + Nano-SIM",
+      "Other": "IP68/IP69 dust tight and water resistant (high pressure water jets; immersible up to 2m for 30 min)",
+      "Speakers": "Yes, with stereo speakers",
+      "3.5mm jack": "No",
+      "Sensors": "Fingerprint (side-mounted), accelerometer, gyro, proximity, compass",
+      "Other features": "BDS Satellite Messaging - China only"
+    },
+    "Price": {
+      "Price": "About 580 EUR"
+    }
+  },
+  "updated": "2026-12-01",
+  "draft": true
+}

@@ -1,0 +1,47 @@
+{
+  "name": "Oppo Reno15 Pro 5G",
+  "brand": "Oppo",
+  "category": "smartphones",
+  "released": "2026",
+  "source": "mobileapi",
+  "metrics": {
+    "displayInches": 6.32,
+    "refreshHz": 240,
+    "storageGB": 256,
+    "ramGB": 12,
+    "batteryMAh": 6200,
+    "weightG": 187,
+    "thicknessMM": 8.2,
+    "peakNits": 1800
+  },
+  "specs": {
+    "Display": {
+      "Panel": "Color / AMOLED1,07G colors, 120 Hz, Touch sampling rate 240 Hz1216 x 2640 px (6.32\") 460 ppimax. luminance 1800 nitów [cd/m²], 100% DCI-P3∼89.4% screen-to-body ratio",
+      "Size": "6.32 inches",
+      "Resolution": "1216 x 2640 pixels",
+      "Protection": "Corning Gorilla Glass 7i"
+    },
+    "Performance": {
+      "Chipset": "MediaTek Dimensity 8450Processor clock: 3.25 GHzNumber of cores: 8GPU: ARM Mali-G720 MC7",
+      "CPU": "3.25 GHz, 8 cores",
+      "GPU": "ARM Mali-G720 MC7"
+    },
+    "Memory": {
+      "Configurations": "256 GB512 GB RAM: 12 GB"
+    },
+    "Battery": {
+      "Type": "Si-Car 6200 mAh"
+    },
+    "Software": {
+      "OS": "Android16, ColorOS 16"
+    },
+    "Design": {
+      "Dimensions": "151.20 x 72.42 x 8.20 mm",
+      "Weight": "187.00 g",
+      "SIM": "nanoSIM, nanoSIM",
+      "Other": "IP66, IP68, IP69"
+    }
+  },
+  "updated": "2026-12-01",
+  "draft": true
+}

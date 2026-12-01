@@ -1,0 +1,72 @@
+{
+  "name": "Itel S25",
+  "brand": "Itel",
+  "category": "smartphones",
+  "released": "2024-11",
+  "source": "mobileapi",
+  "metrics": {
+    "displayInches": 6.78,
+    "refreshHz": 120,
+    "peakNits": 1800,
+    "cpuCores": 8,
+    "storageGB": 128,
+    "ramGB": 6,
+    "mainCameraMP": 50,
+    "batteryMAh": 5000,
+    "chargeW": 18,
+    "weightG": 185
+  },
+  "specs": {
+    "Display": {
+      "Panel": "AMOLED, 1B colors, 120Hz, 1200 nits (HBM), 1800 nits (peak)",
+      "Size": "6.78 inches, 109.9 cm2",
+      "Resolution": "1080 x 2436 pixels (~393 ppi density)"
+    },
+    "Performance": {
+      "Chipset": "Unisoc T620 (12 nm)",
+      "CPU": "Octa-core (2x2.2 GHz Cortex-A75 & 6xX.X GHz Cortex-A55)"
+    },
+    "Memory": {
+      "Configurations": "128GB 6GB RAM, 128GB 8GB RAM",
+      "Card slot": "Unspecified"
+    },
+    "Camera": {
+      "Main camera": "50 MP, f/1.6, (wide), 0.64µm, AFAuxiliary lens",
+      "Main camera features": "Ring-LED flash, panorama, HDR",
+      "Main camera video": "1440p@30fps, 1080p@30fps",
+      "Selfie camera": "32 MP, f/2.2, 22mm (wide)",
+      "Selfie camera video": "1440p@30fps, 1080p@30fps"
+    },
+    "Battery": {
+      "Type": "5000 mAh",
+      "Charging": "18W wired, bypass charging"
+    },
+    "Connectivity": {
+      "Network": "GSM / HSPA / LTE",
+      "Speed": "HSPA, LTE",
+      "Wi-Fi": "Yes",
+      "Bluetooth": "Yes",
+      "Positioning": "GPS",
+      "NFC": "Yes (market/region dependent)",
+      "USB": "USB Type-C 2.0",
+      "Radio": "Unspecified"
+    },
+    "Software": {
+      "OS": "Android 14, up to 2 major Android upgrades, itel OS 14.5"
+    },
+    "Design": {
+      "Dimensions": "7.3 mm thickness",
+      "Weight": "185 g (6.53 oz)",
+      "SIM": "Nano-SIM + Nano-SIM",
+      "Other": "IP54 dust protected and water resistant (water splashes)",
+      "Speakers": "Yes",
+      "3.5mm jack": "Yes",
+      "Sensors": "Fingerprint (under display, optical), unspecified sensors"
+    },
+    "Price": {
+      "Price": "About 100 EUR"
+    }
+  },
+  "updated": "2026-12-01",
+  "draft": true
+}

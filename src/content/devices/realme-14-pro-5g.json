@@ -1,0 +1,49 @@
+{
+  "name": "Realme 14 Pro 5G",
+  "brand": "Realme",
+  "category": "smartphones",
+  "released": "2025",
+  "source": "mobileapi",
+  "metrics": {
+    "displayInches": 6.77,
+    "refreshHz": 240,
+    "storageGB": 128,
+    "ramGB": 8,
+    "batteryMAh": 6000,
+    "chargeW": 45,
+    "weightG": 181.5,
+    "thicknessMM": 7.8,
+    "peakNits": 4500
+  },
+  "specs": {
+    "Display": {
+      "Panel": "Color / OLED1,07G colors, 120 Hz, Touch sampling rate 240 Hz1080 x 2392 px (6.77\") 388 ppimax. luminance 4500 nitów [cd/m²]contrast 5000000:1, 100% DCI-P3∼90.9% screen-to-body ratio",
+      "Size": "6.77 inches",
+      "Resolution": "1080 x 2392 pixels",
+      "Protection": "Corning Gorilla Glass 5"
+    },
+    "Performance": {
+      "Chipset": "MediaTek Dimensity 7300 EnergyProcessor clock: 2.50 GHzNumber of cores: 8GPU: ARM Mali-G615",
+      "CPU": "2.50 GHz, 8 cores",
+      "GPU": "ARM Mali-G615"
+    },
+    "Memory": {
+      "Configurations": "128 GB256 GB512 GB RAM: 12 GB8 GB"
+    },
+    "Battery": {
+      "Type": "Li-Po 6000 mAh",
+      "Charging": "SuperVOOC  up to 45 W"
+    },
+    "Software": {
+      "OS": "Android15, realme UI 6.0"
+    },
+    "Design": {
+      "Dimensions": "162.80 x 74.90 x 7.80 mm",
+      "Weight": "181.50 g",
+      "SIM": "nanoSIM, nanoSIM",
+      "Other": "IP66, IP68, IP69"
+    }
+  },
+  "updated": "2026-12-01",
+  "draft": true
+}
