@@ -2,11 +2,10 @@
 import Base from '../../layouts/Base.astro';
 import '../../styles/analysis.css';
 import '../../styles/specs.css';
-import Gallery from '../../components/Gallery.astro';
 import admin from '../../data/admin.json';
 import { allDevices, slugOf, urlFor, type Device } from '../../lib/devices';
 import { CATEGORIES, GROUPS, METRICS } from '../../lib/metrics';
-import { fmtMetric, fmtPrice, fmtValue, keySpecs, releaseLabel, releaseTs, slugify } from '../../lib/format';
+import { fmtMetric, fmtPrice, fmtValue, hue, keySpecs, releaseLabel, releaseTs, slugify } from '../../lib/format';
 
 export async function getStaticPaths() {
   const list = await allDevices();
@@ -23,9 +22,10 @@ const info = CATEGORIES[d.category];
 const tiles = keySpecs(d);
 const analysis = d.analysis;
 
-// Affiliate "Buy" links saved in the admin dashboard (src/data/admin.json).
-const affiliates = ((admin as { affiliates?: Record<string, { store: string; url: string }[]> }).affiliates ?? {})[slug] ?? [];
-const buyLinks = affiliates.filter((b) => b.store && /^https?:\/\//i.test(b.url));
+// Affiliate "Buy" links, set in the admin dashboard (/admin).
+const buy = ((admin as { affiliates?: Record<string, { store: string; url: string }[]> }).affiliates?.[slug] ?? []).filter(
+  (b) => b.store && /^https?:\/\//i.test(b.url),
+);
 
 const subline = [
   `Released ${releaseLabel(d.released)}`,
@@ -126,7 +126,7 @@ const jsonLd = [
     brand: { '@type': 'Brand', name: d.brand },
     category: info.singular,
     description: analysis?.summary ?? `${d.name} full specifications, release date and price.`,
-    ...(d.image ? { image: (d.images?.length ? d.images.map((p) => p.src) : [d.image]).map(abs) } : {}),
+    ...(d.image ? { image: abs(d.image) } : {}),
     ...(d.released ? { releaseDate: d.released } : {}),
   },
   {
@@ -152,7 +152,16 @@ const jsonLd = [
     </nav>
 
     <section class="device-head">
-      <Gallery name={d.name} brand={d.brand} image={d.image} images={d.images} />
+      <div class="thumb xl" style={`--h:${hue(d.brand)}`}>
+        {d.image ? (
+          <>
+            <img class="fill" src={d.image} alt="" aria-hidden="true" />
+            <img src={d.image} alt={d.name} />
+          </>
+        ) : (
+          <span>{d.brand.slice(0, 1)}</span>
+        )}
+      </div>
       <div class="device-meta">
         <p class="eyebrow"><a href={`/brands/${slugify(d.brand)}`}>{d.brand}</a> · {info.singular}</p>
         <h1>{d.name}</h1>
@@ -170,15 +179,15 @@ const jsonLd = [
             <a class="btn-ghost" href={`/compare?d=${slug},${slugOf(similar[0])}`}>vs {similar[0].data.name}</a>
           )}
         </div>
-        {buyLinks.length > 0 && (
+        {buy.length > 0 && (
           <div class="buy">
             <p class="buy-title">Where to buy</p>
             <div class="buy-links">
-              {buyLinks.map((b) => (
-                <a class="btn buy-btn" href={b.url} target="_blank" rel="sponsored nofollow noopener noreferrer">Buy on {b.store}</a>
+              {buy.map((b) => (
+                <a class="btn buy-btn" href={b.url} target="_blank" rel="sponsored nofollow noopener">Buy on {b.store}</a>
               ))}
             </div>
-            <p class="muted buy-note">We may earn a commission from purchases made through these links, at no extra cost to you.</p>
+            <p class="muted buy-note">We may earn a commission when you buy through these links. It does not change the price you pay.</p>
           </div>
         )}
       </div>

@@ -48,9 +48,9 @@ body { background: var(--bg); color: var(--ink); }
 .thumb img:not(.fill) { position: absolute; z-index: 1; }
 .thumb:has(img.fill) img:not(.fill) { mix-blend-mode: normal; }
 
-/* "Where to buy" affiliate buttons on device pages (links are set in /admin) */
+/* Where to buy (affiliate links set in /admin) */
 .buy { margin-top: 16px; }
 .buy-title { font-weight: 700; margin: 0 0 8px; }
 .buy-links { display: flex; flex-wrap: wrap; gap: 8px; }
-.buy-btn { background: #2e8b57; color: #fff; border-color: #2e8b57; white-space: nowrap; }
+.buy-btn { background: #2e8b57; border-color: #2e8b57; color: #fff; text-decoration: none; }
 .buy-note { font-size: 12px; margin-top: 8px; }
