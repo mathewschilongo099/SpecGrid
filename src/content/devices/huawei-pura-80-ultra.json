@@ -73,5 +73,26 @@
     }
   },
   "updated": "2026-12-01",
-  "draft": true
+  "draft": true,
+  "analysis": {
+    "summary": "The Huawei Pura 80 Ultra features a 6.8-inch 120Hz LTPO OLED display, a 1.0-inch 50MP main camera with dual telephoto lenses, and 100W wired with 80W wireless charging, backed by IP68/IP69 water resistance and 16GB of RAM.",
+    "pros": [
+      "Versatile camera system with a 1.0-inch main sensor and dual telephoto options",
+      "Fast 100W wired and 80W wireless charging",
+      "High peak brightness up to 3000 nits with IP68/IP69 protection"
+    ],
+    "cons": [
+      "5G connectivity is restricted to China models",
+      "Heavier profile at 233.5 grams",
+      "No memory card slot or 3.5mm audio jack"
+    ],
+    "bestFor": [
+      "Advanced mobile photography",
+      "Rapid wired and wireless charging",
+      "Outdoor screen viewing"
+    ],
+    "model": "gemini/gemini-3.8-flash",
+    "hash": "86d57c74be6b",
+    "generated": "2026-12-01"
+  }
 }

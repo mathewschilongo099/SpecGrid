@@ -90,5 +90,27 @@
       "src": "/img/devices/honor-400--mx507w3r-4.jpg"
     }
   ],
-  "image": "/img/devices/honor-400--mx507w3r-0.jpg"
+  "image": "/img/devices/honor-400--mx507w3r-0.jpg",
+  "analysis": {
+    "summary": "The Honor 400 is an Android 15 smartphone featuring a 6.55-inch 120Hz AMOLED display with 5000 nits peak brightness. Powered by a Snapdragon 7 Gen 3 chipset, it includes a 200 MP main camera, fast wired charging, and six major OS upgrades.",
+    "pros": [
+      "Bright 120Hz AMOLED screen reaching up to 5000 nits",
+      "200 MP main camera with optical image stabilization",
+      "Up to six major Android OS upgrades promised",
+      "Fast wired charging up to 66W or 80W depending on region"
+    ],
+    "cons": [
+      "No expandable storage via microSD slot",
+      "No 3.5mm headphone jack",
+      "Plastic frame and back construction"
+    ],
+    "bestFor": [
+      "Outdoor screen use",
+      "High-resolution photography",
+      "Long-term software support"
+    ],
+    "model": "gemini/gemini-3.8-flash",
+    "hash": "f021ba40a9d4",
+    "generated": "2026-12-01"
+  }
 }

@@ -69,5 +69,27 @@
     }
   },
   "updated": "2026-12-01",
-  "draft": true
+  "draft": true,
+  "analysis": {
+    "summary": "The Itel S25 Ultra is a smartphone featuring a 6.78-inch AMOLED display, a 5000 mAh battery with 18W charging, and an octa-core Unisoc T620 processor. It includes a 50 MP main camera, IP64 dust and splash resistance, and a slim 163g design.",
+    "pros": [
+      "Lightweight 163g body with 6.9 mm thickness",
+      "6.78-inch AMOLED display with 1400 nits peak brightness",
+      "Large 5000 mAh battery with bypass charging support",
+      "IP64 dust and splash resistance"
+    ],
+    "cons": [
+      "Relatively slow 18W wired charging",
+      "No 3.5mm headphone jack",
+      "Lacks 5G network connectivity"
+    ],
+    "bestFor": [
+      "Everyday media viewing",
+      "Users seeking a slim, lightweight phone",
+      "Budget-focused buyers"
+    ],
+    "model": "gemini/gemini-3.8-flash",
+    "hash": "c0c93c427cae",
+    "generated": "2026-12-01"
+  }
 }

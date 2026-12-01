@@ -47,5 +47,26 @@
       "src": "/img/devices/apple-ipad-pro-13-2024--mx3ql4bf-2.jpg",
       "label": "Back"
     }
-  ]
+  ],
+  "analysis": {
+    "summary": "The 2024 Apple iPad Pro 13 features a 13.0-inch 120 Hz OLED display reaching up to 1600 nits peak luminance. Running iPadOS 17 on a 10-core Apple M4 processor, the device measures 5.1 mm in thickness and weighs 582 grams.",
+    "pros": [
+      "13.0-inch 120 Hz OLED display",
+      "Peak brightness of 1600 nits",
+      "Slim 5.1 mm profile",
+      "10-core Apple M4 processor"
+    ],
+    "cons": [
+      "Relatively heavy at 582 g",
+      "Base model includes 8 GB RAM"
+    ],
+    "bestFor": [
+      "High-brightness media viewing",
+      "Demanding iPadOS 17 workflows",
+      "Large-screen tablet tasks"
+    ],
+    "model": "gemini/gemini-3.8-flash",
+    "hash": "2e48df3c4ffc",
+    "generated": "2026-12-01"
+  }
 }
