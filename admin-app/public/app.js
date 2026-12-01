@@ -7,7 +7,20 @@
   var RAW = 'https://raw.githubusercontent.com/' + OWNER + '/' + REPO + '/';
   var DIR = 'src/content/devices/', ADMIN = 'src/data/admin.json', PRICES = 'scripts/prices.json', WATCH = 'scripts/watchlist.txt';
   var GROUPS = ['Display', 'Performance', 'Memory', 'Camera', 'Battery', 'Connectivity', 'Software', 'Design'];
-  var CATS = { smartphones: 'Phones', laptops: 'Laptops', tablets: 'Tablets' };
+  var BUILTIN = { // same defaults as src/lib/metrics.ts
+    smartphones: { label: 'Phones', singular: 'Smartphone', blurb: 'Specs, scores and side-by-side comparisons for the latest smartphones.' },
+    laptops: { label: 'Laptops', singular: 'Laptop', blurb: 'Compare processors, memory, battery and build across notebooks.' },
+    tablets: { label: 'Tablets', singular: 'Tablet', blurb: 'Find the right tablet by display, performance and battery life.' }
+  };
+  var RESERVED = ['compare', 'search', 'brands', 'devices', 'img', '404', 'admin', '_astro'];
+  var CATS = {}, CATINFO = {};
+  function useCategories(saved) {
+    CATINFO = {}; CATS = {};
+    Object.keys(BUILTIN).forEach(function (k) { CATINFO[k] = Object.assign({}, BUILTIN[k]); });
+    (saved || []).forEach(function (c) { CATINFO[c.slug] = { label: c.label, singular: c.singular, blurb: c.blurb }; });
+    Object.keys(CATINFO).forEach(function (k) { CATS[k] = CATINFO[k].label; });
+  }
+  useCategories();
   var LABELS = ['Front', 'Back', 'Left side', 'Right side', 'Top', 'Bottom', 'Camera', 'Colour', 'In the box'];
   var PAGE = 50;
 
@@ -75,7 +88,8 @@
     }
     S.devices = devices;
     var a = await readJson(ADMIN, {});
-    S.admin = Object.assign({}, a, { hidden: a.hidden || [], deleted: a.deleted || [], affiliates: a.affiliates || {}, site: a.site || {}, brands: a.brands || {} });
+    S.admin = Object.assign({}, a, { hidden: a.hidden || [], deleted: a.deleted || [], affiliates: a.affiliates || {}, site: a.site || {}, brands: a.brands || {}, categories: a.categories || [], comparisons: a.comparisons || [], compareLimit: a.compareLimit || 4 });
+    useCategories(S.admin.categories);
     S.prices = await readJson(PRICES, {});
     Object.keys(S.sel).forEach(function (s) { if (!S.devices[s]) delete S.sel[s]; });
   }
@@ -119,12 +133,12 @@
     $('#selbar').hidden = true;
     if (!token) return renderLogin();
     if (!S.admin) { app.innerHTML = '<section><p>Could not load the site data.</p><button class="btn" data-act="reload">Try again</button></section>'; return; }
-    ({ home: renderHome, list: renderList, edit: renderEditor, brands: renderBrands, announce: renderAnnounce, auto: renderAuto, history: renderHistory, health: renderHealth, site: renderSite })[S.view]();
+    ({ home: renderHome, list: renderList, edit: renderEditor, brands: renderBrands, announce: renderAnnounce, categories: renderCategories, compare: renderCompare, media: renderMedia, auto: renderAuto, history: renderHistory, health: renderHealth, site: renderSite })[S.view]();
   }
 
   var NAV = [
     ['Overview', [['home', 'Dashboard']]],
-    ['Catalogue', [['list', 'Devices'], ['add', 'Add device'], ['brands', 'Brands'], ['auto', 'Device finder']]],
+    ['Catalogue', [['list', 'Devices'], ['add', 'Add device'], ['brands', 'Brands'], ['categories', 'Categories'], ['compare', 'Comparisons'], ['media', 'Media library'], ['auto', 'Device finder']]],
     ['Website', [['announce', 'Announcement & maintenance'], ['site', 'Settings & backup']]],
     ['System', [['history', 'Activity log'], ['health', 'System health']]]
   ];
@@ -146,7 +160,11 @@
   }
 
   /* ---------- overview ---------- */
-  var brandList = function () { return Object.keys(S.devices).map(function (s) { return S.devices[s].brand; }).filter(function (b, i, a) { return a.indexOf(b) === i; }).sort(); };
+  var brandList = function () {
+    var names = Object.keys(S.devices).map(function (s) { return S.devices[s].brand; }), keys = names.map(siteSlug);
+    Object.keys(S.admin.brands).forEach(function (k) { var n = S.admin.brands[k].name; if (n && keys.indexOf(k) < 0) names.push(n); });
+    return names.filter(function (b, i, a) { return a.indexOf(b) === i; }).sort();
+  };
   var STATUSES = { '': 'Available (no label)', upcoming: 'Upcoming', 'new': 'New arrival', discontinued: 'Discontinued' };
 
   async function renderHome() {
@@ -175,31 +193,244 @@
   /* ---------- brands ---------- */
   function renderBrands() {
     var meta = S.admin.brands;
-    app.innerHTML = '<h2>Brands</h2><p class="muted">Brands come from your devices. To add a brand, add its first device. Renaming a brand updates all of its devices.</p>' +
+    app.innerHTML = '<h2>Brands</h2><section><h3>Add a brand</h3><label>Brand name<input id="new-brand" maxlength="60"></label><button class="btn" data-act="add-brand">+ Add brand</button><p class="muted">A brand appears on the public site once it has a published device. Renaming a brand updates all of its devices.</p></section>' +
+      '<div class="bar"><input id="brand-q" type="search" placeholder="Search brands"></div>' +
       (brandList().map(function (b) {
         var key = siteSlug(b), m = meta[key] || {};
         var count = Object.keys(S.devices).filter(function (s) { return S.devices[s].brand === b; }).length;
-        return '<section class="brand" data-b="' + esc(b) + '"><h3>' + esc(b) + '</h3><p><button class="link" data-act="brand-devices">View ' + count + ' device(s)</button></p>' +
+        return '<section class="brand" data-b="' + esc(b) + '"><h3>' + esc(b) + '</h3><p><button class="link" data-act="brand-devices">View ' + count + ' device(s)</button> <span class="muted">Page address: /brands/' + esc(key) + '</span></p>' +
+          (m.logo ? '<p><img class="logo-img" src="' + esc(imgUrl(m.logo)) + '" alt="' + esc(b) + ' logo"></p><label><input type="checkbox" class="b-nologo">Remove this logo</label>' : '') +
+          '<label>' + (m.logo ? 'Replace logo' : 'Logo') + '<input class="b-logo" type="file" accept="image/png,image/jpeg,image/webp"></label>' +
           '<label>Brand name<input class="b-name" maxlength="60" value="' + esc(b) + '"></label>' +
           '<label>Description (shown on the brand page)<textarea class="b-desc" rows="3" maxlength="600">' + esc(m.description || '') + '</textarea></label>' +
           '<label><input type="checkbox" class="b-feat"' + (m.featured ? ' checked' : '') + '>Feature on the home page</label>' +
-          '<button class="btn" data-act="save-brand">Save brand</button></section>';
+          '<div class="actions"><button class="btn" data-act="save-brand">Save brand</button>' + (count ? '' : '<button class="btn danger" data-act="del-brand">Delete brand</button>') + '</div></section>';
       }).join('') || '<p class="muted">No brands yet.</p>');
+  }
+  async function addBrand() {
+    var name = $('#new-brand').value.trim(), key = siteSlug(name);
+    if (!key) throw new Error('Enter a brand name using letters or numbers.');
+    await load();
+    if (brandList().some(function (b) { return siteSlug(b) === key; })) throw new Error('That brand already exists.');
+    var admin = clone(S.admin); admin.brands[key] = { name: name };
+    await commit('Admin: add brand ' + name, [{ path: ADMIN, text: json(admin) }]);
+    await load(); render(); toast('Brand added.');
+  }
+  async function deleteBrand(box) {
+    var name = box.dataset.b, key = siteSlug(name);
+    await load();
+    if (Object.keys(S.devices).some(function (s) { return siteSlug(S.devices[s].brand) === key; })) throw new Error('This brand still has devices.');
+    if (!confirm('Delete the brand "' + name + '"?')) return;
+    var admin = clone(S.admin), logo = (admin.brands[key] || {}).logo; delete admin.brands[key];
+    await commit('Admin: delete brand ' + name, [{ path: ADMIN, text: json(admin) }], logo ? [repoPath(logo)] : []);
+    await load(); render(); toast('Brand deleted.');
+  }
+  // Logos keep transparency, so they are saved as small PNG files.
+  async function resizeLogo(file) {
+    var bmp = await createImageBitmap(file), k = Math.min(1, 480 / Math.max(bmp.width, bmp.height));
+    var cv = document.createElement('canvas'); cv.width = Math.max(1, Math.round(bmp.width * k)); cv.height = Math.max(1, Math.round(bmp.height * k));
+    cv.getContext('2d').drawImage(bmp, 0, 0, cv.width, cv.height);
+    return cv.toDataURL('image/png').split(',')[1];
   }
   async function saveBrand(box) {
     var old = box.dataset.b, name = $('.b-name', box).value.trim(), desc = $('.b-desc', box).value.trim(), feat = $('.b-feat', box).checked;
-    if (!siteSlug(name)) throw new Error('Enter a brand name using letters or numbers.');
+    var file = $('.b-logo', box).files[0], drop = $('.b-nologo', box) && $('.b-nologo', box).checked;
+    var key = siteSlug(name), oldKey = siteSlug(old);
+    if (!key) throw new Error('Enter a brand name using letters or numbers.');
+    var logoData = file ? await resizeLogo(file).catch(function () { throw new Error('That picture could not be read. Use PNG or JPG.'); }) : null;
     await load();
     var ids = Object.keys(S.devices).filter(function (s) { return S.devices[s].brand === old; });
-    if (!ids.length) throw new Error('This brand no longer has devices.');
-    if (name !== old && !confirm('Rename "' + old + '" to "' + name + '" on ' + ids.length + ' device(s)?' + (brandList().indexOf(name) >= 0 ? '\n\nThe two brands will be merged.' : '') + '\n\nThe brand page address may change.')) return;
-    var admin = clone(S.admin), files = [];
+    var merging = name !== old && brandList().some(function (b) { return b !== old && siteSlug(b) === key; });
+    if (name !== old && !confirm('Rename "' + old + '" to "' + name + '" on ' + ids.length + ' device(s)?' + (merging ? '\n\nThe two brands will be merged.' : '') + '\n\nThe brand page address may change.')) return;
+    var admin = clone(S.admin), files = [], deletes = [];
     if (name !== old) ids.forEach(function (s) { var d = clone(S.devices[s]); d.brand = name; d.source = 'manual'; d.updated = today(); files.push({ path: DIR + s + '.json', text: json(d) }); });
-    delete admin.brands[siteSlug(old)];
-    if (desc || feat) { var m = {}; if (desc) m.description = desc; if (feat) m.featured = true; admin.brands[siteSlug(name)] = m; }
+    var before = admin.brands[oldKey] || {}, target = key !== oldKey ? admin.brands[key] || {} : {};
+    var logo = before.logo || target.logo, stale = [];
+    if (drop || logoData) { if (before.logo) stale.push(before.logo); logo = ''; }
+    if (logoData) {
+      var fileName = 'brand--' + key + '--' + Date.now().toString(36) + '.png';
+      files.push({ path: 'scripts/images/' + fileName, base64: logoData });
+      logo = '/img/devices/' + fileName;
+    }
+    if (target.logo && target.logo !== logo) stale.push(target.logo);
+    stale.forEach(function (x) { deletes.push(repoPath(x)); });
+    delete admin.brands[oldKey];
+    var m = { name: name };
+    if (desc || target.description) m.description = desc || target.description;
+    if (feat || target.featured) m.featured = true;
+    if (logo) m.logo = logo;
+    admin.brands[key] = m;
     files.push({ path: ADMIN, text: json(admin) });
-    await commit('Admin: brand ' + name, files);
+    await commit('Admin: brand ' + name, files, deletes);
     await load(); render(); toast('Brand saved. The site updates in 1–2 minutes.');
+  }
+
+  /* ---------- categories ---------- */
+  function renderCategories() {
+    var field = function (cls, label, val, max) { return '<label>' + label + '<input class="' + cls + '" maxlength="' + max + '" value="' + esc(val) + '"></label>'; };
+    var form = function (c) { return field('c-label', 'Name (plural), for example Smartwatches', c.label, 30) + field('c-one', 'Name for one, for example Smartwatch', c.singular, 30) + field('c-blurb', 'Short description', c.blurb, 200); };
+    app.innerHTML = '<h2>Categories</h2><p class="muted">New categories appear in the website menu and home page. The automatic device finder only searches phones, laptops and tablets.</p>' +
+      Object.keys(CATINFO).map(function (k) {
+        var count = Object.keys(S.devices).filter(function (s) { return S.devices[s].category === k; }).length;
+        return '<section class="category" data-c="' + esc(k) + '"><h3>' + esc(CATINFO[k].label) + '</h3><p class="muted">Page address: /' + esc(k) + ' · ' + count + ' device(s)</p>' + form(CATINFO[k]) +
+          '<div class="actions"><button class="btn" data-act="save-cat">Save category</button>' + (!BUILTIN[k] && !count ? '<button class="btn danger" data-act="del-cat">Delete category</button>' : '') + '</div></section>';
+      }).join('') + '<section class="category" data-c=""><h3>Add a category</h3>' + form({ label: '', singular: '', blurb: '' }) + '<button class="btn" data-act="save-cat">+ Add category</button></section>';
+  }
+  async function saveCategory(box) {
+    var v = function (c) { return $('.' + c, box).value.trim(); };
+    var label = v('c-label'), one = v('c-one'), blurb = v('c-blurb'), k = box.dataset.c, isNew = !k;
+    if (!label || !one) throw new Error('Enter both names.');
+    await load();
+    if (isNew) {
+      k = siteSlug(label);
+      if (!k) throw new Error('The name needs letters or numbers.');
+      if (CATINFO[k] || RESERVED.indexOf(k) >= 0) throw new Error('That category name is already used. Choose another.');
+    } else if (!CATINFO[k]) throw new Error('This category no longer exists.');
+    var admin = clone(S.admin), item = { slug: k, label: label, singular: one, blurb: blurb || 'Specifications and comparisons.' };
+    var at = admin.categories.map(function (c) { return c.slug; }).indexOf(k);
+    if (at < 0) admin.categories.push(item); else admin.categories[at] = item;
+    await commit('Admin: category ' + label, [{ path: ADMIN, text: json(admin) }]);
+    await load(); render(); toast('Category saved. The site updates in 1–2 minutes.');
+  }
+  async function deleteCategory(k) {
+    await load();
+    if (BUILTIN[k]) throw new Error('This category cannot be deleted.');
+    if (Object.keys(S.devices).some(function (s) { return S.devices[s].category === k; })) throw new Error('Move or delete its devices first.');
+    if (!confirm('Delete the category "' + (CATS[k] || k) + '"?')) return;
+    var admin = clone(S.admin); admin.categories = admin.categories.filter(function (c) { return c.slug !== k; });
+    await commit('Admin: delete category ' + k, [{ path: ADMIN, text: json(admin) }]);
+    await load(); render(); toast('Category deleted.');
+  }
+
+  /* ---------- comparisons ---------- */
+  function problemWith(c) {
+    var gone = c.devices.filter(function (s) { return !S.devices[s]; });
+    if (gone.length) return 'A device was deleted';
+    if (c.devices.some(function (s) { return statusOf(s) !== 'live'; })) return 'A device is not published';
+    if (c.devices.length > S.admin.compareLimit) return 'More devices than the comparison limit';
+    return '';
+  }
+  function renderCompare() {
+    var list = S.admin.comparisons, limit = S.admin.compareLimit;
+    var live = Object.keys(S.devices).filter(function (s) { return statusOf(s) === 'live'; }).sort(function (a, b) { return S.devices[a].name.localeCompare(S.devices[b].name); });
+    var options = '<option value="">Choose a device…</option>' + Object.keys(CATS).map(function (k) {
+      var group = live.filter(function (s) { return S.devices[s].category === k; });
+      return group.length ? '<optgroup label="' + esc(CATS[k]) + '">' + group.map(function (s) { return '<option value="' + esc(s) + '">' + esc(S.devices[s].name) + '</option>'; }).join('') + '</optgroup>' : '';
+    }).join('');
+    var picks = ''; for (var i = 0; i < limit; i++) picks += '<label>Device ' + (i + 1) + (i > 1 ? ' (optional)' : '') + '<select class="cmp-pick">' + options + '</select></label>';
+    app.innerHTML = '<h2>Comparisons</h2><section><h3>Recommended comparisons</h3><p class="muted">These appear on the home page, in this order. Ones with a problem are not shown to visitors.</p>' +
+      (list.map(function (c, i) {
+        var names = c.devices.map(function (s) { return S.devices[s] ? S.devices[s].name : s; }).join(' vs '), bad = problemWith(c);
+        return '<div class="row" data-i="' + i + '"><span class="t"><b>' + esc(c.title || names) + '</b><small>' + esc(names) + '</small>' + (bad ? '<small class="warn">' + bad + '</small>' : '') + '</span>' +
+          '<button class="x" data-act="cmp-up" aria-label="Move up"' + (i ? '' : ' disabled') + '>↑</button><button class="x bad" data-act="cmp-del" aria-label="Remove comparison">✕</button></div>';
+      }).join('') || '<p class="muted">None yet.</p>') + (list.some(problemWith) ? '<button class="btn ghost" data-act="cmp-clean">Remove all with problems</button>' : '') + '</section>' +
+      '<section><h3>Add a comparison</h3><label>Title (optional)<input id="cmp-title" maxlength="80" placeholder="Tecno versus Infinix"></label>' + picks + '<button class="btn" data-act="cmp-add">+ Add comparison</button></section>' +
+      '<section><h3>Comparison limit</h3><label>Most devices a visitor can compare at once<select id="cmp-limit">' + [2, 3, 4, 5, 6].map(function (n) { return '<option' + (n === limit ? ' selected' : '') + '>' + n + '</option>'; }).join('') + '</select></label><button class="btn" data-act="cmp-limit">Save limit</button></section>' +
+      '<section><h3>Comparison statistics</h3><p class="muted">Not available. Counting visits needs an analytics service, which is not connected yet.</p></section>';
+  }
+  async function changeCompare(message, change) {
+    await load();
+    var admin = clone(S.admin);
+    if (change(admin) === false) return render();
+    await commit('Admin: ' + message, [{ path: ADMIN, text: json(admin) }]);
+    await load(); render(); toast('Saved. The site updates in 1–2 minutes.');
+  }
+  function compareAction(a, b) {
+    if (a === 'cmp-add') {
+      var picked = $$('.cmp-pick').map(function (x) { return x.value; }).filter(Boolean), title = $('#cmp-title').value.trim();
+      return changeCompare('add comparison', function (admin) {
+        if (picked.length < 2) throw new Error('Choose at least two devices.');
+        if (picked.some(function (s, i) { return picked.indexOf(s) !== i; })) throw new Error('Each device can only appear once.');
+        if (picked.some(function (s) { return !S.devices[s]; })) throw new Error('A chosen device no longer exists.');
+        if (picked.some(function (s) { return S.devices[s].category !== S.devices[picked[0]].category; })) throw new Error('Choose devices from the same category.');
+        var key = picked.slice().sort().join(',');
+        if (admin.comparisons.some(function (c) { return c.devices.slice().sort().join(',') === key; })) throw new Error('This comparison already exists.');
+        admin.comparisons.push(title ? { title: title, devices: picked } : { devices: picked });
+      });
+    }
+    if (a === 'cmp-limit') { var n = +$('#cmp-limit').value; return changeCompare('comparison limit ' + n, function (admin) { admin.compareLimit = n; }); }
+    if (a === 'cmp-clean') return changeCompare('remove invalid comparisons', function (admin) { if (!confirm('Remove every comparison that has a problem?')) return false; admin.comparisons = admin.comparisons.filter(function (c) { return !problemWith(c); }); });
+    var i = +b.closest('[data-i]').dataset.i, seen = JSON.stringify(S.admin.comparisons[i]);
+    return changeCompare(a === 'cmp-up' ? 'reorder comparisons' : 'remove comparison', function (admin) {
+      if (JSON.stringify(admin.comparisons[i]) !== seen) throw new Error('The list changed. Please try again.');
+      if (a === 'cmp-del') { if (!confirm('Remove this comparison?')) return false; admin.comparisons.splice(i, 1); }
+      else admin.comparisons.splice(i - 1, 0, admin.comparisons.splice(i, 1)[0]);
+    });
+  }
+
+  /* ---------- media library ---------- */
+  function mediaList() {
+    var users = {};
+    var use = function (src, who) { var p = repoPath(src); if (p) (users[p] = users[p] || []).push(who); };
+    Object.keys(S.devices).forEach(function (s) { var d = S.devices[s]; photosOf(d).forEach(function (p) { use(p.src, d.name); }); if (d.image && d.images) use(d.image, d.name); });
+    Object.keys(S.admin.brands).forEach(function (k) { var m = S.admin.brands[k]; if (m.logo) use(m.logo, (m.name || k) + ' logo'); });
+    return Object.keys(S.files).filter(function (p) { return /^scripts\/images\/[^/]+\.(png|jpe?g|webp|gif)$/i.test(p); }).sort().map(function (p) {
+      return { path: p, users: (users[p] || []).filter(function (u, i, a) { return a.indexOf(u) === i; }) };
+    });
+  }
+  function renderMedia() {
+    var all = mediaList(), unused = all.filter(function (m) { return !m.users.length; });
+    var shown = S.mediaUnused ? unused : all;
+    app.innerHTML = '<h2>Media library</h2><section><p class="muted">' + all.length + ' picture(s), ' + unused.length + ' not used. Add device photos in the device editor and logos on the Brands page. Pictures in use cannot be deleted here.</p>' +
+      '<label><input id="media-unused" type="checkbox"' + (S.mediaUnused ? ' checked' : '') + '>Show only unused pictures</label>' +
+      (unused.length ? '<button class="btn danger" data-act="media-clean">Delete all unused (' + unused.length + ')</button>' : '') + '</section><div class="photos">' +
+      (shown.slice(0, S.shown).map(function (m) {
+        var name = m.path.split('/').pop();
+        return '<div class="photo"><div class="pic"><img loading="lazy" src="' + esc(RAW + S.head + '/' + m.path) + '" alt=""></div><p class="muted wrap">' + esc(name) + '<br>' + (m.users.length ? 'Used by ' + esc(m.users.join(', ')) : '<b>Not used</b>') + '</p>' +
+          (m.users.length ? '' : '<button class="x bad" data-act="media-del" data-v="' + esc(m.path) + '">Delete</button>') + '</div>';
+      }).join('') || '<p class="muted">No pictures.</p>') + '</div>' + (shown.length > S.shown ? '<button class="btn ghost" data-act="media-more">Show more</button>' : '');
+  }
+  async function deleteMedia(path) {
+    await load();
+    if (Object.keys(S.files).filter(function (p) { return p.indexOf(DIR) === 0 && /\.json$/.test(p); }).length !== Object.keys(S.devices).length) throw new Error('A device file is broken, so it is not safe to delete pictures. Fix it first.');
+    var paths = mediaList().filter(function (m) { return !m.users.length && (!path || m.path === path); }).map(function (m) { return m.path; });
+    if (!paths.length) { render(); throw new Error('Nothing to delete. The picture may now be in use.'); }
+    if (!confirm('Delete ' + paths.length + ' unused picture(s)?')) return;
+    await commit('Admin: delete ' + paths.length + ' unused picture(s)', [], paths);
+    await load(); render(); toast('Deleted.');
+  }
+
+  /* ---------- CSV import ---------- */
+  function parseCsv(text) {
+    var rows = [], row = [], cell = '', quoted = false;
+    text = text.replace(/^﻿/, '');
+    for (var i = 0; i < text.length; i++) {
+      var ch = text[i];
+      if (quoted) { if (ch !== '"') cell += ch; else if (text[i + 1] === '"') { cell += '"'; i++; } else quoted = false; }
+      else if (ch === '"') quoted = true;
+      else if (ch === ',') { row.push(cell); cell = ''; }
+      else if (ch === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; }
+      else if (ch !== '\r') cell += ch;
+    }
+    if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
+    return rows.filter(function (r) { return r.some(function (c) { return c.trim(); }); });
+  }
+  async function importCsv(file) {
+    var rows = parseCsv(await file.text());
+    var head = (rows.shift() || []).map(function (h) { return h.trim().toLowerCase(); });
+    var col = function (r, n) { var at = head.indexOf(n); return at < 0 ? '' : String(r[at] || '').trim().replace(/^'(?=[=+\-@])/, ''); };
+    var need = ['name', 'brand', 'category', 'released'].filter(function (n) { return head.indexOf(n) < 0; });
+    if (need.length) throw new Error('The file needs these columns: ' + need.join(', '));
+    if (rows.length > 200) throw new Error('Import at most 200 devices at a time.');
+    await load();
+    var files = [], skipped = [], prices = clone(S.prices), admin = clone(S.admin), added = {};
+    rows.forEach(function (r, i) {
+      var name = col(r, 'name'), brand = col(r, 'brand'), cat = col(r, 'category').toLowerCase(), rel = col(r, 'released'), price = col(r, 'priceusd'), slug = slugify(name);
+      var why = !slug || !brand ? 'name or brand missing' : !CATS[cat] ? 'unknown category' : !/^\d{4}(-(0[1-9]|1[0-2])(-(0[1-9]|[12]\d|3[01]))?)?$/.test(rel) ? 'released must be like 2025-09' :
+        price && !(Number(price) >= 0) ? 'bad price' : S.devices[slug] || added[slug] ? 'already exists' : '';
+      if (why) return skipped.push('Row ' + (i + 2) + ': ' + why);
+      var d = { name: name, brand: brand, category: cat, released: rel, draft: true, source: 'manual', updated: today(), metrics: {}, specs: {} };
+      if (price) { d.metrics.priceUSD = Number(price); prices[slug] = { usd: Number(price), note: 'Imported', source: 'admin' }; }
+      added[slug] = true; admin.deleted = without(admin.deleted, slug); admin.hidden = without(admin.hidden, slug);
+      files.push({ path: DIR + slug + '.json', text: json(d) });
+    });
+    var report = skipped.slice(0, 8).join('\n') + (skipped.length > 8 ? '\n…and ' + (skipped.length - 8) + ' more' : '');
+    if (!files.length) throw new Error('Nothing to import. ' + report);
+    var n = files.length;
+    if (!confirm('Import ' + n + ' device(s) as hidden drafts?' + (skipped.length ? '\n\nSkipped ' + skipped.length + ':\n' + report : ''))) return;
+    files.push({ path: PRICES, text: json(prices) }, { path: ADMIN, text: json(admin) });
+    await commit('Admin: import ' + n + ' devices', files);
+    await load(); render(); toast('Imported ' + n + ' device(s). Find them under "new, to review".');
   }
 
   /* ---------- announcement and maintenance ---------- */
@@ -294,7 +525,7 @@
       '<div class="bar"><select id="brand">' + opt('', 'All brands', f.brand) + brands.map(function (b) { return opt(b, b, f.brand); }).join('') + '</select>' +
       '<select id="cat">' + opt('', 'All types', f.cat) + Object.keys(CATS).map(function (k) { return opt(k, CATS[k], f.cat); }).join('') + '</select>' +
       '<select id="sort">' + opt('name', 'Name A–Z', f.sort) + opt('released', 'Newest release', f.sort) + opt('updated', 'Recently updated', f.sort) + '</select></div>' +
-      '<div class="bar"><label><input id="all" type="checkbox">Select all shown</label><span class="muted" id="found"></span><button class="btn ghost" data-act="csv">Export CSV</button></div><div id="rows"></div>';
+      '<div class="bar"><label><input id="all" type="checkbox">Select all shown</label><span class="muted" id="found"></span><button class="btn ghost" data-act="csv">Export CSV</button></div><details><summary>Import devices from CSV</summary><p class="muted">Columns: name, brand, category (' + esc(Object.keys(CATS).join(', ')) + '), released, priceUSD (optional). Existing devices are skipped. New ones stay hidden until you publish them.</p><input id="csv-file" type="file" accept=".csv,text/csv"></details><div id="rows"></div>';
     drawRows();
   }
   function matches(s, status) {
@@ -423,7 +654,7 @@
           LABELS.concat(p.label && LABELS.indexOf(p.label) < 0 ? [p.label] : []).map(function (l) { return '<option' + (p.label === l ? ' selected' : '') + '>' + esc(l) + '</option>'; }).join('') + '</select>' +
           '<div class="btns"><button class="x" data-act="ph-left" aria-label="Move earlier"' + (i ? '' : ' disabled') + '>←</button><button class="x" data-act="ph-right" aria-label="Move later"' + (i < c.photos.length - 1 ? '' : ' disabled') + '>→</button><button class="x" data-act="ph-main" aria-label="Make main photo"' + (i ? '' : ' disabled') + '>★</button><button class="x bad" data-act="ph-del" aria-label="Remove photo">✕</button></div></div>';
       }).join('') + '</div><label>Add photos (you can choose several)<input id="f-files" type="file" accept="image/*" multiple></label></section>' +
-      '<section><h3>Basics</h3>' + input('f-name', 'Name (include the brand)', d.name) + input('f-brand', 'Brand', d.brand) +
+      '<section><h3>Basics</h3>' + input('f-name', 'Name (include the brand)', d.name) + input('f-brand', 'Brand', d.brand, ' list="brands-list"') + '<datalist id="brands-list">' + brandList().map(function (b) { return '<option value="' + esc(b) + '"></option>'; }).join('') + '</datalist>' +
       '<label>Category<select id="f-cat">' + Object.keys(CATS).map(function (k) { return '<option value="' + k + '"' + (d.category === k ? ' selected' : '') + '>' + CATS[k] + '</option>'; }).join('') + '</select></label>' +
       input('f-rel', 'Released (2025 or 2025-09)', d.released) +
       '<label>Label shown on the site<select id="f-status">' + Object.keys(STATUSES).map(function (k) { return '<option value="' + k + '"' + ((d.status || '') === k ? ' selected' : '') + '>' + STATUSES[k] + '</option>'; }).join('') + '</select></label>' +
@@ -628,11 +859,19 @@
       if (S.view === 'edit' && !leave()) return;
       setMenu(false);
       if (a === 'goto') S.f = { q: '', status: v, brand: '', cat: '', sort: 'name' };
-      return run(async function () { S.view = a === 'goto' ? 'list' : b.dataset.tab; S.dirty = false; await load(); render(); window.scrollTo(0, 0); });
+      return run(async function () { S.view = a === 'goto' ? 'list' : b.dataset.tab; S.shown = PAGE; S.dirty = false; await load(); render(); window.scrollTo(0, 0); });
     }
     if (a === 'csv') return exportCsv();
     if (a === 'brand-devices') { S.f = { q: '', status: 'all', brand: b.closest('.brand').dataset.b, cat: '', sort: 'name' }; S.view = 'list'; return render(); }
     if (a === 'save-brand') return run(function () { return saveBrand(b.closest('.brand')); });
+    if (a === 'add-brand') return run(addBrand);
+    if (a === 'del-brand') return run(function () { return deleteBrand(b.closest('.brand')); });
+    if (a === 'save-cat') return run(function () { return saveCategory(b.closest('.category')); });
+    if (a === 'del-cat') return run(function () { return deleteCategory(b.closest('.category').dataset.c); });
+    if (/^cmp-/.test(a)) return run(function () { return compareAction(a, b); });
+    if (a === 'media-del') return run(function () { return deleteMedia(v); });
+    if (a === 'media-clean') return run(function () { return deleteMedia(''); });
+    if (a === 'media-more') { S.shown += PAGE; return renderMedia(); }
     if (a === 'save-announce') return run(saveAnnounce);
     if (a === 'maint') return run(function () { return saveMaintenance(v === 'on'); });
     if (a === 'reload') return run(async function () { await load(); render(); });
@@ -675,6 +914,7 @@
 
   app.addEventListener('input', function (e) {
     if (e.target.id === 'log-q') return drawLog();
+    if (e.target.id === 'brand-q') { var q = e.target.value.toLowerCase(); $$('.brand').forEach(function (x) { x.hidden = x.dataset.b.toLowerCase().indexOf(q) < 0; }); return; }
     if (e.target.id === 'a-text') { $('#a-prev').textContent = e.target.value || 'Your message appears here.'; return; }
     if (e.target.id === 'q') { S.f.q = e.target.value; S.shown = PAGE; return drawRows(); }
     if (S.view === 'edit' && e.target.type !== 'file') S.dirty = true;
@@ -682,6 +922,8 @@
   app.addEventListener('change', function (e) {
     var t = e.target;
     if (t.id === 'brand' || t.id === 'cat' || t.id === 'sort') { S.f[t.id] = t.value; S.shown = PAGE; return drawRows(); }
+    if (t.id === 'media-unused') { S.mediaUnused = t.checked; S.shown = PAGE; return renderMedia(); }
+    if (t.id === 'csv-file' && t.files.length) { var csv = t.files[0]; t.value = ''; return run(function () { return importCsv(csv); }); }
     if (t.id === 'all') { filtered().forEach(function (s) { if (t.checked) S.sel[s] = true; else delete S.sel[s]; }); return drawRows(); }
     if (t.classList.contains('pick')) { if (t.checked) S.sel[t.dataset.slug] = true; else delete S.sel[t.dataset.slug]; return drawRows(); }
     if (t.id === 'f-files' && t.files.length) {

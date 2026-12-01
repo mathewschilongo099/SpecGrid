@@ -1,6 +1,10 @@
 // Shared helpers for ingestion scripts. Keep in sync with src/content/config.ts and src/lib/metrics.ts.
 
-export const CATEGORIES = ['smartphones', 'laptops', 'tablets'];
+import { readFileSync } from 'node:fs';
+
+// Categories added in the admin dashboard are valid too.
+const admin = JSON.parse(readFileSync(new URL('../../src/data/admin.json', import.meta.url), 'utf8'));
+export const CATEGORIES = ['smartphones', 'laptops', 'tablets', ...(admin.categories ?? []).map((c) => c.slug)];
 
 export const GROUPS = [
   'Display', 'Performance', 'Memory', 'Camera', 'Battery', 'Connectivity', 'Software', 'Design', 'Price',

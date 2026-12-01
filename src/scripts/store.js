@@ -1,5 +1,6 @@
 const KEY = 'specgrid:compare';
-export const MAX_ITEMS = 4;
+// Set in the admin dashboard and written onto the page by src/layouts/Base.astro.
+export const MAX_ITEMS = Number(document.documentElement.dataset.compareMax) || 4;
 
 export function getList() {
   try {

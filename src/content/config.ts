@@ -1,4 +1,5 @@
 import { defineCollection, z } from 'astro:content';
+import { CATEGORIES } from '../lib/metrics';
 
 const specValue = z.union([z.string(), z.number(), z.boolean()]);
 
@@ -8,7 +9,7 @@ const devices = defineCollection({
     /** Full marketing name, brand included. Also used to derive the URL slug. */
     name: z.string(),
     brand: z.string(),
-    category: z.enum(['smartphones', 'laptops', 'tablets']),
+    category: z.string().refine((c) => Object.keys(CATEGORIES).includes(c), 'Unknown category'),
     /** YYYY, YYYY-MM or YYYY-MM-DD */
     released: z.string().regex(/^\d{4}(-\d{2}(-\d{2})?)?$/),
     image: z.string().optional(),
