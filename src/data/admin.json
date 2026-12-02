@@ -7,7 +7,7 @@
   ],
   "affiliates": {},
   "site": {
-    "url": "https://mrworldwideadmin.com"
+    "url": "https://specgrid-admin.specgrid.workers.dev/"
   },
   "deleted": [
     "apple-iphone-17-pro",
@@ -36,5 +36,10 @@
   },
   "categories": [],
   "comparisons": [],
-  "compareLimit": 4
+  "compareLimit": 4,
+  "homepage": {},
+  "homepageDraft": null,
+  "navLinks": [],
+  "footerLinks": [],
+  "appearance": {}
 }
