@@ -1,0 +1,25 @@
+---
+import Base from '../../layouts/Base.astro';
+import pagesData from '../../data/pages.json';
+import { richText } from '../../lib/richtext';
+
+type Page = { slug: string; title: string; body: string; description?: string; image?: string; status: string };
+
+export function getStaticPaths() {
+  const pages = ((pagesData as { pages?: Page[] }).pages ?? []).filter((p) => p.status === 'published');
+  return pages.map((page) => ({ params: { slug: page.slug }, props: { page } }));
+}
+
+const { page } = Astro.props as { page: Page };
+---
+
+<Base title={page.title} description={page.description || undefined} image={page.image}>
+  <section class="page-head container">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><span>{page.title}</span></nav>
+    <h1>{page.title}</h1>
+  </section>
+  <section class="container prose">
+    {page.image && <img class="page-img" src={page.image} alt="" />}
+    <div set:html={richText(page.body)} />
+  </section>
+</Base>

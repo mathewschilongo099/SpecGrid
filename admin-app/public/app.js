@@ -5,7 +5,7 @@
   var OWNER = 'mathewschilongo099', REPO = 'SpecGrid', BRANCH = 'main', WORKFLOW = 'refresh.yml';
   var API = 'https://api.github.com/repos/' + OWNER + '/' + REPO;
   var RAW = 'https://raw.githubusercontent.com/' + OWNER + '/' + REPO + '/';
-  var DIR = 'src/content/devices/', ADMIN = 'src/data/admin.json', PRICES = 'scripts/prices.json', WATCH = 'scripts/watchlist.txt';
+  var DIR = 'src/content/devices/', ADMIN = 'src/data/admin.json', PRICES = 'scripts/prices.json', PAGES = 'src/data/pages.json', WATCH = 'scripts/watchlist.txt';
   var GROUPS = ['Display', 'Performance', 'Memory', 'Camera', 'Battery', 'Connectivity', 'Software', 'Design'];
   var BUILTIN = { // same defaults as src/lib/metrics.ts
     smartphones: { label: 'Phones', singular: 'Smartphone', blurb: 'Specs, scores and side-by-side comparisons for the latest smartphones.' },
@@ -88,9 +88,10 @@
     }
     S.devices = devices;
     var a = await readJson(ADMIN, {});
-    S.admin = Object.assign({}, a, { hidden: a.hidden || [], deleted: a.deleted || [], affiliates: a.affiliates || {}, site: a.site || {}, brands: a.brands || {}, categories: a.categories || [], comparisons: a.comparisons || [], compareLimit: a.compareLimit || 4 });
+    S.admin = Object.assign({}, a, { hidden: a.hidden || [], deleted: a.deleted || [], affiliates: a.affiliates || {}, site: a.site || {}, brands: a.brands || {}, categories: a.categories || [], comparisons: a.comparisons || [], compareLimit: a.compareLimit || 4, homepage: a.homepage || {}, homepageDraft: a.homepageDraft || null, navLinks: a.navLinks || [], footerLinks: a.footerLinks || [], appearance: a.appearance || {} });
     useCategories(S.admin.categories);
     S.prices = await readJson(PRICES, {});
+    S.pages = await readJson(PAGES, { pages: [] }); if (!S.pages || !Array.isArray(S.pages.pages)) S.pages = { pages: [] };
     Object.keys(S.sel).forEach(function (s) { if (!S.devices[s]) delete S.sel[s]; });
   }
 
@@ -133,13 +134,13 @@
     $('#selbar').hidden = true;
     if (!token) return renderLogin();
     if (!S.admin) { app.innerHTML = '<section><p>Could not load the site data.</p><button class="btn" data-act="reload">Try again</button></section>'; return; }
-    ({ home: renderHome, list: renderList, edit: renderEditor, brands: renderBrands, announce: renderAnnounce, categories: renderCategories, compare: renderCompare, media: renderMedia, auto: renderAuto, history: renderHistory, health: renderHealth, site: renderSite })[S.view]();
+    ({ home: renderHome, list: renderList, edit: renderEditor, brands: renderBrands, announce: renderAnnounce, categories: renderCategories, homepage: renderHomepage, pages: renderPages, pageedit: renderPageEdit, menus: renderMenus, appearance: renderAppearance, seo: renderSeo, compare: renderCompare, media: renderMedia, auto: renderAuto, history: renderHistory, health: renderHealth, site: renderSite })[S.view]();
   }
 
   var NAV = [
     ['Overview', [['home', 'Dashboard']]],
     ['Catalogue', [['list', 'Devices'], ['add', 'Add device'], ['brands', 'Brands'], ['categories', 'Categories'], ['compare', 'Comparisons'], ['media', 'Media library'], ['auto', 'Device finder']]],
-    ['Website', [['announce', 'Announcement & maintenance'], ['site', 'Settings & backup']]],
+    ['Website', [['homepage', 'Homepage'], ['pages', 'Pages'], ['menus', 'Menus & footer'], ['appearance', 'Appearance'], ['seo', 'SEO'], ['announce', 'Announcement & maintenance'], ['site', 'Settings & backup']]],
     ['System', [['history', 'Activity log'], ['health', 'System health']]]
   ];
   function drawNav() {
@@ -148,7 +149,7 @@
     if (!on) return setMenu(false);
     side.innerHTML = NAV.map(function (g) {
       return '<details open><summary>' + g[0] + '</summary>' + g[1].map(function (i) {
-        var cur = S.view === i[0] || (S.view === 'edit' && i[0] === (S.cur.isNew ? 'add' : 'list'));
+        var cur = S.view === i[0] || (S.view === 'edit' && i[0] === (S.cur.isNew ? 'add' : 'list')) || (S.view === 'pageedit' && i[0] === 'pages');
         return '<button data-act="' + (i[0] === 'add' ? 'new' : 'tab') + '" data-tab="' + i[0] + '"' + (cur ? ' class="on" aria-current="page"' : '') + '>' + i[1] + '</button>';
       }).join('') + '</details>';
     }).join('');
@@ -178,7 +179,7 @@
       (m.enabled ? '<p class="alert">Maintenance mode is ON. Visitors see your maintenance message.</p>' : '') +
       '<div class="stats">' + cards.map(function (c) { return '<button data-act="goto" data-v="' + c[0] + '"><b>' + n(c[0]) + '</b>' + c[1] + '</button>'; }).join('') +
       '<button data-act="tab" data-tab="brands"><b>' + brandList().length + '</b>Brands</button><div><b>' + Object.keys(CATS).length + '</b>Categories</div></div>' +
-      '<section><h3>Quick actions</h3><div class="actions"><button class="btn" data-act="new">+ Add device</button><button class="btn ghost" data-act="tab" data-tab="announce">Announcement &amp; maintenance</button><button class="btn ghost" data-act="tab" data-tab="auto">Find new devices</button></div></section>' +
+      '<section><h3>Quick actions</h3><div class="actions"><button class="btn" data-act="new">+ Add device</button><button class="btn ghost" data-act="tab" data-tab="pages">Create a page</button><button class="btn ghost" data-act="tab" data-tab="announce">Announcement &amp; maintenance</button><button class="btn ghost" data-act="tab" data-tab="auto">Find new devices</button></div></section>' +
       '<div class="cols"><section><h3>Devices by category</h3>' + perCat.map(function (c) { return '<label class="meter">' + c[0] + ' <b>' + c[1] + '</b><progress max="' + (ids.length || 1) + '" value="' + c[1] + '"></progress></label>'; }).join('') + '</section>' +
       '<section><h3>Recently updated</h3>' + (recent.map(function (s) { return '<button class="log" data-act="open" data-slug="' + esc(s) + '"><b>' + esc(S.devices[s].name) + '</b><span class="muted">' + esc(S.devices[s].updated) + '</span></button>'; }).join('') || '<p class="muted">Nothing yet.</p>') + '</section></div>' +
       '<section><h3>Recent changes</h3><div id="log" class="muted">Loading…</div></section>' +
@@ -226,8 +227,8 @@
     await load(); render(); toast('Brand deleted.');
   }
   // Logos keep transparency, so they are saved as small PNG files.
-  async function resizeLogo(file) {
-    var bmp = await createImageBitmap(file), k = Math.min(1, 480 / Math.max(bmp.width, bmp.height));
+  async function resizeLogo(file, max) {
+    var bmp = await createImageBitmap(file), k = Math.min(1, (max || 480) / Math.max(bmp.width, bmp.height));
     var cv = document.createElement('canvas'); cv.width = Math.max(1, Math.round(bmp.width * k)); cv.height = Math.max(1, Math.round(bmp.height * k));
     cv.getContext('2d').drawImage(bmp, 0, 0, cv.width, cv.height);
     return cv.toDataURL('image/png').split(',')[1];
@@ -364,6 +365,10 @@
     var use = function (src, who) { var p = repoPath(src); if (p) (users[p] = users[p] || []).push(who); };
     Object.keys(S.devices).forEach(function (s) { var d = S.devices[s]; photosOf(d).forEach(function (p) { use(p.src, d.name); }); if (d.image && d.images) use(d.image, d.name); });
     Object.keys(S.admin.brands).forEach(function (k) { var m = S.admin.brands[k]; if (m.logo) use(m.logo, (m.name || k) + ' logo'); });
+    [S.admin.homepage, S.admin.homepageDraft].forEach(function (h) { if (h && h.banner) use(h.banner, 'Home page banner'); });
+    if (S.admin.appearance.logo) use(S.admin.appearance.logo, 'Site logo');
+    if (S.admin.appearance.favicon) use(S.admin.appearance.favicon, 'Favicon');
+    S.pages.pages.forEach(function (p) { if (p.image) use(p.image, 'Page: ' + p.title); });
     return Object.keys(S.files).filter(function (p) { return /^scripts\/images\/[^/]+\.(png|jpe?g|webp|gif)$/i.test(p); }).sort().map(function (p) {
       return { path: p, users: (users[p] || []).filter(function (u, i, a) { return a.indexOf(u) === i; }) };
     });
@@ -388,6 +393,231 @@
     if (!confirm('Delete ' + paths.length + ' unused picture(s)?')) return;
     await commit('Admin: delete ' + paths.length + ' unused picture(s)', [], paths);
     await load(); render(); toast('Deleted.');
+  }
+
+  /* ---------- shared helpers for website management ---------- */
+  var editing = function () { return ['edit', 'homepage', 'pageedit', 'menus', 'appearance'].indexOf(S.view) >= 0; };
+  var UP = function (a, i, j) { var t = a[i]; a[i] = a[j]; a[j] = t; };
+  var okUrl = function (u) { return /^(https:\/\/|\/(?![\/\\]))\S*$/i.test(u); };
+  var siteUrl = function () { return (S.admin.site.url || 'https://your-site.example').replace(/\/+$/, ''); };
+  var stamp = function () { return Date.now().toString(36); };
+  var fld = function (id, label, val, extra) { return '<label>' + label + '<input id="' + id + '" value="' + esc(val == null ? '' : val) + '"' + (extra || '') + '></label>'; };
+  // Google-style result preview
+  function gp(title, url, desc) {
+    return '<div class="gp"><div class="gp-u">' + esc(url) + '</div><div class="gp-t">' + esc(String(title).slice(0, 60)) + '</div><div class="gp-d">' + esc(String(desc || 'No description yet. Search engines will pick text from the page.').slice(0, 160)) + '</div></div>';
+  }
+  // One line per paragraph. "## " starts a heading, "- " a list item, [text](https://…) a link. Same rules as src/lib/richtext.ts.
+  function richText(src) {
+    var inline = function (t) { return esc(t).replace(/\[([^\]]+)\]\(((?:https:\/\/|\/(?![\/\\]))[^\s)]*)\)/g, function (m, label, url) { return '<a href="' + url + '" rel="nofollow noopener">' + label + '</a>'; }); };
+    var out = [], list = null;
+    String(src || '').replace(/\r/g, '').split('\n').forEach(function (line) {
+      if (/^- /.test(line)) { if (!list) { list = []; out.push(list); } list.push(inline(line.slice(2))); return; }
+      list = null;
+      if (/^## /.test(line)) out.push('<h2>' + inline(line.slice(3)) + '</h2>');
+      else if (line.trim()) out.push('<p>' + inline(line) + '</p>');
+    });
+    return out.map(function (x) { return Array.isArray(x) ? '<ul>' + x.map(function (i) { return '<li>' + i + '</li>'; }).join('') + '</ul>' : x; }).join('');
+  }
+  function listRow(r) { return '<div class="brow lrow"><input class="l-a" maxlength="40" placeholder="Text" value="' + esc(r.a) + '"><input class="l-b" placeholder="https://… or /page" value="' + esc(r.b) + '"><button class="x bad" data-act="lr-del" aria-label="Remove">✕</button></div>'; }
+  var listBox = function (id, title, hint, rows) { return '<section><h3>' + title + '</h3><p class="muted">' + hint + '</p><div id="' + id + '">' + rows.map(listRow).join('') + '</div><button class="btn ghost" data-act="lr-add" data-v="' + id + '">+ Add</button></section>'; };
+  function readList(id, httpsOnly, max) {
+    var rows = $$('#' + id + ' .lrow').map(function (r) { return { a: $('.l-a', r).value.trim(), b: $('.l-b', r).value.trim() }; }).filter(function (r) { return r.a || r.b; });
+    if (rows.length > max) throw new Error('At most ' + max + ' links.');
+    rows.forEach(function (r) {
+      if (!r.a) throw new Error('Every link needs text.');
+      if (httpsOnly ? !/^https:\/\/\S+$/i.test(r.b) : !okUrl(r.b)) throw new Error('"' + r.a + '": the address must start with ' + (httpsOnly ? 'https://' : 'https:// or /'));
+    });
+    return rows;
+  }
+
+  /* ---------- homepage ---------- */
+  var SECTIONS = { featured: 'Featured devices', brands: 'Featured brands', latest: 'Latest devices', recommended: 'Recommended comparisons', popular: 'Popular comparisons (automatic)' };
+  function homeData(src) {
+    var d = Object.assign({ title: '', intro: '', banner: '', ctaLabel: '', ctaUrl: '', latestCount: 60, seoTitle: '', seoDescription: '' }, clone(src || {}));
+    var list = (d.sections || []).filter(function (x) { return SECTIONS[x.id]; });
+    Object.keys(SECTIONS).forEach(function (id) { if (!list.some(function (x) { return x.id === id; })) list.push({ id: id, on: true }); });
+    d.sections = list; return d;
+  }
+  function renderHomepage() {
+    if (!S.hp) S.hp = { d: homeData(S.admin.homepageDraft || S.admin.homepage), draft: !!S.admin.homepageDraft, dropBanner: false };
+    var d = S.hp.d, tag = S.admin.site.tagline || 'Compare phones, laptops & tablets';
+    app.innerHTML = '<h2>Homepage</h2>' + (S.hp.draft ? '<p class="alert">You have a saved draft. Visitors still see the published version until you publish.</p>' : '<p class="muted">Changes go live only when you press Publish changes. Save draft keeps them private.</p>') +
+      '<section><h3>Top of the page</h3>' + fld('hp-title', 'Heading (empty uses the tagline)', d.title, ' maxlength="90" placeholder="' + esc(tag) + '"') +
+      '<label>Introduction<textarea id="hp-intro" rows="2" maxlength="300">' + esc(d.intro) + '</textarea></label>' +
+      fld('hp-cta', 'Button text (optional)', d.ctaLabel, ' maxlength="30"') + fld('hp-url', 'Button link: https://… or /compare', d.ctaUrl) +
+      (d.banner && !S.hp.dropBanner ? '<p><img class="logo-img" src="' + esc(imgUrl(d.banner)) + '" alt="Banner"></p><label><input id="hp-nob" type="checkbox">Remove this banner</label>' : '') +
+      '<label>' + (d.banner ? 'Replace banner picture' : 'Banner picture (optional)') + '<input id="hp-banner" type="file" accept="image/*"></label></section>' +
+      '<section><h3>Sections</h3><p class="muted">Turn sections on or off and move them. A section with nothing to show stays empty.</p>' +
+      d.sections.map(function (s, i) {
+        return '<div class="row"><label><input type="checkbox" class="hp-on" data-id="' + s.id + '"' + (s.on ? ' checked' : '') + ' aria-label="Show ' + esc(SECTIONS[s.id]) + '"></label><span class="t"><b>' + esc(SECTIONS[s.id]) + '</b></span>' +
+          '<button class="x" data-act="hp-up" data-i="' + i + '" aria-label="Move up"' + (i ? '' : ' disabled') + '>↑</button><button class="x" data-act="hp-down" data-i="' + i + '" aria-label="Move down"' + (i < d.sections.length - 1 ? '' : ' disabled') + '>↓</button></div>';
+      }).join('') + fld('hp-count', 'How many latest devices to show (6 to 120)', d.latestCount, ' type="number" min="6" max="120"') +
+      '<p class="muted">Featured devices and brands are chosen on the Devices and Brands pages.</p></section>' +
+      '<section><h3>Search engines (home page)</h3>' + fld('hp-st', 'Page title', d.seoTitle, ' maxlength="70"') + '<label>Description<textarea id="hp-sd" rows="2" maxlength="200">' + esc(d.seoDescription) + '</textarea></label></section>' +
+      '<section><h3>Preview</h3><div id="hp-prev"></div><p class="muted">A simplified preview of the text, button and section order. Check the real page after publishing.</p></section>' +
+      '<div class="actions"><button class="btn" data-act="hp-save" data-v="publish">Publish changes</button><button class="btn ghost" data-act="hp-save" data-v="draft">Save draft</button>' + (S.hp.draft ? '<button class="btn danger" data-act="hp-discard">Discard draft</button>' : '') + '</div>';
+    drawHomePreview();
+  }
+  function collectHome() {
+    if (!$('#hp-title')) return;
+    var d = S.hp.d, v = function (id) { return $('#' + id).value.trim(); };
+    d.title = v('hp-title'); d.intro = v('hp-intro'); d.ctaLabel = v('hp-cta'); d.ctaUrl = v('hp-url'); d.latestCount = v('hp-count'); d.seoTitle = v('hp-st'); d.seoDescription = v('hp-sd');
+    $$('.hp-on').forEach(function (c) { d.sections.forEach(function (s) { if (s.id === c.dataset.id) s.on = c.checked; }); });
+    if ($('#hp-nob')) S.hp.dropBanner = $('#hp-nob').checked;
+  }
+  function drawHomePreview() {
+    collectHome();
+    var d = S.hp.d, box = $('#hp-prev'); if (!box) return;
+    box.innerHTML = '<div class="pv"><h1>' + esc(d.title || S.admin.site.tagline || 'Compare phones, laptops & tablets') + '</h1>' + (d.intro ? '<p>' + esc(d.intro) + '</p>' : '') +
+      (d.ctaLabel && okUrl(d.ctaUrl) ? '<span class="btn">' + esc(d.ctaLabel) + '</span>' : '') + (d.banner && !S.hp.dropBanner ? '<p class="muted">Banner picture is shown beside the heading.</p>' : '') +
+      '<ol>' + d.sections.filter(function (s) { return s.on; }).map(function (s) { return '<li>' + esc(SECTIONS[s.id]) + '</li>'; }).join('') + '</ol></div>' + gp(d.seoTitle || (S.admin.site.namePlain || 'Spec') + (S.admin.site.nameAccent || 'Grid') + ' · ' + (S.admin.site.tagline || ''), siteUrl() + '/', d.seoDescription || S.admin.site.description || '');
+  }
+  async function saveHome(publish) {
+    collectHome();
+    var d = clone(S.hp.d), file = $('#hp-banner').files[0];
+    if (d.ctaUrl && !d.ctaLabel) throw new Error('Add the button text.');
+    if (d.ctaLabel && !okUrl(d.ctaUrl)) throw new Error('The button link must start with https:// or /');
+    d.latestCount = Math.round(Number(d.latestCount));
+    if (!(d.latestCount >= 6 && d.latestCount <= 120)) throw new Error('Latest devices must be between 6 and 120.');
+    var data = file ? (await resizeImage(file).catch(function () { throw new Error('That picture could not be read. Use JPG or PNG.'); })).base64 : null;
+    await load();
+    var admin = clone(S.admin), files = [], before = [S.admin.homepage.banner, (S.admin.homepageDraft || {}).banner];
+    if (S.hp.dropBanner) d.banner = '';
+    if (data) { var name = 'banner--' + stamp() + '.jpg'; files.push({ path: 'scripts/images/' + name, base64: data }); d.banner = '/img/devices/' + name; }
+    ['title', 'intro', 'ctaLabel', 'ctaUrl', 'seoTitle', 'seoDescription', 'banner'].forEach(function (k) { if (!d[k]) delete d[k]; });
+    if (publish) { admin.homepage = d; delete admin.homepageDraft; } else admin.homepageDraft = d;
+    var keep = [admin.homepage.banner, (admin.homepageDraft || {}).banner];
+    var deletes = before.filter(function (x) { return x && keep.indexOf(x) < 0; }).map(repoPath).filter(Boolean);
+    files.push({ path: ADMIN, text: json(admin) });
+    await commit('Admin: homepage ' + (publish ? 'published' : 'draft'), files, deletes);
+    S.hp = null; S.dirty = false; await load(); render(); toast(publish ? 'Published. The site updates in 1–2 minutes.' : 'Draft saved. Visitors do not see it yet.');
+  }
+  async function discardHome() {
+    await load();
+    if (!confirm('Discard the saved draft?')) return;
+    var admin = clone(S.admin), b = (admin.homepageDraft || {}).banner; delete admin.homepageDraft;
+    var deletes = b && b !== admin.homepage.banner ? [repoPath(b)] : [];
+    await commit('Admin: discard homepage draft', [{ path: ADMIN, text: json(admin) }], deletes);
+    S.hp = null; S.dirty = false; await load(); render(); toast('Draft discarded.');
+  }
+
+  /* ---------- pages ---------- */
+  var TEMPLATES = { 'about-us': 'About Us', 'contact-us': 'Contact Us', 'privacy-policy': 'Privacy Policy', 'terms-and-conditions': 'Terms and Conditions', 'faq': 'Frequently Asked Questions' };
+  function renderPages() {
+    var list = S.pages.pages;
+    app.innerHTML = '<h2>Pages</h2><p class="muted">Pages open at /p/their-address. Published pages are linked in the website footer.</p><section><h3>Your pages</h3>' +
+      (list.map(function (p) { return '<div class="row"><button class="open" data-act="pg-open" data-slug="' + esc(p.slug) + '"><span class="t"><b>' + esc(p.title) + '</b><small>/p/' + esc(p.slug) + '</small></span><span class="badge ' + (p.status === 'published' ? 'live' : 'hidden-b') + '">' + (p.status === 'published' ? 'published' : 'draft') + '</span></button></div>'; }).join('') || '<p class="muted">No pages yet.</p>') +
+      '</section><section><h3>Add a page</h3><div class="actions"><button class="btn" data-act="pg-new" data-v="">+ Blank page</button>' +
+      Object.keys(TEMPLATES).map(function (k) { return '<button class="btn ghost" data-act="pg-new" data-v="' + k + '">' + (list.some(function (p) { return p.slug === k; }) ? 'Open ' : '+ ') + esc(TEMPLATES[k]) + '</button>'; }).join('') + '</div></section>';
+  }
+  function openPage(slug, template) {
+    var d = slug ? clone(S.pages.pages.filter(function (p) { return p.slug === slug; })[0]) : { slug: template || '', title: template ? TEMPLATES[template] : '', body: '', description: '', image: '', status: 'draft' };
+    if (!d) return toast('That page no longer exists.', true);
+    S.pg = { orig: slug || '', d: d, dropImage: false }; S.view = 'pageedit'; S.dirty = false; render(); window.scrollTo(0, 0);
+  }
+  function renderPageEdit() {
+    var d = S.pg.d, isNew = !S.pg.orig;
+    app.innerHTML = '<p><button class="link" data-act="pg-back">← All pages</button></p><h2>' + (isNew ? 'New page' : esc(d.title)) + '</h2><section>' + fld('pg-title', 'Title', d.title, ' maxlength="90"') +
+      fld('pg-slug', 'Address: letters, numbers and dashes. The page opens at /p/…', d.slug, ' maxlength="60"') +
+      '<label>Text<textarea id="pg-body" rows="14" maxlength="20000">' + esc(d.body) + '</textarea></label><p class="muted">Each line is a paragraph. Start a line with <b>## </b> for a heading or <b>- </b> for a list item. Links: [text](https://example.com)</p>' +
+      fld('pg-desc', 'Description for search engines (optional)', d.description, ' maxlength="200"') +
+      (d.image && !S.pg.dropImage ? '<p><img class="logo-img" src="' + esc(imgUrl(d.image)) + '" alt=""></p><label><input id="pg-noimg" type="checkbox">Remove this picture</label>' : '') +
+      '<label>' + (d.image ? 'Replace picture' : 'Picture (optional)') + '<input id="pg-image" type="file" accept="image/*"></label></section>' +
+      '<section><h3>Preview</h3><div id="pg-prev" class="pv prose"></div></section>' +
+      '<div class="actions"><button class="btn" data-act="pg-save" data-v="published">' + (d.status === 'published' ? 'Save changes' : 'Publish') + '</button><button class="btn ghost" data-act="pg-save" data-v="draft">' + (d.status === 'published' ? 'Unpublish (save as draft)' : 'Save draft') + '</button>' + (isNew ? '' : '<button class="btn danger" data-act="pg-del">Delete page</button>') + '</div>';
+    drawPagePreview();
+  }
+  function collectPage() {
+    if (!$('#pg-title')) return;
+    var d = S.pg.d, v = function (id) { return $('#' + id).value.trim(); };
+    d.title = v('pg-title'); d.slug = v('pg-slug').toLowerCase(); d.body = $('#pg-body').value; d.description = v('pg-desc');
+    if ($('#pg-noimg')) S.pg.dropImage = $('#pg-noimg').checked;
+  }
+  function drawPagePreview() { collectPage(); var b = $('#pg-prev'); if (b) b.innerHTML = '<h1>' + esc(S.pg.d.title || 'Title') + '</h1>' + richText(S.pg.d.body); }
+  async function savePage(status) {
+    collectPage();
+    var d = clone(S.pg.d), orig = S.pg.orig, file = $('#pg-image').files[0];
+    if (!d.title) throw new Error('Enter a title.');
+    if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(d.slug)) throw new Error('The address can only use lowercase letters, numbers and single dashes.');
+    if (status === 'published' && !d.body.trim()) throw new Error('Write some text before publishing.');
+    var data = file ? (await resizeImage(file).catch(function () { throw new Error('That picture could not be read. Use JPG or PNG.'); })).base64 : null;
+    await load();
+    var pages = clone(S.pages), at = orig ? pages.pages.map(function (p) { return p.slug; }).indexOf(orig) : -1;
+    if (orig && at < 0) throw new Error('This page no longer exists.');
+    if (pages.pages.some(function (p, i) { return p.slug === d.slug && i !== at; })) throw new Error('Another page already uses that address.');
+    var files = [], oldImage = at >= 0 ? pages.pages[at].image : '';
+    if (S.pg.dropImage) d.image = '';
+    if (data) { var name = 'page--' + stamp() + '.jpg'; files.push({ path: 'scripts/images/' + name, base64: data }); d.image = '/img/devices/' + name; }
+    if (!d.image) delete d.image; if (!d.description) delete d.description;
+    d.status = status; d.updated = today();
+    if (at >= 0) pages.pages[at] = d; else pages.pages.push(d);
+    var deletes = oldImage && oldImage !== d.image ? [repoPath(oldImage)] : [];
+    files.push({ path: PAGES, text: json(pages) });
+    await commit('Admin: page ' + d.title + (status === 'published' ? ' published' : ' draft'), files, deletes);
+    S.pg = null; S.dirty = false; S.view = 'pages'; await load(); render(); toast(status === 'published' ? 'Published. The site updates in 1–2 minutes.' : 'Saved as draft.');
+  }
+  async function deletePage() {
+    var orig = S.pg.orig; await load();
+    var pages = clone(S.pages), at = pages.pages.map(function (p) { return p.slug; }).indexOf(orig);
+    if (at < 0) throw new Error('This page no longer exists.');
+    if (!confirm('Delete the page "' + pages.pages[at].title + '"?')) return;
+    var img = pages.pages[at].image; pages.pages.splice(at, 1);
+    await commit('Admin: delete page ' + orig, [{ path: PAGES, text: json(pages) }], img ? [repoPath(img)] : []);
+    S.pg = null; S.dirty = false; S.view = 'pages'; await load(); render(); toast('Page deleted.');
+  }
+
+  /* ---------- menus and footer ---------- */
+  function renderMenus() {
+    var rows = function (l) { return l.map(function (x) { return { a: x.label, b: x.href }; }); };
+    app.innerHTML = '<h2>Menus &amp; footer</h2>' + listBox('m-head', 'Extra links in the top menu', 'Added after Phones, Laptops, Tablets and Compare. Up to 8.', rows(S.admin.navLinks)) +
+      listBox('m-foot', 'Extra links in the footer', 'Shown with your published pages. Up to 10.', rows(S.admin.footerLinks)) + '<div class="actions"><button class="btn" data-act="menus-save">Save menus</button></div>';
+  }
+  async function saveMenus() {
+    var head = readList('m-head', false, 8), foot = readList('m-foot', false, 10), map = function (l) { return l.map(function (r) { return { label: r.a, href: r.b }; }); };
+    await load(); var admin = clone(S.admin); admin.navLinks = map(head); admin.footerLinks = map(foot);
+    await commit('Admin: menus', [{ path: ADMIN, text: json(admin) }]);
+    S.dirty = false; await load(); render(); toast('Saved. The site updates in 1–2 minutes.');
+  }
+
+  /* ---------- appearance ---------- */
+  function renderAppearance() {
+    var a = S.admin.appearance;
+    app.innerHTML = '<h2>Appearance</h2><section><h3>Colour</h3><label>Accent colour (buttons, links, highlights)<input id="ap-color" type="color" value="' + esc(a.accent || '#ff7a3d') + '"></label><label><input id="ap-default" type="checkbox"' + (a.accent ? '' : ' checked') + '>Use the standard SpecGrid colours</label></section>' +
+      '<section><h3>Logo and favicon</h3>' + (a.logo ? '<p><img class="logo-img" src="' + esc(imgUrl(a.logo)) + '" alt="Logo"></p><label><input id="ap-nologo" type="checkbox">Remove the logo picture</label>' : '') + '<label>' + (a.logo ? 'Replace logo' : 'Logo picture (replaces the small icon beside the name)') + '<input id="ap-logo" type="file" accept="image/png,image/jpeg,image/webp"></label>' +
+      (a.favicon ? '<p><img class="logo-img" style="max-width:48px" src="' + esc(imgUrl(a.favicon)) + '" alt="Favicon"></p><label><input id="ap-nofav" type="checkbox">Remove the favicon</label>' : '') + '<label>' + (a.favicon ? 'Replace favicon' : 'Favicon (small square picture shown in browser tabs)') + '<input id="ap-fav" type="file" accept="image/png,image/jpeg,image/webp"></label></section>' +
+      '<section><h3>Footer text</h3><label>Text after the site name<input id="ap-foot" maxlength="140" placeholder="Independent device specifications and comparisons." value="' + esc(a.footerText || '') + '"></label></section>' +
+      listBox('ap-social', 'Social media links', 'Shown in the footer. Addresses must start with https://. Up to 8.', (a.social || []).map(function (x) { return { a: x.label, b: x.url }; })) +
+      '<p class="muted">Light and dark theme switching and fonts are not editable yet.</p><div class="actions"><button class="btn" data-act="ap-save">Save appearance</button></div>';
+  }
+  async function saveAppearance() {
+    var social = readList('ap-social', true, 8), lf = $('#ap-logo').files[0], ff = $('#ap-fav').files[0];
+    var accent = $('#ap-default').checked ? '' : $('#ap-color').value.toLowerCase();
+    if (accent && !/^#[0-9a-f]{6}$/.test(accent)) throw new Error('Pick a valid colour.');
+    var logoData = lf ? await resizeLogo(lf, 480).catch(function () { throw new Error('The logo could not be read. Use PNG or JPG.'); }) : null;
+    var favData = ff ? await resizeLogo(ff, 96).catch(function () { throw new Error('The favicon could not be read. Use PNG or JPG.'); }) : null;
+    await load();
+    var admin = clone(S.admin), old = S.admin.appearance, ap = { social: social.map(function (r) { return { label: r.a, url: r.b }; }) }, files = [], deletes = [];
+    if (accent) ap.accent = accent;
+    var footer = $('#ap-foot').value.trim(); if (footer) ap.footerText = footer;
+    [['logo', logoData, $('#ap-nologo'), 'logo'], ['favicon', favData, $('#ap-nofav'), 'favicon']].forEach(function (k) {
+      var cur = old[k[0]] || '';
+      if (k[1]) { var name = k[3] + '--' + stamp() + '.png'; files.push({ path: 'scripts/images/' + name, base64: k[1] }); ap[k[0]] = '/img/devices/' + name; if (cur) deletes.push(repoPath(cur)); }
+      else if (k[2] && k[2].checked) { if (cur) deletes.push(repoPath(cur)); }
+      else if (cur) ap[k[0]] = cur;
+    });
+    admin.appearance = ap; files.push({ path: ADMIN, text: json(admin) });
+    await commit('Admin: appearance', files, deletes.filter(Boolean));
+    S.dirty = false; await load(); render(); toast('Saved. The site updates in 1–2 minutes.');
+  }
+
+  /* ---------- SEO overview ---------- */
+  function renderSeo() {
+    var url = S.admin.site.url, live = Object.keys(S.devices).filter(function (s) { return statusOf(s) === 'live'; });
+    var gaps = live.filter(function (s) { return !(S.devices[s].seo || {}).description; });
+    app.innerHTML = '<h2>SEO</h2><section><h3>Site address</h3>' + (url ? '<p class="muted">Set to ' + esc(url) + '. The sitemap is at ' + esc(url.replace(/\/+$/, '')) + '/sitemap.xml and robots.txt at /robots.txt. Both update automatically.</p>' : '<p class="alert">The public website address is not set. Add it under Settings &amp; backup, otherwise the sitemap is empty and pages have no canonical address.</p>') + '</section>' +
+      '<section><h3>Where to edit</h3><ul class="muted"><li>Home page: Homepage → Search engines</li><li>Devices: the Search engines box in each device</li><li>Brands: the brand description</li><li>Pages: the page description</li></ul><p class="muted">Image alt text, Open Graph images and robots.txt rules are not editable yet. Product data uses only name, brand, image and release date: no prices, availability or ratings are claimed.</p></section>' +
+      '<section><h3>Devices without a search description (' + gaps.length + ' of ' + live.length + ')</h3><p class="muted">They still get an automatic description. Tap one to write its own.</p>' +
+      (gaps.slice(0, 30).map(function (s) { return '<button class="log" data-act="open" data-slug="' + esc(s) + '"><b>' + esc(S.devices[s].name) + '</b></button>'; }).join('') || '<p class="muted">All set.</p>') + (gaps.length > 30 ? '<p class="muted">…and ' + (gaps.length - 30) + ' more.</p>' : '') + '</section>';
   }
 
   /* ---------- CSV import ---------- */
@@ -659,6 +889,7 @@
       input('f-rel', 'Released (2025 or 2025-09)', d.released) +
       '<label>Label shown on the site<select id="f-status">' + Object.keys(STATUSES).map(function (k) { return '<option value="' + k + '"' + ((d.status || '') === k ? ' selected' : '') + '>' + STATUSES[k] + '</option>'; }).join('') + '</select></label>' +
       '<label><input id="f-featured" type="checkbox"' + (d.featured ? ' checked' : '') + '>Featured on the home page</label></section>' +
+      '<section><h3>Search engines (SEO)</h3><p class="muted">Optional. Leave empty to use the device name and our summary.</p>' + input('f-seo-t', 'Page title (up to 60 characters)', (d.seo || {}).title, ' maxlength="70"') + '<label>Description (up to 160 characters)<textarea id="f-seo-d" rows="2" maxlength="200">' + esc((d.seo || {}).description || '') + '</textarea></label><div id="seo-prev">' + gp((d.seo || {}).title || d.name + ' · SpecGrid', siteUrl() + '/' + d.category + '/' + (c.slug || '…'), (d.seo || {}).description || (d.analysis && d.analysis.summary) || '') + '</div></section>' +
       '<section><h3>Price</h3>' + input('f-price', 'Price in USD. Leave empty to show "Check price".', c.price, ' type="number" step="0.01" min="0"') + input('f-pnote', 'Note (optional)', c.priceNote, ' placeholder="US launch price, 256GB"') + '</section>' +
       '<section><h3>Buy links (affiliate)</h3><p class="muted">Paste your affiliate link for each store.</p>' +
       c.buy.map(function (b) { return '<div class="brow"><input class="bs" placeholder="Store" value="' + esc(b.store) + '"><input class="bu" placeholder="https://…" value="' + esc(b.url) + '"><button class="x bad" data-act="del-row">✕</button></div>'; }).join('') +
@@ -687,6 +918,8 @@
     d.name = val('f-name'); d.brand = val('f-brand'); d.category = $('#f-cat').value; d.released = val('f-rel');
     if ($('#f-status').value) d.status = $('#f-status').value; else delete d.status;
     if ($('#f-featured').checked) d.featured = true; else delete d.featured;
+    var st = val('f-seo-t'), sd = val('f-seo-d');
+    if (st || sd) { d.seo = {}; if (st) d.seo.title = st; if (sd) d.seo.description = sd; } else delete d.seo;
     c.price = val('f-price'); c.priceNote = val('f-pnote');
     $$('.photo').forEach(function (el) { c.photos[+el.dataset.i].label = $('.pl', el).value; });
     c.buy = $$('.brow').map(function (r) { return { store: $('.bs', r).value.trim(), url: $('.bu', r).value.trim() }; });
@@ -824,7 +1057,7 @@
     await load(); render();
   }
   function backup() {
-    download('specgrid-backup-' + today() + '.json', json({ date: today(), devices: S.devices, admin: S.admin, prices: S.prices }), 'application/json');
+    download('specgrid-backup-' + today() + '.json', json({ date: today(), devices: S.devices, admin: S.admin, prices: S.prices, pages: S.pages }), 'application/json');
   }
 
   /* ---------- session ---------- */
@@ -856,14 +1089,26 @@
     if (a === 'login') return run(login);
     if (a === 'menu') return setMenu(!document.body.classList.contains('menu-open'));
     if (a === 'tab' || a === 'goto') {
-      if (S.view === 'edit' && !leave()) return;
+      if (editing() && !leave()) return;
       setMenu(false);
       if (a === 'goto') S.f = { q: '', status: v, brand: '', cat: '', sort: 'name' };
-      return run(async function () { S.view = a === 'goto' ? 'list' : b.dataset.tab; S.shown = PAGE; S.dirty = false; await load(); render(); window.scrollTo(0, 0); });
+      return run(async function () { S.view = a === 'goto' ? 'list' : b.dataset.tab; S.shown = PAGE; S.hp = null; S.pg = null; S.dirty = false; await load(); render(); window.scrollTo(0, 0); });
     }
     if (a === 'csv') return exportCsv();
     if (a === 'brand-devices') { S.f = { q: '', status: 'all', brand: b.closest('.brand').dataset.b, cat: '', sort: 'name' }; S.view = 'list'; return render(); }
     if (a === 'save-brand') return run(function () { return saveBrand(b.closest('.brand')); });
+    if (a === 'hp-up' || a === 'hp-down') { collectHome(); var hi = +b.dataset.i, hj = hi + (a === 'hp-up' ? -1 : 1), hs = S.hp.d.sections; if (hs[hj]) UP(hs, hi, hj); S.dirty = true; return renderHomepage(); }
+    if (a === 'hp-save') return run(function () { return saveHome(v === 'publish'); });
+    if (a === 'hp-discard') return run(discardHome);
+    if (a === 'pg-new') { if (v && S.pages.pages.some(function (p) { return p.slug === v; })) { return openPage(v); } return openPage(null, v); }
+    if (a === 'pg-open') return openPage(slug);
+    if (a === 'pg-back') { if (leave()) { S.pg = null; S.dirty = false; S.view = 'pages'; render(); } return; }
+    if (a === 'pg-save') return run(function () { return savePage(v); });
+    if (a === 'pg-del') return run(deletePage);
+    if (a === 'lr-add') { $('#' + v).insertAdjacentHTML('beforeend', listRow({ a: '', b: '' })); S.dirty = true; return; }
+    if (a === 'lr-del') { b.closest('.lrow').remove(); S.dirty = true; return; }
+    if (a === 'menus-save') return run(saveMenus);
+    if (a === 'ap-save') return run(saveAppearance);
     if (a === 'add-brand') return run(addBrand);
     if (a === 'del-brand') return run(function () { return deleteBrand(b.closest('.brand')); });
     if (a === 'save-cat') return run(function () { return saveCategory(b.closest('.category')); });
@@ -880,7 +1125,7 @@
     if (a === 'clear') { S.sel = {}; return drawRows(); }
     if (a === 'bulk') return run(function () { return bulk(v, Object.keys(S.sel)); });
     if (a === 'open') { edit(slug, clone(S.devices[slug]), false); return; }
-    if (a === 'new') { if (S.view === 'edit' && !leave()) return; setMenu(false); return edit('', blank(), true); }
+    if (a === 'new') { if (editing() && !leave()) return; setMenu(false); return edit('', blank(), true); }
     if (a === 'back') { if (leave()) { S.view = 'list'; S.dirty = false; render(); } return; }
     if (a === 'save') return run(function () { return save(v === 'publish'); });
     if (a === 'delete') return run(function () { return bulk('delete', [c.slug]); });
@@ -914,10 +1159,13 @@
 
   app.addEventListener('input', function (e) {
     if (e.target.id === 'log-q') return drawLog();
+    if (S.view === 'homepage' && /^hp-/.test(e.target.id)) return drawHomePreview();
+    if (S.view === 'pageedit' && /^pg-/.test(e.target.id)) drawPagePreview();
+    if (S.view === 'edit' && /^f-seo/.test(e.target.id)) { $('#seo-prev').innerHTML = gp($('#f-seo-t').value || ($('#f-name').value + ' · SpecGrid'), siteUrl() + '/' + $('#f-cat').value + '/' + (S.cur.slug || '…'), $('#f-seo-d').value); }
     if (e.target.id === 'brand-q') { var q = e.target.value.toLowerCase(); $$('.brand').forEach(function (x) { x.hidden = x.dataset.b.toLowerCase().indexOf(q) < 0; }); return; }
     if (e.target.id === 'a-text') { $('#a-prev').textContent = e.target.value || 'Your message appears here.'; return; }
     if (e.target.id === 'q') { S.f.q = e.target.value; S.shown = PAGE; return drawRows(); }
-    if (S.view === 'edit' && e.target.type !== 'file') S.dirty = true;
+    if (editing() && e.target.type !== 'file') S.dirty = true;
   });
   app.addEventListener('change', function (e) {
     var t = e.target;

@@ -26,7 +26,7 @@ let enlarged = 0;
 for (const f of files) {
   const from = new URL(f, SRC);
   const to = new URL(f, DEST);
-  if (sharp && !f.startsWith('brand--')) {
+  if (sharp && !/^(brand|banner|logo|favicon|page)--/.test(f)) {
     try {
       const input = await readFile(from);
       const meta = await sharp(input).metadata();
