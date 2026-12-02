@@ -9,6 +9,8 @@ const defaults = {
   tagline: 'Compare phones, laptops & tablets',
   description:
     'Compare phones, laptops and tablets side by side with full specifications, spec-by-spec winners and weighted scores.',
+  // Public address of the site, like 'https://example.com'. Used for the sitemap and canonical links.
+  url: '',
   // Google AdSense: your publisher id (like 'ca-pub-1234567890123456') once approved. Empty means no ads.
   adsenseClient: '',
   // Ad unit ids from AdSense, by slot name. Slots: 'top', 'home-mid', 'home-side'.

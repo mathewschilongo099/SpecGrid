@@ -38,6 +38,15 @@ h3 { font-size: 0.9rem; }
 /* Announcement bar, maintenance page and device labels (managed in the admin) */
 .announce { background: var(--brand); color: var(--brand-ink); text-align: center; padding: 8px 12px; font-weight: 700; }
 .announce a { color: inherit; text-decoration: underline; }
+.home-main { display: flex; flex-direction: column; }
+.home-main > * { min-width: 0; }
+.home-banner { max-width: 320px; max-height: 160px; object-fit: contain; border-radius: var(--radius); }
+.logo-img { height: 28px; width: auto; max-width: 140px; object-fit: contain; }
+.prose { max-width: 760px; line-height: 1.6; }
+.prose h2 { font-size: 1.1rem; margin-top: 24px; }
+.page-img { max-width: 100%; border-radius: var(--radius); margin-bottom: 16px; }
+.foot-links { display: flex; flex-wrap: wrap; gap: 6px 16px; width: 100%; }
+.foot-links a { text-decoration: underline; }
 .brand-logo { max-width: 160px; max-height: 80px; background: #fff; border-radius: var(--radius); padding: 6px; }
 .maintenance ~ .tray { display: none; }
 .maintenance { text-align: center; padding-top: 80px; padding-bottom: 80px; }

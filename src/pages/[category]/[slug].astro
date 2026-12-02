@@ -21,6 +21,10 @@ const slug = slugOf(device);
 const info = CATEGORIES[d.category];
 const tiles = keySpecs(d);
 const analysis = d.analysis;
+const metaDesc =
+  d.seo?.description ||
+  analysis?.summary ||
+  `${d.name} full specifications, release date and price. Compare it with other ${info.label.toLowerCase()}.`;
 
 // Affiliate "Buy" links, set in the admin dashboard (/admin).
 const buy = ((admin as { affiliates?: Record<string, { store: string; url: string }[]> }).affiliates?.[slug] ?? []).filter(
@@ -143,7 +147,9 @@ const jsonLd = [
 
 <Base
   title={d.name}
-  description={analysis?.summary ?? `${d.name} full specifications, release date and price. Compare it with other ${info.label.toLowerCase()}.`}
+  fullTitle={d.seo?.title}
+  description={metaDesc}
+  image={d.image}
 >
   <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
   <div class="container">

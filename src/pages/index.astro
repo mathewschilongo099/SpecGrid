@@ -9,7 +9,7 @@ import { slugify } from '../lib/format';
 import admin from '../data/admin.json';
 
 const devices = await allDevices();
-const shown = devices.slice(0, 60);
+const shown = devices.slice(0, Math.min(120, Math.max(6, Number((admin as { homepage?: { latestCount?: number } }).homepage?.latestCount) || 60)));
 
 const brandCounts = new Map<string, number>();
 for (const d of devices) brandCounts.set(d.data.brand, (brandCounts.get(d.data.brand) ?? 0) + 1);
@@ -25,6 +25,18 @@ const cats = (Object.keys(CATEGORIES) as Category[]).map((key) => ({
 const featured = devices.filter((d) => d.data.featured);
 const brandMeta = (admin as { brands?: Record<string, { featured?: boolean }> }).brands ?? {};
 const featuredBrands = brands.filter(([name]) => brandMeta[slugify(name)]?.featured);
+
+// Home page settings published in the admin dashboard.
+type Home = { title?: string; intro?: string; banner?: string; ctaLabel?: string; ctaUrl?: string; seoTitle?: string; seoDescription?: string; sections?: { id: string; on: boolean }[] };
+const hp = ((admin as { homepage?: Home }).homepage ?? {}) as Home;
+const SECTION_IDS = ['featured', 'brands', 'latest', 'recommended', 'popular'];
+const rank = (id: string) => {
+  const i = (hp.sections ?? []).findIndex((s) => s.id === id);
+  return i < 0 ? SECTION_IDS.indexOf(id) : i;
+};
+const on = (id: string) => (hp.sections ?? []).find((s) => s.id === id)?.on !== false;
+const ctaOk = Boolean(hp.ctaLabel && hp.ctaUrl && /^(https:\/\/|\/(?![\/\\]))\S*$/i.test(hp.ctaUrl));
+const bannerOk = Boolean(hp.banner && hp.banner.startsWith('/img/'));
 
 const bySlug = new Map(devices.map((d) => [slugOf(d), d]));
 const maxCompare = Number((admin as { compareLimit?: number }).compareLimit) || 4;
@@ -42,17 +54,22 @@ const matchups = cats
   .map(([a, b]) => ({ a, b, href: `/compare?d=${slugOf(a)},${slugOf(b)}` }));
 ---
 
-<Base>
+<Base fullTitle={hp.seoTitle || undefined} description={hp.seoDescription || undefined}>
   <section class="strip">
     <div class="container strip-in">
-      <h1>{SITE.tagline}</h1>
+      <div>
+        <h1>{hp.title || SITE.tagline}</h1>
+        {hp.intro && <p class="muted">{hp.intro}</p>}
+        {ctaOk && <a class="btn" href={hp.ctaUrl}>{hp.ctaLabel}</a>}
+      </div>
+      {bannerOk && <img class="home-banner" src={hp.banner} alt="" />}
     </div>
   </section>
 
   <div class="container home-grid">
     <div class="home-main">
       {featured.length > 0 && (
-        <section class="section featured">
+        <section class="section featured" hidden={!on('featured')} style={`order:${rank('featured')}`}>
           <div class="section-head"><h2>Featured</h2></div>
           <div class="grid">
             {featured.map((d) => (<div><DeviceCard device={d} /></div>))}
@@ -60,14 +77,14 @@ const matchups = cats
         </section>
       )}
       {featuredBrands.length > 0 && (
-        <section class="section">
+        <section class="section" hidden={!on('brands')} style={`order:${rank('brands')}`}>
           <div class="section-head"><h2>Featured brands</h2></div>
           <div class="filters">
             {featuredBrands.map(([name]) => (<a class="btn-ghost" href={`/brands/${slugify(name)}`}>{name}</a>))}
           </div>
         </section>
       )}
-      <section>
+      <section hidden={!on('latest')} style={`order:${rank('latest')}`}>
         <div class="section-head"><h2>Latest devices</h2></div>
 
         <div class="filters" role="group" aria-label="Quick filters">
@@ -99,7 +116,7 @@ const matchups = cats
       <AdSlot slot="home-mid" />
 
       {recommended.length > 0 && (
-        <section class="section">
+        <section class="section" hidden={!on('recommended')} style={`order:${rank('recommended')}`}>
           <div class="section-head"><h2>Recommended comparisons</h2></div>
           <div class="vs-list">
             {recommended.map((m) => (
@@ -110,7 +127,7 @@ const matchups = cats
       )}
 
       {matchups.length > 0 && (
-        <section class="section">
+        <section class="section" hidden={!on('popular')} style={`order:${rank('popular')}`}>
           <div class="section-head"><h2>Popular comparisons</h2></div>
           <div class="vs-list">
             {matchups.map((m) => (

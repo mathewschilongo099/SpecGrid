@@ -20,6 +20,8 @@ const devices = defineCollection({
     /** Where the data came from. "sample" marks demo data, "manual" is never overwritten by ingestion. */
     source: z.string().default('sample'),
     updated: z.string().optional(),
+    /** Optional search engine title and description, set in the admin. */
+    seo: z.object({ title: z.string().optional(), description: z.string().optional() }).optional(),
     /** Set in the admin: show on the home page, and an optional availability label. */
     featured: z.boolean().optional(),
     status: z.enum(['upcoming', 'new', 'discontinued']).optional(),
