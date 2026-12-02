@@ -42,7 +42,13 @@ const extraNav = (cfg.navLinks ?? []).filter((l) => l.label && safe(l.href)).sli
 const footerPages = ((pagesData as { pages?: { slug: string; title: string; status: string }[] }).pages ?? [])
   .filter((p) => p.status === 'published')
   .map((p) => ({ label: p.title, href: `/p/${p.slug}` }));
-const footerLinks = [...footerPages, ...(cfg.footerLinks ?? []).filter((l) => l.label && safe(l.href))];
+const contactEmail = ((admin as { contact?: { email?: string } }).contact?.email ?? '').trim();
+const contactOk = /^[^\s@<>"'()\\,;:]+@[^\s@<>"'()\\,;:]+\.[^\s@<>"'()\\,;:]+$/.test(contactEmail) && contactEmail.length <= 120;
+const footerLinks = [
+  ...footerPages,
+  ...(cfg.footerLinks ?? []).filter((l) => l.label && safe(l.href)),
+  ...(contactOk ? [{ label: 'Contact', href: `mailto:${contactEmail}` }] : []),
+];
 const social = (cfg.appearance?.social ?? []).filter((s) => s.label && /^https:\/\/\S+$/i.test(s.url));
 const look = cfg.appearance ?? {};
 const logoImg = look.logo && look.logo.startsWith('/img/') ? look.logo : '';
