@@ -70,6 +70,26 @@
       "Price": "€ 148.03 / $ 207.06"
     }
   },
-  "updated": "2026-12-03",
-  "draft": true
+  "updated": "2026-12-04",
+  "draft": true,
+  "analysis": {
+    "summary": "Released in July 2024, the Nothing CMF Phone 1 features a 6.67-inch 120Hz AMOLED display, a MediaTek Dimensity 7300 chipset, and a 5000 mAh battery with 33W charging. It includes a 50 MP main camera and expandable storage.",
+    "pros": [
+      "120Hz AMOLED display with 2000 nits peak brightness",
+      "5000 mAh battery with 33W wired charging",
+      "microSDXC card slot for expandable storage",
+      "User-replaceable back cover"
+    ],
+    "cons": [
+      "No NFC support",
+      "No 3.5mm headphone jack"
+    ],
+    "bestFor": [
+      "Everyday smartphone use",
+      "Media viewing"
+    ],
+    "model": "gemini/gemini-3.8-flash",
+    "hash": "a6e08cc1cf3d",
+    "generated": "2026-12-04"
+  }
 }
