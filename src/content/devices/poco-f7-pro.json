@@ -42,6 +42,27 @@
       "Other": "IP68"
     }
   },
-  "updated": "2026-12-04",
-  "draft": true
+  "updated": "2026-12-05",
+  "draft": true,
+  "analysis": {
+    "summary": "The POCO F7 Pro is an Android 15 smartphone powered by a Snapdragon 8 Gen 3 processor and 12 GB of RAM. It features a 6.67-inch 120 Hz AMOLED display, a large 6000 mAh battery, and an IP68-rated design.",
+    "pros": [
+      "Snapdragon 8 Gen 3 processor with 12 GB RAM",
+      "High-resolution 1440 x 3200 display with 3200 nits peak brightness",
+      "Large 6000 mAh battery",
+      "IP68 dust and water resistance rating"
+    ],
+    "cons": [
+      "Relatively heavy at 206 g",
+      "Body thickness of 8.12 mm"
+    ],
+    "bestFor": [
+      "High-performance tasks",
+      "High-resolution media viewing",
+      "Extended battery life"
+    ],
+    "model": "gemini/gemini-3.8-flash",
+    "hash": "05a4cb591f6c",
+    "generated": "2026-12-05"
+  }
 }
