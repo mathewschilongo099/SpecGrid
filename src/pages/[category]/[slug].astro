@@ -31,6 +31,14 @@ const buy = ((admin as { affiliates?: Record<string, { store: string; url: strin
   (b) => b.store && /^https?:\/\//i.test(b.url),
 );
 
+const adm = admin as { affiliateNote?: string; contact?: { email?: string } };
+const buyNote = (adm.affiliateNote ?? '').trim() || 'We may earn a commission when you buy through these links. It does not change the price you pay.';
+const reportEmail = (adm.contact?.email ?? '').trim();
+const reportOk = /^[^\s@<>"'()\\,;:]+@[^\s@<>"'()\\,;:]+\.[^\s@<>"'()\\,;:]+$/.test(reportEmail) && reportEmail.length <= 120;
+const reportHref = reportOk
+  ? `mailto:${reportEmail}?subject=${encodeURIComponent(`Spec error: ${d.name}`)}&body=${encodeURIComponent(`Device: ${d.name}\nPage: ${Astro.url.pathname}\n\nWhat is wrong:\n`)}`
+  : '';
+
 const subline = [
   `Released ${releaseLabel(d.released)}`,
   typeof d.metrics.priceUSD === 'number' ? `${fmtPrice(d.metrics.priceUSD)} at launch` : null,
@@ -194,9 +202,10 @@ const jsonLd = [
                 <a class="btn buy-btn" href={b.url} target="_blank" rel="sponsored nofollow noopener">Buy on {b.store}</a>
               ))}
             </div>
-            <p class="muted buy-note">We may earn a commission when you buy through these links. It does not change the price you pay.</p>
+            <p class="muted buy-note">{buyNote}</p>
           </div>
         )}
+        {reportHref && <p class="muted report-link"><a href={reportHref}>Report an error on this page</a></p>}
       </div>
     </section>
 

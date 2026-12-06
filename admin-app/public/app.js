@@ -88,7 +88,7 @@
     }
     S.devices = devices;
     var a = await readJson(ADMIN, {});
-    S.admin = Object.assign({}, a, { hidden: a.hidden || [], deleted: a.deleted || [], affiliates: a.affiliates || {}, site: a.site || {}, brands: a.brands || {}, categories: a.categories || [], comparisons: a.comparisons || [], compareLimit: a.compareLimit || 4, homepage: a.homepage || {}, homepageDraft: a.homepageDraft || null, navLinks: a.navLinks || [], footerLinks: a.footerLinks || [], appearance: a.appearance || {} });
+    S.admin = Object.assign({}, a, { hidden: a.hidden || [], deleted: a.deleted || [], affiliates: a.affiliates || {}, site: a.site || {}, brands: a.brands || {}, categories: a.categories || [], comparisons: a.comparisons || [], compareLimit: a.compareLimit || 4, contact: a.contact || {}, affiliateNote: a.affiliateNote || '', homepage: a.homepage || {}, homepageDraft: a.homepageDraft || null, navLinks: a.navLinks || [], footerLinks: a.footerLinks || [], appearance: a.appearance || {} });
     useCategories(S.admin.categories);
     S.prices = await readJson(PRICES, {});
     S.pages = await readJson(PAGES, { pages: [] }); if (!S.pages || !Array.isArray(S.pages.pages)) S.pages = { pages: [] };
@@ -134,13 +134,14 @@
     $('#selbar').hidden = true;
     if (!token) return renderLogin();
     if (!S.admin) { app.innerHTML = '<section><p>Could not load the site data.</p><button class="btn" data-act="reload">Try again</button></section>'; return; }
-    ({ home: renderHome, list: renderList, edit: renderEditor, brands: renderBrands, announce: renderAnnounce, categories: renderCategories, homepage: renderHomepage, pages: renderPages, pageedit: renderPageEdit, menus: renderMenus, appearance: renderAppearance, seo: renderSeo, compare: renderCompare, media: renderMedia, auto: renderAuto, history: renderHistory, health: renderHealth, site: renderSite })[S.view]();
+    ({ home: renderHome, list: renderList, edit: renderEditor, brands: renderBrands, announce: renderAnnounce, categories: renderCategories, ads: renderAds, support: renderSupport, access: renderAccess, homepage: renderHomepage, pages: renderPages, pageedit: renderPageEdit, menus: renderMenus, appearance: renderAppearance, seo: renderSeo, compare: renderCompare, media: renderMedia, auto: renderAuto, history: renderHistory, health: renderHealth, site: renderSite })[S.view]();
   }
 
   var NAV = [
     ['Overview', [['home', 'Dashboard']]],
     ['Catalogue', [['list', 'Devices'], ['add', 'Add device'], ['brands', 'Brands'], ['categories', 'Categories'], ['compare', 'Comparisons'], ['media', 'Media library'], ['auto', 'Device finder']]],
     ['Website', [['homepage', 'Homepage'], ['pages', 'Pages'], ['menus', 'Menus & footer'], ['appearance', 'Appearance'], ['seo', 'SEO'], ['announce', 'Announcement & maintenance'], ['site', 'Settings & backup']]],
+    ['Business', [['ads', 'Ads & affiliates'], ['support', 'Support & contact'], ['access', 'Access & team']]],
     ['System', [['history', 'Activity log'], ['health', 'System health']]]
   ];
   function drawNav() {
@@ -176,7 +177,7 @@
     var perCat = Object.keys(CATS).map(function (k) { return [CATS[k], ids.filter(function (s) { return S.devices[s].category === k; }).length]; });
     var m = S.admin.maintenance || {};
     app.innerHTML = '<h2>Dashboard</h2>' +
-      (m.enabled ? '<p class="alert">Maintenance mode is ON. Visitors see your maintenance message.</p>' : '') +
+      (m.enabled ? '<p class="alert">Maintenance mode is ON. Visitors see your maintenance message.</p>' : '') + attention(n) +
       '<div class="stats">' + cards.map(function (c) { return '<button data-act="goto" data-v="' + c[0] + '"><b>' + n(c[0]) + '</b>' + c[1] + '</button>'; }).join('') +
       '<button data-act="tab" data-tab="brands"><b>' + brandList().length + '</b>Brands</button><div><b>' + Object.keys(CATS).length + '</b>Categories</div></div>' +
       '<section><h3>Quick actions</h3><div class="actions"><button class="btn" data-act="new">+ Add device</button><button class="btn ghost" data-act="tab" data-tab="pages">Create a page</button><button class="btn ghost" data-act="tab" data-tab="announce">Announcement &amp; maintenance</button><button class="btn ghost" data-act="tab" data-tab="auto">Find new devices</button></div></section>' +
@@ -188,6 +189,19 @@
       var list = await gh('/commits?sha=' + BRANCH + '&per_page=6');
       if ($('#log')) $('#log').innerHTML = list.map(commitLink).join('') || 'No changes yet.';
     } catch (e) { if ($('#log')) $('#log').textContent = 'Could not read recent changes.'; }
+  }
+  // Things that need the owner's attention, worked out from the site's own data. Nothing here is a guess.
+  function attention(n) {
+    var items = [], site = S.admin.site || {};
+    if (n('new')) items.push(['goto', 'new', n('new') + ' new device(s) waiting for review']);
+    if (!site.url) items.push(['tab', 'site', 'The public website address is not set. The sitemap is empty.']);
+    else if (/\/\/[^/]*admin/i.test(site.url)) items.push(['tab', 'site', 'The website address looks like the admin address. Use your public site address.']);
+    if (!(S.admin.contact || {}).email) items.push(['tab', 'support', 'No contact email. Visitors have no way to reach you or report errors.']);
+    if ((S.admin.comparisons || []).some(function (c) { return c.devices.some(function (s) { return !S.devices[s] || statusOf(s) !== 'live'; }); })) items.push(['tab', 'compare', 'A recommended comparison includes a device that is not published.']);
+    if (n('live') === 0 && Object.keys(S.devices).length) items.push(['goto', 'new', 'No device is published yet, so the public site shows no devices.']);
+    var nophoto = Object.keys(S.devices).filter(function (s) { return statusOf(s) === 'live' && matches(s, 'nophoto'); }).length;
+    if (nophoto) items.push(['goto', 'nophoto', nophoto + ' published device(s) have no image']);
+    return '<section><h3>Needs attention</h3>' + (items.length ? items.map(function (i) { return '<button class="log" data-act="' + i[0] + '" data-' + (i[0] === 'tab' ? 'tab' : 'v') + '="' + i[1] + '"><b>' + esc(i[2]) + '</b></button>'; }).join('') : '<p class="muted">Nothing needs attention.</p>') + '<p class="muted">Worked out from your site data each time you open this page. There is no live alerting yet.</p></section>';
   }
   var commitLink = function (c) { return '<a class="log" target="_blank" rel="noopener" href="' + esc(c.html_url) + '"><b>' + esc(c.commit.message.split('\n')[0]) + '</b><span class="muted">' + esc(c.commit.author.name) + ' · ' + esc(new Date(c.commit.author.date).toLocaleString()) + '</span></a>'; };
 
@@ -396,7 +410,7 @@
   }
 
   /* ---------- shared helpers for website management ---------- */
-  var editing = function () { return ['edit', 'homepage', 'pageedit', 'menus', 'appearance'].indexOf(S.view) >= 0; };
+  var editing = function () { return ['edit', 'homepage', 'pageedit', 'menus', 'appearance', 'ads', 'support'].indexOf(S.view) >= 0; };
   var UP = function (a, i, j) { var t = a[i]; a[i] = a[j]; a[j] = t; };
   var okUrl = function (u) { return /^(https:\/\/|\/(?![\/\\]))\S*$/i.test(u); };
   var siteUrl = function () { return (S.admin.site.url || 'https://your-site.example').replace(/\/+$/, ''); };
@@ -618,6 +632,66 @@
       '<section><h3>Where to edit</h3><ul class="muted"><li>Home page: Homepage → Search engines</li><li>Devices: the Search engines box in each device</li><li>Brands: the brand description</li><li>Pages: the page description</li></ul><p class="muted">Image alt text, Open Graph images and robots.txt rules are not editable yet. Product data uses only name, brand, image and release date: no prices, availability or ratings are claimed.</p></section>' +
       '<section><h3>Devices without a search description (' + gaps.length + ' of ' + live.length + ')</h3><p class="muted">They still get an automatic description. Tap one to write its own.</p>' +
       (gaps.slice(0, 30).map(function (s) { return '<button class="log" data-act="open" data-slug="' + esc(s) + '"><b>' + esc(S.devices[s].name) + '</b></button>'; }).join('') || '<p class="muted">All set.</p>') + (gaps.length > 30 ? '<p class="muted">…and ' + (gaps.length - 30) + ' more.</p>' : '') + '</section>';
+  }
+
+  /* ---------- ads and affiliates ---------- */
+  var SLOTS = [['top', 'Top of every page'], ['home-mid', 'Middle of the home page'], ['home-side', 'Home page side']];
+  var DEFAULT_NOTE = 'We may earn a commission when you buy through these links. It does not change the price you pay.';
+  function renderAds() {
+    var site = S.admin.site || {}, slots = site.adSlots || {}, aff = S.admin.affiliates, live = Object.keys(S.devices).filter(function (s) { return statusOf(s) === 'live'; });
+    var rows = [], stores = {}, bad = 0;
+    Object.keys(aff).forEach(function (s) { if (!S.devices[s]) return; aff[s].forEach(function (l) { rows.push(s); stores[l.store] = (stores[l.store] || 0) + 1; if (!/^https:\/\//i.test(l.url)) bad++; }); });
+    var withLinks = live.filter(function (s) { return (aff[s] || []).length; }), without = live.filter(function (s) { return !(aff[s] || []).length; });
+    var client = site.adsenseClient || '';
+    app.innerHTML = '<h2>Ads &amp; affiliates</h2><section><h3>Google AdSense</h3>' +
+      (client ? '<p>Publisher id: <b>' + esc(client) + '</b></p>' : '<p class="muted">Not connected. Ads stay off until AdSense approves the site and you add your publisher id.</p>') +
+      SLOTS.map(function (x) { var on = client && slots[x[0]]; return '<div class="row"><span class="t"><b>' + esc(x[1]) + '</b><small>' + (on ? 'Ad unit ' + esc(slots[x[0]]) : client ? 'No ad unit id' : 'Off') + '</small></span><span class="badge ' + (on ? 'live' : 'hidden-b') + '">' + (on ? 'showing' : 'off') + '</span></div>'; }).join('') +
+      '<p class="muted">Change the publisher id and ad units under Settings &amp; backup. Earnings and clicks are only visible in your AdSense account. This dashboard has no ad statistics.</p><button class="btn ghost" data-act="tab" data-tab="site">Open settings</button></section>' +
+      '<section><h3>Affiliate links</h3><div class="stats"><div><b>' + withLinks.length + '</b>Published devices with links</div><div><b>' + rows.length + '</b>Links in total</div><div><b>' + Object.keys(stores).length + '</b>Stores</div></div>' +
+      (bad ? '<p class="alert">' + bad + ' link(s) do not start with https://. Open those devices and fix them.</p>' : '') +
+      (Object.keys(stores).sort().map(function (k) { return '<div class="row"><span class="t">' + esc(k) + '</span><span class="muted">' + stores[k] + ' link(s)</span></div>'; }).join('') || '<p class="muted">No links yet. Add them in the Buy links box of each device.</p>') +
+      '<p class="muted">Click counts and commissions are not tracked here. Use your affiliate programs\' reports.</p></section>' +
+      '<section><h3>Disclosure text</h3><p class="muted">Shown under the Buy buttons on device pages. Keep a clear disclosure. Many affiliate programs and laws require one.</p><label>Text<textarea id="ad-note" rows="2" maxlength="240" placeholder="' + esc(DEFAULT_NOTE) + '">' + esc(S.admin.affiliateNote || '') + '</textarea></label><div class="actions"><button class="btn" data-act="ads-save">Save disclosure</button></div></section>' +
+      '<section><h3>Published devices without Buy links (' + without.length + ')</h3>' + (without.slice(0, 30).map(function (s) { return '<button class="log" data-act="open" data-slug="' + esc(s) + '"><b>' + esc(S.devices[s].name) + '</b></button>'; }).join('') || '<p class="muted">None.</p>') + (without.length > 30 ? '<p class="muted">…and ' + (without.length - 30) + ' more.</p>' : '') + '</section>';
+  }
+  async function saveAds() {
+    var t = $('#ad-note').value.trim();
+    await load(); var admin = clone(S.admin);
+    if (t) admin.affiliateNote = t; else delete admin.affiliateNote;
+    await commit('Admin: affiliate disclosure', [{ path: ADMIN, text: json(admin) }]);
+    S.dirty = false; await load(); render(); toast('Saved. The site updates in 1–2 minutes.');
+  }
+
+  /* ---------- support and contact ---------- */
+  var okEmail = function (e) { return /^[^\s@<>"'()\\,;:]+@[^\s@<>"'()\\,;:]+\.[^\s@<>"'()\\,;:]+$/.test(e) && e.length <= 120; };
+  function renderSupport() {
+    var c = S.admin.contact || {};
+    app.innerHTML = '<h2>Support &amp; contact</h2><section><h3>Contact details</h3><p class="muted">Visitors reach you by email. With an address set, the footer gets a Contact link and every device page gets a "Report an error" link that opens their email app with the device name filled in.</p>' +
+      fld('sp-email', 'Support email', c.email, ' type="email" maxlength="120" placeholder="support@yourdomain.com"') +
+      fld('sp-note', 'Note for visitors, for example reply time (optional)', c.note, ' maxlength="160"') +
+      '<div class="actions"><button class="btn" data-act="support-save">Save</button></div></section>' +
+      '<section><h3>Not available yet</h3><p class="muted">A message inbox, support tickets, replies from this dashboard and visitor feedback forms need a server and database. The site has none yet. Messages go to your email inbox for now.</p></section>';
+  }
+  async function saveSupport() {
+    var email = $('#sp-email').value.trim(), note = $('#sp-note').value.trim();
+    if (email && !okEmail(email)) throw new Error('Enter a valid email address.');
+    await load(); var admin = clone(S.admin), c = {};
+    if (email) c.email = email; if (note) c.note = note;
+    if (Object.keys(c).length) admin.contact = c; else delete admin.contact;
+    await commit('Admin: contact details', [{ path: ADMIN, text: json(admin) }]);
+    S.dirty = false; await load(); render(); toast('Saved. The site updates in 1–2 minutes.');
+  }
+
+  /* ---------- access and team ---------- */
+  function renderAccess() {
+    app.innerHTML = '<h2>Access &amp; team</h2><section><h3>Who can use this dashboard</h3><p>Anyone who holds a GitHub token with write access to <b>' + esc(OWNER + '/' + REPO) + '</b>. There are no separate dashboard accounts or roles.</p><div id="acc" class="muted">Checking your access…</div></section>' +
+      '<section><h3>Add or remove a team member</h3><ol class="muted"><li>Open the repository on GitHub, then Settings, then Collaborators.</li><li>Invite them with the Write role. They then create their own token (Contents: Read and write) and log in here.</li><li>To remove access, remove them as a collaborator and delete their token.</li></ol><a class="btn ghost" target="_blank" rel="noopener" href="https://github.com/' + esc(OWNER + '/' + REPO) + '/settings/access">Open GitHub collaborators</a></section>' +
+      '<section><h3>Who changed what</h3><p class="muted">Every change is saved as a commit, so the Activity log shows what changed and when, under the name of the token holder.</p><button class="btn ghost" data-act="tab" data-tab="history">Open activity log</button></section>' +
+      '<section><h3>Not available yet</h3><p class="muted">Different roles such as editor or moderator, per-person permissions, visitor accounts, login history and suspending users need a server and database. Today everyone with write access can change everything.</p></section>';
+    gh('').then(function (r) {
+      var p = r.permissions || {}, box = $('#acc'); if (!box || S.view !== 'access') return;
+      box.innerHTML = 'Your token can: ' + (p.admin ? 'administer' : p.push ? 'write to' : p.pull ? 'only read' : 'not access') + ' the repository.' + (p.push ? '' : ' It cannot save changes. Make a token with Contents: Read and write.');
+    }).catch(function () { var box = $('#acc'); if (box) box.textContent = 'Could not check access.'; });
   }
 
   /* ---------- CSV import ---------- */
@@ -1040,7 +1114,9 @@
   async function saveSite() {
     var v = function (id) { return $('#' + id).value.trim(); };
     var values = { url: v('s-url'), namePlain: v('s-plain'), nameAccent: v('s-accent'), tagline: v('s-tag'), description: v('s-desc'), adsenseClient: v('s-ads'), adSlots: { top: v('s-top'), 'home-mid': v('s-mid'), 'home-side': v('s-side') } };
-    if (values.url && !/^https:\/\//i.test(values.url)) throw new Error('The website address must start with https://');
+    if (values.url && !/^https:\/\/[^\s/]+\.[^\s/]+/i.test(values.url)) throw new Error('The website address must start with https:// and be a full address.');
+    if (values.adsenseClient && !/^ca-pub-\d{10,20}$/.test(values.adsenseClient)) throw new Error('The AdSense publisher id looks like ca-pub-1234567890123456.');
+    Object.keys(values.adSlots).forEach(function (k) { if (values.adSlots[k] && !/^\d{6,20}$/.test(values.adSlots[k])) throw new Error('Ad unit ids are numbers, like 1234567890.'); });
     await load();
     var admin = clone(S.admin), site = Object.assign({}, admin.site, values);
     Object.keys(site.adSlots).forEach(function (k) { if (!site.adSlots[k]) delete site.adSlots[k]; });
@@ -1109,6 +1185,8 @@
     if (a === 'lr-del') { b.closest('.lrow').remove(); S.dirty = true; return; }
     if (a === 'menus-save') return run(saveMenus);
     if (a === 'ap-save') return run(saveAppearance);
+    if (a === 'ads-save') return run(saveAds);
+    if (a === 'support-save') return run(saveSupport);
     if (a === 'add-brand') return run(addBrand);
     if (a === 'del-brand') return run(function () { return deleteBrand(b.closest('.brand')); });
     if (a === 'save-cat') return run(function () { return saveCategory(b.closest('.category')); });
