@@ -60,6 +60,8 @@ const accentCss = accent
   : '';
 const canonical = SITE.url ? new URL(path, SITE.url).href : '';
 const ogImage = image && SITE.url ? new URL(image, SITE.url).href : '';
+const rawToken = String((admin as { analytics?: { token?: string } }).analytics?.token ?? '').trim();
+const analyticsToken = /^[0-9a-f]{32}$/i.test(rawToken) ? rawToken : '';
 const footerText = look.footerText || 'Independent device specifications and comparisons.';
 
 const nav = [
@@ -101,6 +103,9 @@ const menu = (Object.keys(CATEGORIES) as Category[]).map((key) => {
     {canonical && <meta property="og:url" content={canonical} />}
     {ogImage && <meta property="og:image" content={ogImage} />}
     {accentCss && <style set:html={accentCss}></style>}
+    {analyticsToken && (
+      <script is:inline defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon={JSON.stringify({ token: analyticsToken })}></script>
+    )}
     {SITE.adsenseClient && (
       <script is:inline async src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${SITE.adsenseClient}`} crossorigin="anonymous"></script>
     )}
