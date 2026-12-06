@@ -1,0 +1,24 @@
+{
+  "name": "specgrid-api",
+  "version": "1.0.0",
+  "description": "REST API that parses structured hardware spec pages (phones, tablets, smartwatches) into standardized JSON.",
+  "type": "module",
+  "main": "src/server.js",
+  "private": true,
+  "engines": {
+    "node": ">=18.17"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "mock": "node scripts/mock-upstream.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "bottleneck": "^2.19.5",
+    "cheerio": "^1.0.0",
+    "express": "^4.21.2",
+    "node-cache": "^5.1.2"
+  },
+  "license": "MIT"
+}
