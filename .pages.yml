@@ -1,0 +1,9 @@
+content:
+  - name: devices
+    label: Devices
+    type: collection
+    path: src/content/devices
+  - name: pages
+    label: Pages
+    type: file
+    path: src/data/pages.json
