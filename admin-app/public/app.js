@@ -88,7 +88,7 @@
     }
     S.devices = devices;
     var a = await readJson(ADMIN, {});
-    S.admin = Object.assign({}, a, { hidden: a.hidden || [], deleted: a.deleted || [], affiliates: a.affiliates || {}, site: a.site || {}, brands: a.brands || {}, categories: a.categories || [], comparisons: a.comparisons || [], compareLimit: a.compareLimit || 4, contact: a.contact || {}, affiliateNote: a.affiliateNote || '', homepage: a.homepage || {}, homepageDraft: a.homepageDraft || null, navLinks: a.navLinks || [], footerLinks: a.footerLinks || [], appearance: a.appearance || {} });
+    S.admin = Object.assign({}, a, { hidden: a.hidden || [], deleted: a.deleted || [], affiliates: a.affiliates || {}, site: a.site || {}, brands: a.brands || {}, categories: a.categories || [], comparisons: a.comparisons || [], compareLimit: a.compareLimit || 4, contact: a.contact || {}, analytics: a.analytics || {}, affiliateNote: a.affiliateNote || '', homepage: a.homepage || {}, homepageDraft: a.homepageDraft || null, navLinks: a.navLinks || [], footerLinks: a.footerLinks || [], appearance: a.appearance || {} });
     useCategories(S.admin.categories);
     S.prices = await readJson(PRICES, {});
     S.pages = await readJson(PAGES, { pages: [] }); if (!S.pages || !Array.isArray(S.pages.pages)) S.pages = { pages: [] };
@@ -134,7 +134,7 @@
     $('#selbar').hidden = true;
     if (!token) return renderLogin();
     if (!S.admin) { app.innerHTML = '<section><p>Could not load the site data.</p><button class="btn" data-act="reload">Try again</button></section>'; return; }
-    ({ home: renderHome, list: renderList, edit: renderEditor, brands: renderBrands, announce: renderAnnounce, categories: renderCategories, ads: renderAds, support: renderSupport, access: renderAccess, homepage: renderHomepage, pages: renderPages, pageedit: renderPageEdit, menus: renderMenus, appearance: renderAppearance, seo: renderSeo, compare: renderCompare, media: renderMedia, auto: renderAuto, history: renderHistory, health: renderHealth, site: renderSite })[S.view]();
+    ({ home: renderHome, list: renderList, edit: renderEditor, brands: renderBrands, announce: renderAnnounce, categories: renderCategories, ads: renderAds, analytics: renderAnalytics, security: renderSecurity, backups: renderBackups, support: renderSupport, access: renderAccess, homepage: renderHomepage, pages: renderPages, pageedit: renderPageEdit, menus: renderMenus, appearance: renderAppearance, seo: renderSeo, compare: renderCompare, media: renderMedia, auto: renderAuto, history: renderHistory, health: renderHealth, site: renderSite })[S.view]();
   }
 
   var NAV = [
@@ -142,7 +142,7 @@
     ['Catalogue', [['list', 'Devices'], ['add', 'Add device'], ['brands', 'Brands'], ['categories', 'Categories'], ['compare', 'Comparisons'], ['media', 'Media library'], ['auto', 'Device finder']]],
     ['Website', [['homepage', 'Homepage'], ['pages', 'Pages'], ['menus', 'Menus & footer'], ['appearance', 'Appearance'], ['seo', 'SEO'], ['announce', 'Announcement & maintenance'], ['site', 'Settings & backup']]],
     ['Business', [['ads', 'Ads & affiliates'], ['support', 'Support & contact'], ['access', 'Access & team']]],
-    ['System', [['history', 'Activity log'], ['health', 'System health']]]
+    ['System', [['analytics', 'Analytics'], ['security', 'Security centre'], ['backups', 'Backups & restore'], ['history', 'Activity log'], ['health', 'System health']]]
   ];
   function drawNav() {
     var on = !!(token && S.admin), side = $('#side');
@@ -184,7 +184,7 @@
       '<div class="cols"><section><h3>Devices by category</h3>' + perCat.map(function (c) { return '<label class="meter">' + c[0] + ' <b>' + c[1] + '</b><progress max="' + (ids.length || 1) + '" value="' + c[1] + '"></progress></label>'; }).join('') + '</section>' +
       '<section><h3>Recently updated</h3>' + (recent.map(function (s) { return '<button class="log" data-act="open" data-slug="' + esc(s) + '"><b>' + esc(S.devices[s].name) + '</b><span class="muted">' + esc(S.devices[s].updated) + '</span></button>'; }).join('') || '<p class="muted">Nothing yet.</p>') + '</section></div>' +
       '<section><h3>Recent changes</h3><div id="log" class="muted">Loading…</div></section>' +
-      '<section><h3>Visitors and page views</h3><p class="muted">Not available. No analytics service is connected to the site yet.</p></section>';
+      '<section><h3>Visitors and page views</h3>' + ((S.admin.analytics || {}).token ? '<p class="muted">Cloudflare Web Analytics is connected. View the numbers in your Cloudflare dashboard.</p>' : '<p class="muted">Not connected. Add a free Cloudflare Web Analytics token to start counting visits.</p>') + '<button class="btn ghost" data-act="tab" data-tab="analytics">Open analytics</button></section>';
     try {
       var list = await gh('/commits?sha=' + BRANCH + '&per_page=6');
       if ($('#log')) $('#log').innerHTML = list.map(commitLink).join('') || 'No changes yet.';
@@ -410,7 +410,7 @@
   }
 
   /* ---------- shared helpers for website management ---------- */
-  var editing = function () { return ['edit', 'homepage', 'pageedit', 'menus', 'appearance', 'ads', 'support'].indexOf(S.view) >= 0; };
+  var editing = function () { return ['edit', 'homepage', 'pageedit', 'menus', 'appearance', 'ads', 'support', 'analytics'].indexOf(S.view) >= 0; };
   var UP = function (a, i, j) { var t = a[i]; a[i] = a[j]; a[j] = t; };
   var okUrl = function (u) { return /^(https:\/\/|\/(?![\/\\]))\S*$/i.test(u); };
   var siteUrl = function () { return (S.admin.site.url || 'https://your-site.example').replace(/\/+$/, ''); };
@@ -692,6 +692,95 @@
       var p = r.permissions || {}, box = $('#acc'); if (!box || S.view !== 'access') return;
       box.innerHTML = 'Your token can: ' + (p.admin ? 'administer' : p.push ? 'write to' : p.pull ? 'only read' : 'not access') + ' the repository.' + (p.push ? '' : ' It cannot save changes. Make a token with Contents: Read and write.');
     }).catch(function () { var box = $('#acc'); if (box) box.textContent = 'Could not check access.'; });
+  }
+
+  /* ---------- analytics ---------- */
+  function renderAnalytics() {
+    var t = (S.admin.analytics || {}).token || '';
+    app.innerHTML = '<h2>Analytics</h2><section><h3>Cloudflare Web Analytics (free)</h3><p class="muted">Counts visits and page views without cookies. The numbers are shown in your Cloudflare dashboard, not here. This dashboard cannot read them.</p>' +
+      '<ol class="muted"><li>In Cloudflare, open Analytics &amp; Logs, then Web Analytics, then Add a site.</li><li>Choose the manual setup and copy the token. It is a code of 32 letters and numbers.</li><li>Paste it below and save.</li></ol>' +
+      fld('an-token', 'Web Analytics token', t, ' maxlength="32" autocomplete="off" placeholder="32 letters and numbers"') +
+      '<div class="actions"><button class="btn" data-act="an-save">' + (t ? 'Save token' : 'Connect analytics') + '</button></div>' +
+      '<p class="muted">Leave the box empty and save to switch analytics off. If you add analytics, mention it on your Privacy Policy page.</p></section>' +
+      '<section><h3>Not available yet</h3><p class="muted">Top devices, searches, countries, devices used and live visitors inside this dashboard need a server and database. Use the Cloudflare dashboard for traffic and AdSense for ad numbers.</p></section>';
+  }
+  async function saveAnalytics() {
+    var t = $('#an-token').value.trim();
+    if (t && !/^[0-9a-f]{32}$/i.test(t)) throw new Error('The token must be 32 letters and numbers, using 0-9 and a-f.');
+    await load(); var admin = clone(S.admin);
+    if (t) admin.analytics = { token: t.toLowerCase() }; else delete admin.analytics;
+    await commit('Admin: analytics ' + (t ? 'connected' : 'off'), [{ path: ADMIN, text: json(admin) }]);
+    S.dirty = false; await load(); render(); toast('Saved. The site updates in 1–2 minutes.');
+  }
+
+  /* ---------- security centre ---------- */
+  var SECRETS = /(ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9_-]{20,}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----|AIza[0-9A-Za-z_-]{30,})/;
+  function renderSecurity() {
+    app.innerHTML = '<h2>Security centre</h2><section><h3>Checks</h3><div id="sec" class="muted">Checking…</div></section>' +
+      '<section><h3>Protect this dashboard</h3><p class="muted">Anyone can open the dashboard page, but only a person with a valid GitHub token can change anything. For a second lock, use Cloudflare Access (free for up to 50 people) on the admin address. It asks for an email code before the page loads. Set it up in Cloudflare under Zero Trust, then Access.</p></section>' +
+      '<section><h3>Token care</h3><ul class="muted"><li>Use a fine-grained token limited to this repository with Contents: Read and write.</li><li>Set an expiry date and replace it before then.</li><li>On a shared phone or computer, log in without Keep me logged in, and press Log out when done.</li><li>If a token leaks, delete it at github.com/settings/tokens straight away.</li></ul></section>' +
+      '<section><h3>Not available yet</h3><p class="muted">Login history, failed-login alerts, blocking IP addresses, forced two-step login, session control and a firewall need a server. GitHub shows its own security log at github.com/settings/security-log.</p></section>';
+    var all = JSON.stringify([S.admin, S.pages, S.prices]) + Object.keys(S.devices).map(function (s) { return JSON.stringify(S.devices[s]); }).join('');
+    var aff = S.admin.affiliates, httpLinks = 0;
+    Object.keys(aff).forEach(function (s) { aff[s].forEach(function (l) { if (!/^https:\/\//i.test(l.url)) httpLinks++; }); });
+    var url = (S.admin.site || {}).url || '', kept = false, leaked = SECRETS.test(all);
+    try { kept = !!localStorage.getItem('sg_token'); } catch (e) { }
+    var rows = [];
+    var add = function (ok, title, detail) { rows.push('<div class="row"><span class="t"><b>' + esc(title) + '</b><small>' + esc(detail) + '</small></span><span class="badge ' + (ok === true ? 'live' : 'hidden-b') + '">' + (ok === true ? 'ok' : ok === null ? 'info' : 'check') + '</span></div>'); };
+    add(!leaked, 'No keys or tokens in site data', leaked ? 'Something in your data looks like a secret key. Find it, remove it, then replace the key.' : 'Scanned settings, pages, prices and devices for common key and token patterns. This is a basic scan, not a guarantee.');
+    add(httpLinks === 0, 'Affiliate links use https', httpLinks ? httpLinks + ' link(s) are not https://' : 'All Buy links are secure');
+    add(/^https:\/\//i.test(url) && !/\/\/[^/]*admin/i.test(url), 'Public site address', url ? url : 'Not set. Add your public address in Settings.');
+    add(!kept, 'Login is not kept on this device', kept ? 'Your token is saved in this browser. Log out on shared devices.' : 'Your token is only kept for this tab.');
+    add(null, 'Maintenance mode', (S.admin.maintenance || {}).enabled ? 'On. It shows a message to visitors but does not lock the site. It is not a security measure.' : 'Off. It is a visitor message, not a security lock.');
+    $('#sec').innerHTML = rows.join('') + '<div id="sec-repo" class="muted">Reading repository settings…</div>';
+    gh('').then(function (r) {
+      var p = r.permissions || {}, el = $('#sec-repo'); if (!el || S.view !== 'security') return;
+      el.outerHTML = '<div class="row"><span class="t"><b>Repository</b><small>' + (r.private ? 'Private. Only invited people can read the code.' : 'Public. Anyone can read the code and the data, so never put secrets in it.') + '</small></span><span class="badge ' + (r.private ? 'live' : 'hidden-b') + '">' + (r.private ? 'private' : 'public') + '</span></div>' +
+        '<div class="row"><span class="t"><b>Token power</b><small>' + (p.admin ? 'This token can administer the repository, which is more than this dashboard needs. A token with only Contents: Read and write is safer.' : 'Write access only.') + '</small></span><span class="badge ' + (p.admin ? 'hidden-b' : 'live') + '">' + (p.admin ? 'check' : 'ok') + '</span></div>';
+    }).catch(function () { var el = $('#sec-repo'); if (el) el.textContent = 'Could not read repository settings.'; });
+  }
+
+  /* ---------- backups and restore ---------- */
+  var SLUG = /^[a-z0-9][a-z0-9-]{0,100}$/;
+  function renderBackups() {
+    var r = S.restore;
+    app.innerHTML = '<h2>Backups &amp; restore</h2><section><h3>Download a backup</h3><p class="muted">All devices, settings, prices and pages in one file. Pictures are not inside it. They stay safe in the repository. Save the file somewhere outside this phone as well.</p><button class="btn" data-act="backup">Download backup</button></section>' +
+      '<section><h3>Restore from a backup</h3>' + (r ? '<p class="alert">This backup is from ' + esc(r.date || 'an unknown date') + '. Restoring will make the site match it: <b>' + r.add + '</b> device(s) added, <b>' + r.change + '</b> changed, <b>' + r.remove + '</b> removed, plus settings, prices and pages.</p><p class="muted">Everything is saved as one change in the Activity log, so you can still go back through GitHub if needed.</p><div class="actions"><button class="btn danger" data-act="restore-go">Restore now</button><button class="btn ghost" data-act="restore-cancel">Cancel</button></div>' :
+        '<p class="muted">Choose a backup file you downloaded from here. You see what will change before anything is saved.</p><input id="restore-file" type="file" accept=".json,application/json">') + '</section>' +
+      '<section><h3>Automatic history</h3><p class="muted">Every change made here is a saved version on GitHub, so nothing is lost by accident. There are no scheduled backups yet. They would need a server job. Download a backup before big changes.</p><button class="btn ghost" data-act="tab" data-tab="history">Open activity log</button></section>';
+  }
+  async function readRestore(file) {
+    if (file.size > 25 * 1024 * 1024) throw new Error('That file is too large to be a backup.');
+    var b; try { b = JSON.parse(await file.text()); } catch (e) { throw new Error('That file is not a valid backup.'); }
+    if (!b || typeof b !== 'object' || !b.devices || typeof b.devices !== 'object' || Array.isArray(b.devices) || !b.admin || typeof b.admin !== 'object' || Array.isArray(b.admin)) throw new Error('That file is not a SpecGrid backup.');
+    var slugs = Object.keys(b.devices);
+    slugs.forEach(function (s) {
+      var d = b.devices[s];
+      if (!SLUG.test(s)) throw new Error('Backup contains an invalid device address: ' + s.slice(0, 30));
+      if (!d || typeof d.name !== 'string' || !d.name || typeof d.brand !== 'string' || typeof d.category !== 'string') throw new Error('Backup device "' + s + '" is missing a name, brand or category.');
+    });
+    if (b.pages && (!Array.isArray(b.pages.pages) || b.pages.pages.some(function (p) { return !p || !SLUG.test(String(p.slug)) || typeof p.title !== 'string' || typeof p.body !== 'string'; }))) throw new Error('Backup pages are not valid.');
+    if (b.prices && (typeof b.prices !== 'object' || Array.isArray(b.prices))) throw new Error('Backup prices are not valid.');
+    ['hidden', 'deleted'].forEach(function (k) { if (b.admin[k] && !Array.isArray(b.admin[k])) throw new Error('Backup settings are not valid.'); });
+    await load();
+    var add = 0, change = 0, remove = 0;
+    slugs.forEach(function (s) { if (!S.devices[s]) add++; else if (json(S.devices[s]) !== json(b.devices[s])) change++; });
+    Object.keys(S.devices).forEach(function (s) { if (!b.devices[s]) remove++; });
+    S.restore = { data: b, date: b.date, add: add, change: change, remove: remove }; renderBackups();
+  }
+  async function doRestore() {
+    var r = S.restore; if (!r) return;
+    if (!confirm('Restore this backup? The site will match it after the rebuild.')) return;
+    await load();
+    var b = r.data, files = [], deletes = [], admin = clone(b.admin);
+    Object.keys(b.devices).forEach(function (s) { files.push({ path: DIR + s + '.json', text: json(b.devices[s]) }); });
+    Object.keys(S.devices).forEach(function (s) { if (!b.devices[s]) deletes.push(DIR + s + '.json'); });
+    if (!admin.homepageDraft) delete admin.homepageDraft;
+    files.push({ path: ADMIN, text: json(admin) });
+    if (b.prices) files.push({ path: PRICES, text: json(b.prices) });
+    if (b.pages) files.push({ path: PAGES, text: json(b.pages) });
+    await commit('Admin: restore backup from ' + (r.date || 'file'), files, deletes);
+    S.restore = null; await load(); render(); toast('Backup restored. The site updates in 1–2 minutes.');
   }
 
   /* ---------- CSV import ---------- */
@@ -1168,7 +1257,7 @@
       if (editing() && !leave()) return;
       setMenu(false);
       if (a === 'goto') S.f = { q: '', status: v, brand: '', cat: '', sort: 'name' };
-      return run(async function () { S.view = a === 'goto' ? 'list' : b.dataset.tab; S.shown = PAGE; S.hp = null; S.pg = null; S.dirty = false; await load(); render(); window.scrollTo(0, 0); });
+      return run(async function () { S.view = a === 'goto' ? 'list' : b.dataset.tab; S.shown = PAGE; S.hp = null; S.pg = null; S.restore = null; S.dirty = false; await load(); render(); window.scrollTo(0, 0); });
     }
     if (a === 'csv') return exportCsv();
     if (a === 'brand-devices') { S.f = { q: '', status: 'all', brand: b.closest('.brand').dataset.b, cat: '', sort: 'name' }; S.view = 'list'; return render(); }
@@ -1186,6 +1275,9 @@
     if (a === 'menus-save') return run(saveMenus);
     if (a === 'ap-save') return run(saveAppearance);
     if (a === 'ads-save') return run(saveAds);
+    if (a === 'an-save') return run(saveAnalytics);
+    if (a === 'restore-go') return run(doRestore);
+    if (a === 'restore-cancel') { S.restore = null; return renderBackups(); }
     if (a === 'support-save') return run(saveSupport);
     if (a === 'add-brand') return run(addBrand);
     if (a === 'del-brand') return run(function () { return deleteBrand(b.closest('.brand')); });
@@ -1249,6 +1341,7 @@
     var t = e.target;
     if (t.id === 'brand' || t.id === 'cat' || t.id === 'sort') { S.f[t.id] = t.value; S.shown = PAGE; return drawRows(); }
     if (t.id === 'media-unused') { S.mediaUnused = t.checked; S.shown = PAGE; return renderMedia(); }
+    if (t.id === 'restore-file' && t.files.length) { var rf = t.files[0]; t.value = ''; return run(function () { return readRestore(rf); }); }
     if (t.id === 'csv-file' && t.files.length) { var csv = t.files[0]; t.value = ''; return run(function () { return importCsv(csv); }); }
     if (t.id === 'all') { filtered().forEach(function (s) { if (t.checked) S.sel[s] = true; else delete S.sel[s]; }); return drawRows(); }
     if (t.classList.contains('pick')) { if (t.checked) S.sel[t.dataset.slug] = true; else delete S.sel[t.dataset.slug]; return drawRows(); }
