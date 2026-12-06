@@ -46,7 +46,7 @@ curl http://localhost:3000/api/latest
 curl http://localhost:3000/api/upcoming
 ```
 
-Devices with pages in the local mock: `aurora_x1-101` (full phone), `aurora_watch_2-103` (smartwatch, no camera), `nimbus_x-202` (sparse and rumored), and `ratelimited-9`, which always answers 429.
+Devices with pages in the local mock: `aurora_x1-101` (full phone), `aurora_watch_2-103` (smartwatch, no camera), `nimbus_x-202` (sparse and rumored), and `ratelimited-9`, which always answers 429. Other IDs return 404.
 
 ### Sample: `GET /api/device/aurora_x1-101` (shortened)
 
@@ -61,7 +61,7 @@ Devices with pages in the local mock: `aurora_x1-101` (full phone), `aurora_watc
     "released": { "raw": "Available. Released 2024, March 15", "iso": "2024-03-15" },
     "expected": null
   },
-  "network": { "technology": "GSM / HSPA / LTE / 5G", "5GBands": "1, 3, 5, 7, 28, 41, 78 SA/NSA" },
+  "network": { "technology": "GSM / HSPA / LTE / 5G", "5gBands": "1, 3, 5, 7, 28, 41, 78 SA/NSA" },
   "dimensions": { "dimensions": "157.4 x 75.8 x 8.1 mm", "weight": "187 g", "build": "Glass front, aluminum frame, glass back", "sim": "Nano-SIM + eSIM" },
   "display": { "type": "LTPO AMOLED, 120Hz, 1800 nits (peak)", "size": "6.3 inches, 99.5 cm2", "resolution": "1260 x 2800 pixels", "protection": "Scratch-resistant glass" },
   "platform": { "os": "Android 15, up to 6 major upgrades", "chipset": "Nimbus N3 (4 nm)", "cpu": "Octa-core (1x3.3 GHz & 3x3.0 GHz & 4x2.2 GHz)", "gpu": "Aurora G720" },
