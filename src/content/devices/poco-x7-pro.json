@@ -1,0 +1,72 @@
+{
+  "name": "POCO x7 pro",
+  "brand": "POCO",
+  "category": "smartphones",
+  "released": "2025-01",
+  "source": "mobileapi",
+  "metrics": {
+    "displayInches": 6.67,
+    "refreshHz": 120,
+    "mainCameraMP": 50,
+    "batteryMAh": 6000,
+    "chargeW": 90,
+    "weightG": 195,
+    "thicknessMM": 8.29,
+    "ramGB": 8,
+    "storageGB": 12
+  },
+  "specs": {
+    "Display": {
+      "Panel": "AMOLED",
+      "Size": "6.67 inches",
+      "Resolution": "1220 x 2712",
+      "Protection": "Corning Gorilla Glass 7i",
+      "Other": "120 Hz"
+    },
+    "Performance": {
+      "Chipset": "MediaTek Dimensity 8400 MT6899",
+      "CPU": "8-core, 3.25 GHz",
+      "GPU": "ARM Mali-G720 MC7"
+    },
+    "Memory": {
+      "Configurations": "Available in 2 variants: 256 GB 512 GB, Available in 2 variants: 12 GB 8 GB RAM",
+      "Card slot": "No",
+      "Other": "8 GB / 12 GB"
+    },
+    "Camera": {
+      "Main camera": "50 Mpx Standard 1/1,953 0,8 µm Sony IMX882 | 8 Mpx Wide-angle",
+      "Main camera features": "Flash: 2x LED, Additional: AF, EIS, OIS, f/1.5, Resolution: 8192x6144 px, Additional: FF, f/2.2",
+      "Main camera video": "3840x2160, H.264, H.265, MPEG4",
+      "Selfie camera": "20 Mpx Portrait 1/4 OmniVision OV20B",
+      "Selfie camera video": "1920x1080"
+    },
+    "Battery": {
+      "Type": "Li-Po 6000 mAh",
+      "Charging": "USB Power Delivery up to 90 W"
+    },
+    "Connectivity": {
+      "Network": "GSM , UMTS, LTE, 5G",
+      "Speed": "HSDPA 42.20 Mbit/s, HSUPA 11.52 Mbit/s",
+      "Wi-Fi": "v802.11 a/b/g/n/ac/ax, WiFi 4, WiFi 5, WiFi 6, 2,4 GHz; 5 GHz; (Optional 6 GHz)",
+      "Bluetooth": "v5.4",
+      "Positioning": "Yes with A-GPS, Glonass",
+      "NFC": "Yes",
+      "USB": "v2.0 OTG Type-C"
+    },
+    "Software": {
+      "OS": "Android 15, HyperOS 2"
+    },
+    "Design": {
+      "Dimensions": "160.75 x 75.24 x 8.29 mm",
+      "Weight": "195.00 g",
+      "Build": "Available in 3 variants: Black Green Yellow, Touch",
+      "SIM": "nanoSIM, nanoSIM, dual standby",
+      "Other": "IP68",
+      "Speakers": "2 speakers",
+      "3.5mm jack": "USB Type-C",
+      "Sensors": "Fingerprint scanner: Under the screen"
+    }
+  },
+  "updated": "2026-12-08",
+  "draft": true
+}

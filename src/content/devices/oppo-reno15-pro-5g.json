@@ -12,14 +12,17 @@
     "batteryMAh": 6200,
     "weightG": 187,
     "thicknessMM": 8.2,
-    "peakNits": 1800
+    "peakNits": 1800,
+    "mainCameraMP": 50,
+    "chargeW": 80
   },
   "specs": {
     "Display": {
       "Panel": "Color / AMOLED1,07G colors, 120 Hz, Touch sampling rate 240 Hz1216 x 2640 px (6.32\") 460 ppimax. luminance 1800 nitów [cd/m²], 100% DCI-P3∼89.4% screen-to-body ratio",
       "Size": "6.32 inches",
       "Resolution": "1216 x 2640 pixels",
-      "Protection": "Corning Gorilla Glass 7i"
+      "Protection": "Corning Gorilla Glass 7i",
+      "Other": "93.35% Maximum: 120Hz Maximum: 240Hz Default: 120Hz Standard Mode: 100% DCI-P3 Natural Mode: 100% DCI-P3 Vivid Mode: 100% DCI-P3 1.07 billion colours (10 bits) 460 PPI Normal brightness: 600nits (Typical) HBM: 1800nits (Typical)"
     },
     "Performance": {
       "Chipset": "MediaTek Dimensity 8450Processor clock: 3.25 GHzNumber of cores: 8GPU: ARM Mali-G720 MC7",
@@ -27,10 +30,13 @@
       "GPU": "ARM Mali-G720 MC7"
     },
     "Memory": {
-      "Configurations": "256 GB512 GB RAM: 12 GB"
+      "Configurations": "256 GB512 GB RAM: 12 GB",
+      "Card slot": "Unsupported",
+      "Other": "512 GB UFS 3.1 Flash, 512 GB , 481 GB free"
     },
     "Battery": {
-      "Type": "Si-Car 6200 mAh"
+      "Type": "Si-Car 6200 mAh",
+      "Charging": "Supports (Max): 80W SUPERVOOC TM Compatible with: 67W and below SUPERVOOC TM , 55W PPS, 13.5W PD"
     },
     "Software": {
       "OS": "Android16, ColorOS 16"
@@ -39,9 +45,25 @@
       "Dimensions": "151.20 x 72.42 x 8.20 mm",
       "Weight": "187.00 g",
       "SIM": "nanoSIM, nanoSIM",
-      "Other": "IP66, IP68, IP69"
+      "Other": "IP66, IP68, IP69",
+      "3.5mm jack": "No",
+      "Sensors": "Supported Supported"
+    },
+    "Camera": {
+      "Main camera": "Ultra-wide angle: 50MP; f/2.0; FOV 116°; 6P lens; AF supported Wide angle: 200MP; f/1.8; FOV 84°; 6P lens; AF supported; Supports 2-axis OIS Telephoto: 50MP; f/2.8; FOV 30°; 4P lens; AF supported; Supports 2-axis OIS",
+      "Main camera video": "4K video: 60fps, 30fps 1080P video: 60fps, 30fps 720P video: 30fps 4K EIS/OIS video: 60fps, 30fps 1080P EIS/OIS video: 60fps, 30fps 1080P SLO-MO video: 480fps, 120fps 720P SLO-MO video: 960fps, 240fps 4K TIME-LAPSE: 30fps 1080P TIME-LAPSE: 30fps 4K Underwater: 30fps Supports C...",
+      "Selfie camera": "50MP; f/2.0; FOV 100°; 5P lens; AF supported",
+      "Selfie camera video": "4K video: 60fps, 30fps 1080P video: 60fps, 30fps 720P video: 30fps 1080P EIS/OIS video: 30fps 720P EIS/OIS video: 30fps 4K TIME-LAPSE: 30fps 1080P TIME-LAPSE: 30fps Supports Dual-view video shooting Supports HDR video shooting Supports video zoom shooting"
+    },
+    "Connectivity": {
+      "Network": "5G",
+      "Wi-Fi": "Wi-Fi 6E (a/b/g/n = Wi-Fi 4/ac = Wi-Fi 5/ax = Wi-Fi 6/ Wi-Fi 6E 6 GHz), Bluetooth 5.4, 2G (850, 900, 1800, 1900 MHz), 3G (Band 1, 2, 4, 5, 6, 8, 19), LTE (Band (1, 2, 3, 4, 5, 7, 8, 12, 17, 18, 19, 20, 26, 28, 32, 38, 39, 40, 41, 42, 48, 66, 71), 5G-Sub6 ",
+      "Bluetooth": "Bluetooth® 5.4, Low Energy",
+      "Positioning": "GPS, GLONASS, BDS, Galileo, QZSS",
+      "NFC": "NFC",
+      "USB": "USB-C"
     }
   },
-  "updated": "2026-12-07",
+  "updated": "2026-12-08",
   "draft": true
 }

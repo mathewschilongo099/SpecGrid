@@ -1,0 +1,71 @@
+{
+  "name": "Tecno camon 40",
+  "brand": "Tecno",
+  "category": "smartphones",
+  "released": "2025",
+  "source": "mobileapi",
+  "metrics": {
+    "displayInches": 6.78,
+    "refreshHz": 120,
+    "mainCameraMP": 50,
+    "batteryMAh": 5200,
+    "chargeW": 45,
+    "thicknessMM": 7.34,
+    "storageGB": 128
+  },
+  "specs": {
+    "Display": {
+      "Panel": "AMOLED",
+      "Size": "6.78 inches",
+      "Resolution": "1080 x 2436",
+      "Protection": "Yes",
+      "Other": "120 Hz"
+    },
+    "Performance": {
+      "Chipset": "MediaTek Helio G100 MT6789H",
+      "CPU": "8-core, 2.20 GHz",
+      "GPU": "ARM Mali G57 MC2"
+    },
+    "Memory": {
+      "Configurations": "Available in 2 variants: 128 GB 256 GB, 8 GB RAM",
+      "Card slot": "Unspecified",
+      "Other": "8 GB"
+    },
+    "Camera": {
+      "Main camera": "50 Mpx Standard 1/1,56 1 µm Sony LYT700 | 8 Mpx Wide-angle",
+      "Main camera features": "Flash: 2x LED, Additional: AF, OIS, f/1.9, Additional: FF, f/2.2",
+      "Main camera video": "H.264, H.265, MPEG4",
+      "Selfie camera": "32 Mpx Portrait",
+      "Selfie camera video": "Yes"
+    },
+    "Battery": {
+      "Type": "Li-Po 5200 mAh",
+      "Charging": "Yes, 45W Super Charging, 50% in 23 minutes"
+    },
+    "Connectivity": {
+      "Network": "GSM , UMTS, LTE",
+      "Speed": "HSDPA 42.20 Mbit/s, HSUPA 11.52 Mbit/s",
+      "Wi-Fi": "v802.11 a/b/g/n/ac/ax, WiFi 4, WiFi 5, WiFi 6, 2,4 GHz; 5 GHz; (Optional 6 GHz)",
+      "Bluetooth": "v5.4",
+      "Positioning": "Yes with A-GPS",
+      "NFC": "Yes",
+      "USB": "v2.0 OTG Type-C",
+      "Radio": "FM radio"
+    },
+    "Software": {
+      "OS": "Android 15, HiOS 15"
+    },
+    "Design": {
+      "Dimensions": "164.16 x 74.64 x 7.34 mm",
+      "Weight": "177.2 grams",
+      "Build": "Available in 4 variants: Galaxy Black Emerald Glow Green Glacier White Emerald Lake Green, Touch",
+      "SIM": "nanoSIM, nanoSIM, dual standby",
+      "Other": "IP66, SGS 5-star",
+      "Speakers": "2 speakers",
+      "3.5mm jack": "USB Type-C",
+      "Sensors": "Fingerprint scanner: Under the screen"
+    }
+  },
+  "updated": "2026-12-08",
+  "draft": true
+}
