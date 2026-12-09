@@ -45,5 +45,26 @@
     }
   },
   "updated": "2026-12-01",
-  "draft": true
+  "draft": true,
+  "analysis": {
+    "summary": "The Realme 14 Pro Lite features a 6.7-inch OLED display reaching up to 2000 nits peak brightness, powered by a Snapdragon 7s Gen 2 processor. It comes equipped with a 5200 mAh battery, 45W charging, and an IP65 rating.",
+    "pros": [
+      "Bright OLED display with up to 2000 nits peak luminance",
+      "5200 mAh battery capacity",
+      "IP65 water and dust resistance",
+      "Corning Gorilla Glass 7i screen protection"
+    ],
+    "cons": [
+      "Charging capped at 45W",
+      "Base internal storage limited to 128 GB"
+    ],
+    "bestFor": [
+      "Outdoor display visibility",
+      "Everyday multitasking",
+      "Media consumption"
+    ],
+    "model": "gemini/gemini-3.8-flash",
+    "hash": "a7561112e238",
+    "generated": "2026-12-09"
+  }
 }

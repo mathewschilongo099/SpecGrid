@@ -45,5 +45,26 @@
     }
   },
   "updated": "2026-12-01",
-  "draft": true
+  "draft": true,
+  "analysis": {
+    "summary": "Released in 2025, the Realme 14 Pro 5G features a 6.77-inch OLED display reaching 4500 nits peak brightness, a MediaTek Dimensity 7300 Energy processor, a 6000 mAh battery with 45W charging, and multi-tier IP66, IP68, and IP69 protection.",
+    "pros": [
+      "High peak display brightness of 4500 nits",
+      "Large 6000 mAh battery capacity",
+      "IP66, IP68, and IP69 water and dust resistance",
+      "Slim 7.8 mm profile weighing 181.5 g"
+    ],
+    "cons": [
+      "45W maximum charging rate for a 6000 mAh cell",
+      "Base storage starts at 128 GB"
+    ],
+    "bestFor": [
+      "Outdoor use in bright conditions",
+      "Long battery life",
+      "Dust and water resistance"
+    ],
+    "model": "gemini/gemini-3.8-flash",
+    "hash": "715f6eca7670",
+    "generated": "2026-12-09"
+  }
 }

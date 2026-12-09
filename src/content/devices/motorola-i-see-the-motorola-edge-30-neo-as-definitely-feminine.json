@@ -40,6 +40,26 @@
       "Other": "IP52"
     }
   },
-  "updated": "2026-12-08",
-  "draft": true
+  "updated": "2026-12-09",
+  "draft": true,
+  "analysis": {
+    "summary": "Released in 2022, this Android 12 smartphone features a 6.28-inch 120 Hz P-OLED display, an octa-core Snapdragon 695 processor, and 8 GB of RAM. It includes a 4020 mAh battery within a slim 7.75 mm, 155-gram chassis.",
+    "pros": [
+      "120 Hz P-OLED display",
+      "Lightweight 155 g build",
+      "Slim 7.75 mm thickness",
+      "8 GB RAM configuration"
+    ],
+    "cons": [
+      "Relatively small 4020 mAh battery capacity",
+      "IP52 rating provides limited dust and water protection"
+    ],
+    "bestFor": [
+      "Users seeking a lightweight phone",
+      "Everyday tasks on a 120 Hz screen"
+    ],
+    "model": "gemini/gemini-3.8-flash",
+    "hash": "5e2e4a94b774",
+    "generated": "2026-12-09"
+  }
 }
