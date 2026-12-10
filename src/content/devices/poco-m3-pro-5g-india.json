@@ -44,5 +44,27 @@
     }
   },
   "updated": "2026-12-08",
-  "draft": true
+  "draft": true,
+  "analysis": {
+    "summary": "Released in 2021, the POCO M3 Pro 5G India features a 6.5-inch 90 Hz IPS display, a MediaTek Dimensity 700 processor, and a 5000 mAh battery. It offers expandable storage up to 1 TB and carries an IP53 rating.",
+    "pros": [
+      "90 Hz refresh rate display",
+      "5000 mAh battery",
+      "Expandable storage up to 1 TB via microSD",
+      "IP53 dust and splash resistance rating"
+    ],
+    "cons": [
+      "Base configuration has 4 GB RAM and 64 GB storage",
+      "Relatively thick profile at 8.92 mm",
+      "IPS TFT panel rather than OLED"
+    ],
+    "bestFor": [
+      "Everyday general smartphone use",
+      "Users needing expandable microSD storage",
+      "All-day battery life requirements"
+    ],
+    "model": "gemini/gemini-3.8-flash",
+    "hash": "ff90247e7b0d",
+    "generated": "2026-12-10"
+  }
 }

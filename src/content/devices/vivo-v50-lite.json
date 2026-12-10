@@ -73,5 +73,25 @@
     }
   },
   "updated": "2026-12-01",
-  "draft": true
+  "draft": true,
+  "analysis": {
+    "summary": "The Vivo V50 Lite is a 5G smartphone featuring a 6.77-inch 120Hz AMOLED screen, a MediaTek Dimensity 6300 chipset, and a 50 MP dual-camera system. It packs a large 6500 mAh battery with 90W wired charging into a 7.8 mm body.",
+    "pros": [
+      "Large 6500 mAh battery with 90W wired charging",
+      "6.77-inch 120Hz AMOLED display with 1800 nits peak brightness",
+      "IP65 rating and MIL-STD-810H compliance"
+    ],
+    "cons": [
+      "No microSD card slot for expandable storage",
+      "No 3.5mm headphone jack"
+    ],
+    "bestFor": [
+      "Long battery life",
+      "Fast charging",
+      "Media consumption"
+    ],
+    "model": "gemini/gemini-3.8-flash",
+    "hash": "7c0d4451f4aa",
+    "generated": "2026-12-10"
+  }
 }

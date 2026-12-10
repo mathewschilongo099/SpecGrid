@@ -42,6 +42,27 @@
       "SIM": "nanoSIM, nanoSIM"
     }
   },
-  "updated": "2026-12-09",
-  "draft": true
+  "updated": "2026-12-10",
+  "draft": true,
+  "analysis": {
+    "summary": "The Oppo Reno 4 CPH2113 is a 2020 smartphone featuring a 6.43-inch FHD+ AMOLED display, Qualcomm Snapdragon 720G processor, and 8 GB RAM. Weighing 165 grams with a 7.7 mm profile, it includes expandable storage and a 4015 mAh battery.",
+    "pros": [
+      "Slim 7.7 mm design weighing 165 grams",
+      "FHD+ AMOLED display with Gorilla Glass",
+      "Expandable storage via microSD card slot",
+      "VOOC fast charging support"
+    ],
+    "cons": [
+      "Standard 60 Hz display refresh rate",
+      "Modest 4015 mAh battery capacity"
+    ],
+    "bestFor": [
+      "Everyday multitasking",
+      "Users wanting a lightweight device",
+      "AMOLED media consumption"
+    ],
+    "model": "gemini/gemini-3.8-flash",
+    "hash": "6268d9712dc7",
+    "generated": "2026-12-10"
+  }
 }

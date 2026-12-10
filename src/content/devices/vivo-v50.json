@@ -72,5 +72,27 @@
     }
   },
   "updated": "2026-12-01",
-  "draft": true
+  "draft": true,
+  "analysis": {
+    "summary": "The Vivo V50 is an Android 15 smartphone powered by the Snapdragon 7 Gen 3 chipset. It features a 6.77-inch 120Hz AMOLED display, a 6000 mAh battery with 90W charging, IP68/IP69 water resistance, and 50 MP sensors across all cameras.",
+    "pros": [
+      "Large 6000 mAh battery with 90W wired charging",
+      "IP68/IP69 dust and high-pressure water resistance",
+      "50 MP main, ultrawide, and selfie cameras",
+      "Bright 120Hz AMOLED display reaching up to 4500 nits peak"
+    ],
+    "cons": [
+      "No memory card slot for expandable storage",
+      "No 3.5mm headphone jack",
+      "Data transfer limited to USB 2.0 speeds"
+    ],
+    "bestFor": [
+      "Long battery life requirements",
+      "High-resolution mobile photography",
+      "Use in wet or dusty environments"
+    ],
+    "model": "gemini/gemini-3.8-flash",
+    "hash": "898b2305fed6",
+    "generated": "2026-12-10"
+  }
 }

@@ -68,5 +68,27 @@
     }
   },
   "updated": "2026-12-08",
-  "draft": true
+  "draft": true,
+  "analysis": {
+    "summary": "The POCO x7 pro features a 6.67-inch 120 Hz AMOLED display, a MediaTek Dimensity 8400 processor, and a large 6000 mAh battery with 90W charging. It also offers an IP68 rating and a 50 MP optically stabilized main camera.",
+    "pros": [
+      "Large 6000 mAh battery with 90W fast charging",
+      "120 Hz AMOLED display with Gorilla Glass 7i",
+      "50 MP primary camera with OIS",
+      "IP68 water and dust resistance rating"
+    ],
+    "cons": [
+      "No expandable memory card slot",
+      "No 3.5mm headphone jack",
+      "USB interface limited to USB 2.0 speeds"
+    ],
+    "bestFor": [
+      "Extended battery runtime",
+      "High-refresh-rate media viewing",
+      "Users requiring IP68 water resistance"
+    ],
+    "model": "gemini/gemini-3.8-flash",
+    "hash": "56bfe6a0f7df",
+    "generated": "2026-12-10"
+  }
 }

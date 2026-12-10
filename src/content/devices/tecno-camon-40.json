@@ -67,5 +67,27 @@
     }
   },
   "updated": "2026-12-08",
-  "draft": true
+  "draft": true,
+  "analysis": {
+    "summary": "The Tecno Camon 40 is an Android 15 smartphone powered by the MediaTek Helio G100 chipset. It features a 6.78-inch 120 Hz AMOLED display, a 50 MP primary camera with optical image stabilization, and a 5,200 mAh battery supporting 45W wired charging.",
+    "pros": [
+      "6.78-inch 120 Hz AMOLED display",
+      "50 MP main camera with OIS",
+      "5,200 mAh battery with 45W fast charging",
+      "IP66 dust and water resistance rating"
+    ],
+    "cons": [
+      "Limited to LTE cellular connectivity",
+      "Lacks a dedicated 3.5mm audio jack",
+      "Uses slower USB 2.0 data transfer"
+    ],
+    "bestFor": [
+      "Media consumption",
+      "Daily photography",
+      "General everyday use"
+    ],
+    "model": "gemini/gemini-3.8-flash",
+    "hash": "4df5034f1c2a",
+    "generated": "2026-12-10"
+  }
 }
