@@ -71,5 +71,27 @@
     }
   },
   "updated": "2026-12-08",
-  "draft": true
+  "draft": true,
+  "analysis": {
+    "summary": "The Nothing phone (3a) lite features a 6.77-inch 120Hz AMOLED display, a MediaTek Dimensity 7300 processor, and a 5000 mAh battery with 33W charging. Priced around 230 EUR, it includes a 50 MP main camera, expandable storage, and Android 15.",
+    "pros": [
+      "6.77-inch 120Hz AMOLED display",
+      "5000 mAh battery with 33W fast charging",
+      "MicroSD expansion up to 2 TB",
+      "4K video recording on the main camera"
+    ],
+    "cons": [
+      "No NFC support",
+      "Mono speaker",
+      "No 3.5mm headphone jack"
+    ],
+    "bestFor": [
+      "Budget-conscious multimedia viewing",
+      "Users needing expandable storage",
+      "General daily smartphone use"
+    ],
+    "model": "gemini/gemini-3.8-flash",
+    "hash": "184818cf578f",
+    "generated": "2026-12-11"
+  }
 }
