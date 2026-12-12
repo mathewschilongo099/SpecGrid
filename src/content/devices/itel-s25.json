@@ -67,5 +67,27 @@
       "Price": "About 100 EUR"
     }
   },
-  "updated": "2026-12-01"
+  "updated": "2026-12-01",
+  "analysis": {
+    "summary": "The Itel S25 is a budget smartphone featuring a 6.78-inch 120Hz AMOLED display reaching up to 1800 nits peak brightness. It runs on a Unisoc T620 chipset, includes a 50MP primary camera, and is powered by a 5000 mAh battery.",
+    "pros": [
+      "120Hz AMOLED display with 1800 nits peak brightness",
+      "5000 mAh battery with bypass charging",
+      "Affordable price point around 100 EUR",
+      "Under-display optical fingerprint sensor and 3.5mm jack"
+    ],
+    "cons": [
+      "Entry-level Unisoc T620 processor",
+      "Relatively slow 18W charging",
+      "Unspecified memory card slot expansion"
+    ],
+    "bestFor": [
+      "Budget multimedia viewing",
+      "Everyday essential use",
+      "Buyers seeking an affordable high-refresh-rate display"
+    ],
+    "model": "gemini/gemini-3.8-flash",
+    "hash": "5b0074594e0d",
+    "generated": "2026-12-12"
+  }
 }
