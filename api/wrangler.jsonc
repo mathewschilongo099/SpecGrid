@@ -1,0 +1,17 @@
+{
+  // Backend for SpecGrid: contact messages, privacy-friendly page counts and team roles.
+  // Deployed as its own Worker. Needs a D1 database: see docs/backend.md.
+  "name": "specgrid-api",
+  "main": "src/index.js",
+  "compatibility_date": "2026-08-01",
+  "vars": {
+    "GITHUB_OWNER": "mathewschilongo099",
+    "GITHUB_REPO": "SpecGrid",
+    // Web addresses allowed to call the API from a browser, separated by commas. No trailing slash.
+    "ALLOWED_ORIGINS": "https://specgrid.specgrid.workers.dev,https://specgrid-admin.specgrid.workers.dev"
+  },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "specgrid", "database_id": "REPLACE_WITH_YOUR_D1_DATABASE_ID" }
+  ],
+  "previews": {}
+}

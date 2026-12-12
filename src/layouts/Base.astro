@@ -42,12 +42,15 @@ const extraNav = (cfg.navLinks ?? []).filter((l) => l.label && safe(l.href)).sli
 const footerPages = ((pagesData as { pages?: { slug: string; title: string; status: string }[] }).pages ?? [])
   .filter((p) => p.status === 'published')
   .map((p) => ({ label: p.title, href: `/p/${p.slug}` }));
+// Address of the SpecGrid backend (contact form and visit counts), set in the admin under Support & contact.
+const backendRaw = String((admin as { backend?: { url?: string } }).backend?.url ?? '').trim().replace(/\/+$/, '');
+const backend = /^https:\/\/[a-z0-9.-]+\.[a-z]{2,}$/i.test(backendRaw) ? backendRaw : '';
 const contactEmail = ((admin as { contact?: { email?: string } }).contact?.email ?? '').trim();
 const contactOk = /^[^\s@<>"'()\\,;:]+@[^\s@<>"'()\\,;:]+\.[^\s@<>"'()\\,;:]+$/.test(contactEmail) && contactEmail.length <= 120;
 const footerLinks = [
   ...footerPages,
   ...(cfg.footerLinks ?? []).filter((l) => l.label && safe(l.href)),
-  ...(contactOk ? [{ label: 'Contact', href: `mailto:${contactEmail}` }] : []),
+  ...(backend ? [{ label: 'Contact', href: '/contact' }] : contactOk ? [{ label: 'Contact', href: `mailto:${contactEmail}` }] : []),
 ];
 const social = (cfg.appearance?.social ?? []).filter((s) => s.label && /^https:\/\/\S+$/i.test(s.url));
 const look = cfg.appearance ?? {};
@@ -103,6 +106,26 @@ const menu = (Object.keys(CATEGORIES) as Category[]).map((key) => {
     {canonical && <meta property="og:url" content={canonical} />}
     {ogImage && <meta property="og:image" content={ogImage} />}
     {accentCss && <style set:html={accentCss}></style>}
+    {backend && (
+      <script is:inline define:vars={{ api: backend }}>
+        (function () {
+          try {
+            if (navigator.doNotTrack === '1') return;
+            var url = api + '/api/track';
+            var send = function (b) {
+              var d = JSON.stringify(b);
+              if (navigator.sendBeacon) navigator.sendBeacon(url, new Blob([d], { type: 'text/plain' }));
+              else fetch(url, { method: 'POST', body: d, keepalive: true, headers: { 'Content-Type': 'text/plain' } });
+            };
+            send({ t: 'view', p: location.pathname });
+            document.addEventListener('click', function (e) {
+              var a = e.target.closest && e.target.closest('[data-buy]');
+              if (a) send({ t: 'click', d: a.dataset.device, s: a.dataset.buy });
+            });
+          } catch (e) {}
+        })();
+      </script>
+    )}
     {analyticsToken && (
       <script is:inline defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon={JSON.stringify({ token: analyticsToken })}></script>
     )}
