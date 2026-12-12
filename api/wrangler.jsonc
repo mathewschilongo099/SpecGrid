@@ -11,7 +11,7 @@
     "ALLOWED_ORIGINS": "https://specgrid.specgrid.workers.dev,https://specgrid-admin.specgrid.workers.dev"
   },
   "d1_databases": [
-    { "binding": "DB", "database_name": "specgrid", "database_id": "REPLACE_WITH_YOUR_D1_DATABASE_ID" }
+    { "binding": "DB", "database_name": "specgrid", "database_id": "fefea56a-51e8-4a3e-ad44-20baa8dfe6f3" }
   ],
   "previews": {}
 }
