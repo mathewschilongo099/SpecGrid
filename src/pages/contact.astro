@@ -1,0 +1,67 @@
+---
+import Base from '../layouts/Base.astro';
+import admin from '../data/admin.json';
+
+const cfg = admin as { backend?: { url?: string }; contact?: { email?: string; note?: string } };
+const raw = String(cfg.backend?.url ?? '').trim().replace(/\/+$/, '');
+const backend = /^https:\/\/[a-z0-9.-]+\.[a-z]{2,}$/i.test(raw) ? raw : '';
+const note = cfg.contact?.note ?? '';
+---
+
+<Base title="Contact us" description="Send a message or report an error on a device page.">
+  <section class="page-head container">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><span>Contact</span></nav>
+    <h1 id="c-title">Contact us</h1>
+    {note && <p class="muted">{note}</p>}
+  </section>
+  <section class="container prose">
+    {backend ? (
+      <form id="contact-form" data-api={backend} novalidate>
+        <p id="c-about" class="muted" hidden></p>
+        <label>Your name (optional)<input name="name" maxlength="80" autocomplete="name" /></label>
+        <label>Your email<input name="email" type="email" maxlength="120" autocomplete="email" required /></label>
+        <label>Subject (optional)<input name="subject" maxlength="120" /></label>
+        <label>Message<textarea name="message" rows="6" maxlength="2000" required></textarea></label>
+        <div style="position:absolute;left:-9999px" aria-hidden="true"><label>Leave empty<input name="hp" tabindex="-1" autocomplete="off" /></label></div>
+        <p class="muted">We use your email only to reply. We do not store your IP address.</p>
+        <p id="c-status" role="status"></p>
+        <button class="btn" type="submit">Send message</button>
+      </form>
+    ) : (
+      <p>The contact form is not available right now. {cfg.contact?.email ? <>Email us at <a href={`mailto:${cfg.contact.email}`}>{cfg.contact.email}</a>.</> : null}</p>
+    )}
+  </section>
+</Base>
+
+<script is:inline>
+  (function () {
+    var f = document.getElementById('contact-form');
+    if (!f) return;
+    var q = new URLSearchParams(location.search), device = (q.get('device') || '').toLowerCase().slice(0, 101), page = (q.get('page') || '').toLowerCase().slice(0, 121);
+    var kind = q.get('type') === 'error' ? 'error' : 'contact';
+    if (kind === 'error') {
+      document.getElementById('c-title').textContent = 'Report an error';
+      var about = document.getElementById('c-about');
+      about.textContent = 'About: ' + (device || page || 'this page') + '. Please say what is wrong and, if you can, what it should say.';
+      about.hidden = false;
+    }
+    var opened = Date.now(), status = document.getElementById('c-status'), btn = f.querySelector('button');
+    f.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var d = new FormData(f), email = String(d.get('email') || '').trim(), msg = String(d.get('message') || '').trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { status.textContent = 'Enter a valid email address.'; return; }
+      if (msg.length < 10) { status.textContent = 'Please write a little more.'; return; }
+      btn.disabled = true; status.textContent = 'Sending…';
+      fetch(f.dataset.api + '/api/message', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: d.get('name'), email: email, subject: d.get('subject'), message: msg, hp: d.get('hp'), t: opened, kind: kind, device: device, page: page }),
+      }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, j: j }; }); })
+        .then(function (r) {
+          if (r.ok) { f.reset(); status.textContent = 'Thank you. Your message was sent.'; }
+          else { status.textContent = (r.j && r.j.error) || 'Could not send. Please try again.'; btn.disabled = false; }
+        })
+        .catch(function () { status.textContent = 'Could not send. Check your connection and try again.'; btn.disabled = false; });
+    });
+  })();
+</script>

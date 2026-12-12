@@ -45,7 +45,7 @@
   }
 
   var app = $('#app'), token = store(), blobs = {};
-  var S = { head: '', files: {}, devices: {}, admin: null, prices: {}, view: 'home', cur: null, dirty: false, sel: {}, f: { q: '', status: 'all', brand: '', cat: '', sort: 'name' }, shown: PAGE };
+  var S = { me: null, restricted: false, msgNew: 0, mf: { status: '', q: '' }, head: '', files: {}, devices: {}, admin: null, prices: {}, view: 'home', cur: null, dirty: false, sel: {}, f: { q: '', status: 'all', brand: '', cat: '', sort: 'name' }, shown: PAGE };
 
   function toast(msg, bad) {
     var t = $('#toast'); t.textContent = msg; t.className = 'show' + (bad ? ' bad' : '');
@@ -61,6 +61,27 @@
     if (res.status === 401) { logout(); throw new Error('The token was rejected or has expired. Log in again.'); }
     if (!res.ok) { var err = new Error(res.status + ' ' + (await res.text()).slice(0, 200)); err.status = res.status; throw err; }
     return res.status === 204 ? null : res.json();
+  }
+  // The backend Worker (messages, team, visitor counts). Its address can be changed in Support & contact.
+  var API_DEFAULT = 'https://specgrid-api.specgrid.workers.dev';
+  var apiBase = function () { return String((S.admin && S.admin.backend && S.admin.backend.url) || API_DEFAULT).replace(/\/+$/, ''); };
+  async function api(path, opt) {
+    opt = opt || {};
+    var headers = { Authorization: 'Bearer ' + token };
+    if (opt.body) headers['Content-Type'] = 'application/json';
+    var res, data;
+    try { res = await fetch(apiBase() + path, Object.assign({ cache: 'no-store' }, opt, { headers: headers })); }
+    catch (e) { var ne = new Error('Could not reach the backend. Check that it is deployed and allows this admin address.'); ne.status = 0; throw ne; }
+    try { data = await res.json(); } catch (e) { data = null; }
+    if (!res.ok) { var er = new Error((data && data.error) || 'Backend error ' + res.status); er.status = res.status; throw er; }
+    return data;
+  }
+  var can = function (p) { return !!(S.me && S.me.can && S.me.can.indexOf(p) >= 0); };
+  async function refreshMe() {
+    try {
+      S.me = await api('/api/me'); S.msgNew = 0;
+      if (can('messages')) { var m = await api('/api/messages?status=new'); S.msgNew = (m.counts && m.counts.new) || 0; }
+    } catch (e) { S.me = null; S.msgNew = 0; }
   }
   var post = function (path, body, method) { return gh(path, { method: method || 'POST', body: JSON.stringify(body) }); };
 
@@ -88,7 +109,7 @@
     }
     S.devices = devices;
     var a = await readJson(ADMIN, {});
-    S.admin = Object.assign({}, a, { hidden: a.hidden || [], deleted: a.deleted || [], affiliates: a.affiliates || {}, site: a.site || {}, brands: a.brands || {}, categories: a.categories || [], comparisons: a.comparisons || [], compareLimit: a.compareLimit || 4, contact: a.contact || {}, analytics: a.analytics || {}, affiliateNote: a.affiliateNote || '', homepage: a.homepage || {}, homepageDraft: a.homepageDraft || null, navLinks: a.navLinks || [], footerLinks: a.footerLinks || [], appearance: a.appearance || {} });
+    S.admin = Object.assign({}, a, { hidden: a.hidden || [], deleted: a.deleted || [], affiliates: a.affiliates || {}, site: a.site || {}, brands: a.brands || {}, categories: a.categories || [], comparisons: a.comparisons || [], compareLimit: a.compareLimit || 4, contact: a.contact || {}, backend: a.backend || {}, analytics: a.analytics || {}, affiliateNote: a.affiliateNote || '', homepage: a.homepage || {}, homepageDraft: a.homepageDraft || null, navLinks: a.navLinks || [], footerLinks: a.footerLinks || [], appearance: a.appearance || {} });
     useCategories(S.admin.categories);
     S.prices = await readJson(PRICES, {});
     S.pages = await readJson(PAGES, { pages: [] }); if (!S.pages || !Array.isArray(S.pages.pages)) S.pages = { pages: [] };
@@ -134,21 +155,21 @@
     $('#selbar').hidden = true;
     if (!token) return renderLogin();
     if (!S.admin) { app.innerHTML = '<section><p>Could not load the site data.</p><button class="btn" data-act="reload">Try again</button></section>'; return; }
-    ({ home: renderHome, list: renderList, edit: renderEditor, brands: renderBrands, announce: renderAnnounce, categories: renderCategories, ads: renderAds, analytics: renderAnalytics, security: renderSecurity, backups: renderBackups, support: renderSupport, access: renderAccess, homepage: renderHomepage, pages: renderPages, pageedit: renderPageEdit, menus: renderMenus, appearance: renderAppearance, seo: renderSeo, compare: renderCompare, media: renderMedia, auto: renderAuto, history: renderHistory, health: renderHealth, site: renderSite })[S.view]();
+    ({ home: renderHome, list: renderList, edit: renderEditor, brands: renderBrands, announce: renderAnnounce, categories: renderCategories, messages: renderMessages, team: renderTeam, ads: renderAds, analytics: renderAnalytics, security: renderSecurity, backups: renderBackups, support: renderSupport, access: renderAccess, homepage: renderHomepage, pages: renderPages, pageedit: renderPageEdit, menus: renderMenus, appearance: renderAppearance, seo: renderSeo, compare: renderCompare, media: renderMedia, auto: renderAuto, history: renderHistory, health: renderHealth, site: renderSite })[S.view]();
   }
 
   var NAV = [
     ['Overview', [['home', 'Dashboard']]],
     ['Catalogue', [['list', 'Devices'], ['add', 'Add device'], ['brands', 'Brands'], ['categories', 'Categories'], ['compare', 'Comparisons'], ['media', 'Media library'], ['auto', 'Device finder']]],
     ['Website', [['homepage', 'Homepage'], ['pages', 'Pages'], ['menus', 'Menus & footer'], ['appearance', 'Appearance'], ['seo', 'SEO'], ['announce', 'Announcement & maintenance'], ['site', 'Settings & backup']]],
-    ['Business', [['ads', 'Ads & affiliates'], ['support', 'Support & contact'], ['access', 'Access & team']]],
+    ['Business', [['messages', 'Messages'], ['ads', 'Ads & affiliates'], ['support', 'Support & contact'], ['team', 'Team & roles'], ['access', 'Access & team']]],
     ['System', [['analytics', 'Analytics'], ['security', 'Security centre'], ['backups', 'Backups & restore'], ['history', 'Activity log'], ['health', 'System health']]]
   ];
   function drawNav() {
     var on = !!(token && S.admin), side = $('#side');
     side.hidden = !on; $('#menu-btn').hidden = !on; document.body.classList.toggle('in', on);
     if (!on) return setMenu(false);
-    side.innerHTML = NAV.map(function (g) {
+    side.innerHTML = (S.restricted ? [['Support', [['messages', 'Messages']]]] : NAV).map(function (g) {
       return '<details open><summary>' + g[0] + '</summary>' + g[1].map(function (i) {
         var cur = S.view === i[0] || (S.view === 'edit' && i[0] === (S.cur.isNew ? 'add' : 'list')) || (S.view === 'pageedit' && i[0] === 'pages');
         return '<button data-act="' + (i[0] === 'add' ? 'new' : 'tab') + '" data-tab="' + i[0] + '"' + (cur ? ' class="on" aria-current="page"' : '') + '>' + i[1] + '</button>';
@@ -193,6 +214,7 @@
   // Things that need the owner's attention, worked out from the site's own data. Nothing here is a guess.
   function attention(n) {
     var items = [], site = S.admin.site || {};
+    if (S.msgNew) items.push(['tab', 'messages', S.msgNew + ' new message(s) from visitors']);
     if (n('new')) items.push(['goto', 'new', n('new') + ' new device(s) waiting for review']);
     if (!site.url) items.push(['tab', 'site', 'The public website address is not set. The sitemap is empty.']);
     else if (/\/\/[^/]*admin/i.test(site.url)) items.push(['tab', 'site', 'The website address looks like the admin address. Use your public site address.']);
@@ -669,15 +691,18 @@
     app.innerHTML = '<h2>Support &amp; contact</h2><section><h3>Contact details</h3><p class="muted">Visitors reach you by email. With an address set, the footer gets a Contact link and every device page gets a "Report an error" link that opens their email app with the device name filled in.</p>' +
       fld('sp-email', 'Support email', c.email, ' type="email" maxlength="120" placeholder="support@yourdomain.com"') +
       fld('sp-note', 'Note for visitors, for example reply time (optional)', c.note, ' maxlength="160"') +
+      fld('sp-backend', 'Backend address (optional): turns on the contact form and visit counts', (S.admin.backend || {}).url, ' type="url" maxlength="120" placeholder="' + esc(API_DEFAULT) + '"') +
       '<div class="actions"><button class="btn" data-act="support-save">Save</button></div></section>' +
-      '<section><h3>Not available yet</h3><p class="muted">A message inbox, support tickets, replies from this dashboard and visitor feedback forms need a server and database. The site has none yet. Messages go to your email inbox for now.</p></section>';
+      '<section><h3>Messages</h3>' + (S.admin.backend && S.admin.backend.url ? '<p class="muted">The contact form and error reports on your site go to the Messages inbox.</p>' : '<p class="muted">Without a backend address, visitors use your email. Set up the backend (see docs/backend.md in the repository), then paste its address above to switch on the contact form and the Messages inbox.</p>') + '</section>';
   }
   async function saveSupport() {
-    var email = $('#sp-email').value.trim(), note = $('#sp-note').value.trim();
+    var email = $('#sp-email').value.trim(), note = $('#sp-note').value.trim(), be = $('#sp-backend').value.trim().replace(/\/+$/, '');
     if (email && !okEmail(email)) throw new Error('Enter a valid email address.');
+    if (be && !/^https:\/\/[a-z0-9.-]+\.[a-z]{2,}$/i.test(be)) throw new Error('The backend address must look like https://specgrid-api.example.workers.dev');
     await load(); var admin = clone(S.admin), c = {};
     if (email) c.email = email; if (note) c.note = note;
     if (Object.keys(c).length) admin.contact = c; else delete admin.contact;
+    if (be) admin.backend = { url: be }; else delete admin.backend;
     await commit('Admin: contact details', [{ path: ADMIN, text: json(admin) }]);
     S.dirty = false; await load(); render(); toast('Saved. The site updates in 1–2 minutes.');
   }
@@ -702,7 +727,24 @@
       fld('an-token', 'Web Analytics token', t, ' maxlength="32" autocomplete="off" placeholder="32 letters and numbers"') +
       '<div class="actions"><button class="btn" data-act="an-save">' + (t ? 'Save token' : 'Connect analytics') + '</button></div>' +
       '<p class="muted">Leave the box empty and save to switch analytics off. If you add analytics, mention it on your Privacy Policy page.</p></section>' +
-      '<section><h3>Not available yet</h3><p class="muted">Top devices, searches, countries, devices used and live visitors inside this dashboard need a server and database. Use the Cloudflare dashboard for traffic and AdSense for ad numbers.</p></section>';
+      '<section><h3>Visits counted by your backend</h3><div id="an-live" class="muted">Loading…</div></section>' +
+      '<section><h3>Not available</h3><p class="muted">Countries, devices used, unique visitors and live visitors are not collected. The backend keeps no personal data. Use the Cloudflare dashboard for traffic and AdSense for ad numbers.</p></section>';
+    liveStats();
+  }
+  async function liveStats() {
+    var box = $('#an-live'); if (!box) return;
+    if (!S.me) { box.textContent = 'The backend is not connected. See Messages for the setup steps.'; return; }
+    if (!can('stats')) { box.textContent = 'Your role cannot see visit numbers.'; return; }
+    try {
+      var s = await api('/api/stats?days=30'); box = $('#an-live'); if (!box || S.view !== 'analytics') return;
+      var max = Math.max.apply(null, s.daily.map(function (d) { return d.n; }).concat([1]));
+      box.className = '';
+      box.innerHTML = '<div class="stats"><div><b>' + (s.totals.view || 0) + '</b>Page views, last ' + s.days + ' days</div><div><b>' + (s.totals.click || 0) + '</b>Buy-button clicks</div></div>' +
+        '<h4>Per day</h4>' + (s.daily.slice(-14).map(function (d) { return '<label class="meter">' + esc(d.day) + ' <b>' + d.n + '</b><progress max="' + max + '" value="' + d.n + '"></progress></label>'; }).join('') || '<p class="muted">No visits counted yet.</p>') +
+        '<h4>Most viewed pages</h4>' + (s.pages.map(function (p) { return '<div class="row"><span class="t">' + esc(p.key) + '</span><span class="muted">' + p.n + '</span></div>'; }).join('') || '<p class="muted">None yet.</p>') +
+        '<h4>Most clicked Buy buttons</h4>' + (s.clicks.map(function (p) { var k = p.key.split('|'); return '<div class="row"><span class="t">' + esc(k[0]) + ' · ' + esc(k[1] || '') + '</span><span class="muted">' + p.n + '</span></div>'; }).join('') || '<p class="muted">None yet.</p>') +
+        '<p class="muted">Counts are page views, not people. Visitors who send "Do Not Track" and known bots are not counted. No cookies or IP addresses are stored.</p>';
+    } catch (e) { if ($('#an-live')) $('#an-live').textContent = e.message; }
   }
   async function saveAnalytics() {
     var t = $('#an-token').value.trim();
@@ -719,7 +761,7 @@
     app.innerHTML = '<h2>Security centre</h2><section><h3>Checks</h3><div id="sec" class="muted">Checking…</div></section>' +
       '<section><h3>Protect this dashboard</h3><p class="muted">Anyone can open the dashboard page, but only a person with a valid GitHub token can change anything. For a second lock, use Cloudflare Access (free for up to 50 people) on the admin address. It asks for an email code before the page loads. Set it up in Cloudflare under Zero Trust, then Access.</p></section>' +
       '<section><h3>Token care</h3><ul class="muted"><li>Use a fine-grained token limited to this repository with Contents: Read and write.</li><li>Set an expiry date and replace it before then.</li><li>On a shared phone or computer, log in without Keep me logged in, and press Log out when done.</li><li>If a token leaks, delete it at github.com/settings/tokens straight away.</li></ul></section>' +
-      '<section><h3>Not available yet</h3><p class="muted">Login history, failed-login alerts, blocking IP addresses, forced two-step login, session control and a firewall need a server. GitHub shows its own security log at github.com/settings/security-log.</p></section>';
+      '<section><h3>Not available yet</h3><p class="muted">Login history for the repository, failed-login alerts, blocking IP addresses, forced two-step login and a firewall are not available. GitHub shows its own security log at github.com/settings/security-log. Backend activity (team changes, message deletions) is listed under Team &amp; roles.</p></section>';
     var all = JSON.stringify([S.admin, S.pages, S.prices]) + Object.keys(S.devices).map(function (s) { return JSON.stringify(S.devices[s]); }).join('');
     var aff = S.admin.affiliates, httpLinks = 0;
     Object.keys(aff).forEach(function (s) { aff[s].forEach(function (l) { if (!/^https:\/\//i.test(l.url)) httpLinks++; }); });
@@ -781,6 +823,84 @@
     if (b.pages) files.push({ path: PAGES, text: json(b.pages) });
     await commit('Admin: restore backup from ' + (r.date || 'file'), files, deletes);
     S.restore = null; await load(); render(); toast('Backup restored. The site updates in 1–2 minutes.');
+  }
+
+  /* ---------- messages (backend) ---------- */
+  function backendHelp(what) {
+    app.innerHTML = '<h2>' + what + '</h2><section><h3>The backend is not connected</h3><p class="muted">' + what + ' needs the SpecGrid backend: a small Cloudflare Worker with a free D1 database. It is not set up, or this GitHub account is not on the team.</p>' +
+      '<ol class="muted"><li>Follow docs/backend.md in the repository to create the database and the Worker.</li><li>If your Worker has another name, paste its address in Support &amp; contact.</li><li>Then press Check again.</li></ol><div class="actions"><button class="btn" data-act="api-retry">Check again</button></div></section>';
+  }
+  var STATUS_LABEL = { 'new': 'New', read: 'Read', resolved: 'Resolved', spam: 'Spam' };
+  async function renderMessages() {
+    if (!S.me) await refreshMe();
+    if (!S.me) return backendHelp('Messages');
+    if (!can('messages')) { app.innerHTML = '<h2>Messages</h2><p class="muted">Your role cannot read messages.</p>'; return; }
+    app.innerHTML = '<h2>Messages</h2><p class="muted">Sent from the contact form and the Report an error links on your site.</p><div id="msg-bar" class="actions"></div><div class="bar"><input id="msg-q" type="search" placeholder="Search messages" value="' + esc(S.mf.q) + '" maxlength="60"></div><div id="msg-list" class="muted">Loading…</div>';
+    loadMessages();
+  }
+  async function loadMessages() {
+    var list = $('#msg-list'); if (!list || S.view !== 'messages') return;
+    try {
+      var r = await api('/api/messages?status=' + encodeURIComponent(S.mf.status) + '&q=' + encodeURIComponent(S.mf.q));
+      if (S.view !== 'messages' || !$('#msg-list')) return;
+      S.msgNew = r.counts['new'] || 0;
+      $('#msg-bar').innerHTML = [['', 'All']].concat(Object.keys(STATUS_LABEL).map(function (k) { return [k, STATUS_LABEL[k]]; })).map(function (x) {
+        var n = x[0] ? (r.counts[x[0]] || 0) : Object.keys(r.counts).reduce(function (t, k) { return t + r.counts[k]; }, 0);
+        return '<button class="btn ' + (S.mf.status === x[0] ? '' : 'ghost') + '" data-act="msg-filter" data-v="' + x[0] + '">' + x[1] + ' (' + n + ')</button>';
+      }).join('');
+      list.className = '';
+      list.innerHTML = r.messages.map(function (m) {
+        var from = (m.name ? m.name + ' · ' : '') + m.email, subj = m.subject || (m.kind === 'error' ? 'Error report' : 'Message');
+        var dv = m.device && S.devices[m.device] ? '<button class="link" data-act="open" data-slug="' + esc(m.device) + '">' + esc(S.devices[m.device].name) + '</button>' : esc(m.device || '');
+        var mail = 'mailto:' + encodeURIComponent(m.email).replace(/%40/g, '@') + '?subject=' + encodeURIComponent('Re: ' + subj);
+        return '<details class="msg" data-id="' + m.id + '"' + (m.status === 'new' ? ' open' : '') + '><summary><b>' + esc(subj) + '</b> <span class="badge ' + (m.status === 'new' ? 'live' : 'hidden-b') + '">' + esc(STATUS_LABEL[m.status] || m.status) + '</span><small class="muted"> ' + esc(from) + ' · ' + esc(String(m.created_at).slice(0, 16).replace('T', ' ')) + '</small></summary>' +
+          '<p class="pre">' + esc(m.body) + '</p>' + (m.device || m.page ? '<p class="muted">' + (m.kind === 'error' ? 'About: ' : 'Page: ') + dv + (m.page ? ' ' + esc(m.page) : '') + '</p>' : '') +
+          '<label>Private note<textarea class="m-note" rows="2" maxlength="500">' + esc(m.note || '') + '</textarea></label>' +
+          '<div class="actions"><a class="btn ghost" href="' + esc(mail) + '">Reply by email</a><button class="btn ghost" data-act="msg-note" data-id="' + m.id + '">Save note</button>' +
+          ['new', 'read', 'resolved', 'spam'].filter(function (k) { return k !== m.status; }).map(function (k) { return '<button class="btn ghost" data-act="msg-st" data-id="' + m.id + '" data-v="' + k + '">Mark ' + STATUS_LABEL[k].toLowerCase() + '</button>'; }).join('') +
+          (can('messages.delete') ? '<button class="btn danger" data-act="msg-del" data-id="' + m.id + '">Delete</button>' : '') + '</div></details>';
+      }).join('') || '<p class="muted">No messages.</p>';
+    } catch (e) { if ($('#msg-list')) $('#msg-list').textContent = e.message; }
+  }
+  async function msgSet(id, body) {
+    await api('/api/messages/' + encodeURIComponent(id), { method: 'PATCH', body: JSON.stringify(body) });
+    toast('Saved.'); await loadMessages();
+  }
+  async function msgDelete(id) {
+    if (!confirm('Delete this message for good?')) return;
+    await api('/api/messages/' + encodeURIComponent(id), { method: 'DELETE' });
+    toast('Deleted.'); await loadMessages();
+  }
+
+  /* ---------- team and roles (backend) ---------- */
+  var ROLE_TEXT = { owner: 'Owner: everything, including the team', editor: 'Editor: messages and visit numbers', support: 'Support: messages only' };
+  async function renderTeam() {
+    if (!S.me) await refreshMe();
+    if (!S.me) return backendHelp('Team & roles');
+    if (!can('team')) { app.innerHTML = '<h2>Team &amp; roles</h2><p class="muted">You are signed in as <b>' + esc(S.me.login) + '</b> with the role <b>' + esc(S.me.role) + '</b>. Only the owner manages the team.</p>'; return; }
+    app.innerHTML = '<h2>Team &amp; roles</h2><section><h3>People</h3><div id="tm" class="muted">Loading…</div></section>' +
+      '<section><h3>Add a person</h3><p class="muted">Use their GitHub username. They log in to this dashboard with a GitHub token. For Support and Editor a token with no repository access is enough, so they cannot change your site data.</p>' + fld('tm-login', 'GitHub username', '', ' maxlength="39" autocomplete="off"') +
+      '<label>Role<select id="tm-role"><option value="support">' + esc(ROLE_TEXT.support) + '</option><option value="editor">' + esc(ROLE_TEXT.editor) + '</option></select></label><div class="actions"><button class="btn" data-act="team-add">Add person</button></div></section>' +
+      '<section><h3>What roles cover</h3><p class="muted">Roles control the backend: messages, visit numbers and the team. They do <b>not</b> limit changes to devices, pages and settings. Anyone whose GitHub token can write to the repository can change those, whatever their role here. Give repository write access only to people you trust with the whole site.</p></section>' +
+      '<section><h3>Backend activity</h3><div id="audit" class="muted">Loading…</div></section>';
+    try {
+      var t = await api('/api/team'); if (S.view !== 'team') return;
+      $('#tm').className = '';
+      $('#tm').innerHTML = '<div class="row"><span class="t"><b>' + esc(t.owner) + '</b><small>' + esc(ROLE_TEXT.owner) + '</small></span><span class="badge live">owner</span></div>' +
+        t.members.map(function (m) { return '<div class="row"><span class="t"><b>' + esc(m.login) + '</b><small>Added by ' + esc(m.added_by || '') + ' · ' + esc(String(m.added_at).slice(0, 10)) + '</small></span><select class="tm-role" aria-label="Role of ' + esc(m.login) + '"><option value="support"' + (m.role === 'support' ? ' selected' : '') + '>Support</option><option value="editor"' + (m.role === 'editor' ? ' selected' : '') + '>Editor</option></select><button class="x" data-act="team-role" data-login="' + esc(m.login) + '">Save</button><button class="x bad" data-act="team-del" data-login="' + esc(m.login) + '" aria-label="Remove ' + esc(m.login) + '">✕</button></div>'; }).join('');
+      var au = await api('/api/audit'); if (S.view !== 'team') return;
+      $('#audit').className = ''; $('#audit').innerHTML = au.entries.map(function (e) { return '<div class="row"><span class="t"><b>' + esc(e.action) + '</b><small>' + esc(e.actor) + ' · ' + esc(String(e.at).slice(0, 16).replace('T', ' ')) + ' · ' + esc(e.detail || '') + '</small></span></div>'; }).join('') || 'Nothing yet.';
+    } catch (e) { if ($('#tm')) $('#tm').textContent = e.message; }
+  }
+  async function teamSet(login, role) { await api('/api/team/' + encodeURIComponent(login), { method: 'PUT', body: JSON.stringify({ role: role }) }); toast('Saved.'); renderTeam(); }
+  async function teamAdd() {
+    var login = $('#tm-login').value.trim().replace(/^@/, '');
+    if (!/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$/.test(login)) throw new Error('Enter a GitHub username, like mathewschilongo099.');
+    await teamSet(login, $('#tm-role').value);
+  }
+  async function teamDel(login) {
+    if (!confirm('Remove ' + login + ' from the team?')) return;
+    await api('/api/team/' + encodeURIComponent(login), { method: 'DELETE' }); toast('Removed.'); renderTeam();
   }
 
   /* ---------- CSV import ---------- */
@@ -1226,16 +1346,28 @@
   }
 
   /* ---------- session ---------- */
-  function logout() { token = ''; store('', ''); S.admin = null; S.sel = {}; S.view = 'home'; S.dirty = false; blobs = {}; render(); }
+  function logout() { S.me = null; S.restricted = false; S.msgNew = 0; token = ''; store('', ''); S.admin = null; S.sel = {}; S.view = 'home'; S.dirty = false; blobs = {}; render(); }
+  // Opens the dashboard. A token that can write to the repository gets the full dashboard. Any other token
+  // gets only what the backend allows for that person's role, such as the Messages inbox for support staff.
+  async function enter() {
+    var repoErr = null;
+    try {
+      var r = await gh('');
+      if (r.permissions && !r.permissions.push) repoErr = new Error('This token cannot write to the repository. Give it Contents: Read and write.');
+      else { await load(); S.restricted = false; S.view = 'home'; await refreshMe(); return; }
+    } catch (e) { repoErr = e; }
+    S.me = null; await refreshMe();
+    if (!S.me) throw repoErr;
+    S.restricted = true; S.view = 'messages'; S.devices = {};
+    S.admin = { site: {}, hidden: [], deleted: [], affiliates: {}, brands: {}, categories: [], comparisons: [], homepage: {}, navLinks: [], footerLinks: [], appearance: {}, contact: {}, analytics: {}, affiliateNote: '', maintenance: {}, announcement: {}, backend: {} };
+    S.pages = { pages: [] }; S.prices = {};
+  }
   async function login() {
     token = ($('#tok').value || '').trim();
     if (!token) return;
     var keep = $('#keep').checked;
-    try {
-      var r = await gh('');
-      if (r.permissions && !r.permissions.push) throw new Error('This token cannot write to the repository. Give it Contents: Read and write.');
-      await load(); store(keep ? 'keep' : 'tab', token); render();
-    } catch (e) { logout(); throw e; }
+    try { await enter(); store(keep ? 'keep' : 'tab', token); render(); }
+    catch (e) { logout(); throw e; }
   }
   var leave = function () { return !S.dirty || confirm('Leave without saving your changes?'); };
 
@@ -1276,6 +1408,14 @@
     if (a === 'ap-save') return run(saveAppearance);
     if (a === 'ads-save') return run(saveAds);
     if (a === 'an-save') return run(saveAnalytics);
+    if (a === 'msg-st') return run(function () { return msgSet(b.dataset.id, { status: v }); });
+    if (a === 'msg-note') return run(function () { return msgSet(b.dataset.id, { note: $('.m-note', b.closest('.msg')).value }); });
+    if (a === 'msg-del') return run(function () { return msgDelete(b.dataset.id); });
+    if (a === 'msg-filter') { S.mf.status = v; return renderMessages(); }
+    if (a === 'team-add') return run(teamAdd);
+    if (a === 'team-role') return run(function () { return teamSet(b.dataset.login, $('.tm-role', b.closest('.row')).value); });
+    if (a === 'team-del') return run(function () { return teamDel(b.dataset.login); });
+    if (a === 'api-retry') return run(async function () { await refreshMe(); render(); });
     if (a === 'restore-go') return run(doRestore);
     if (a === 'restore-cancel') { S.restore = null; return renderBackups(); }
     if (a === 'support-save') return run(saveSupport);
@@ -1329,6 +1469,7 @@
 
   app.addEventListener('input', function (e) {
     if (e.target.id === 'log-q') return drawLog();
+    if (e.target.id === 'msg-q') { S.mf.q = e.target.value; clearTimeout(S.mt); S.mt = setTimeout(loadMessages, 300); return; }
     if (S.view === 'homepage' && /^hp-/.test(e.target.id)) return drawHomePreview();
     if (S.view === 'pageedit' && /^pg-/.test(e.target.id)) drawPagePreview();
     if (S.view === 'edit' && /^f-seo/.test(e.target.id)) { $('#seo-prev').innerHTML = gp($('#f-seo-t').value || ($('#f-name').value + ' · SpecGrid'), siteUrl() + '/' + $('#f-cat').value + '/' + (S.cur.slug || '…'), $('#f-seo-d').value); }
@@ -1365,5 +1506,5 @@
   $('#logout').addEventListener('click', function () { if (leave()) logout(); });
   window.addEventListener('beforeunload', function (e) { if (S.dirty) { e.preventDefault(); e.returnValue = ''; } });
 
-  if (token) run(async function () { try { await load(); } finally { render(); } }); else render();
+  if (token) run(async function () { try { await enter(); } catch (e) { toast(e.message, true); } finally { render(); } }); else render();
 })();
