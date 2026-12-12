@@ -42,6 +42,9 @@
   "navLinks": [],
   "footerLinks": [],
   "appearance": {},
-  "contact": {},
-  "affiliateNote": ""
+  "affiliateNote": "",
+  "backend": {
+    "url": "https://specgrid-api.specgrid.workers.dev"
+  },
+  "analytics": {}
 }
