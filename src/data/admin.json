@@ -40,7 +40,10 @@
   "homepageDraft": null,
   "navLinks": [],
   "footerLinks": [],
-  "appearance": {},
+  "appearance": {
+    "social": [],
+    "accent": "#00ff00"
+  },
   "affiliateNote": "",
   "backend": {
     "url": "https://specgrid-api.specgrid.workers.dev"
