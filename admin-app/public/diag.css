@@ -1,0 +1,5 @@
+body{font-family:system-ui,sans-serif;background:#111;color:#eee;margin:0;padding:16px;line-height:1.5}
+input,button{font:inherit;padding:10px;border-radius:8px;border:1px solid #555;background:#1c1c1c;color:#eee;width:100%;box-sizing:border-box;margin:6px 0}
+button{background:#ff7a3d;color:#111;border:0;font-weight:700}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#1c1c1c;padding:10px;border-radius:8px}
+.ok{color:#6fdc8c}.bad{color:#ff8a8a}

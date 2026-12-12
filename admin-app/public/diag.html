@@ -5,13 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Backend connection test</title>
-<style>
-body{font-family:system-ui,sans-serif;background:#111;color:#eee;margin:0;padding:16px;line-height:1.5}
-input,button{font:inherit;padding:10px;border-radius:8px;border:1px solid #555;background:#1c1c1c;color:#eee;width:100%;box-sizing:border-box;margin:6px 0}
-button{background:#ff7a3d;color:#111;border:0;font-weight:700}
-pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#1c1c1c;padding:10px;border-radius:8px}
-.ok{color:#6fdc8c}.bad{color:#ff8a8a}
-</style>
+<link rel="stylesheet" href="diag.css">
 </head>
 <body>
 <h1>Backend connection test</h1>
@@ -20,35 +14,6 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#1c1c1c;padding:10px;
 <input id="u" value="https://specgrid-api.specgrid.workers.dev">
 <button id="go">Test</button>
 <pre id="out">Waiting.</pre>
-<script>
-(function () {
-  var out = document.getElementById('out');
-  var lines = [];
-  var say = function (cls, text) { lines.push('<span class="' + cls + '">' + String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</span>'); out.innerHTML = lines.join('\n'); };
-  async function call(name, url, headers) {
-    try {
-      var r = await fetch(url, { headers: headers, cache: 'no-store' });
-      var body = (await r.text()).slice(0, 300);
-      say(r.ok ? 'ok' : 'bad', name + ': HTTP ' + r.status + ' ' + body);
-      return r.ok;
-    } catch (e) {
-      say('bad', name + ': the browser blocked or could not send the request (' + e.message + '). This usually means the backend does not allow this website address.');
-      return false;
-    }
-  }
-  document.getElementById('go').addEventListener('click', async function () {
-    lines = [];
-    var token = document.getElementById('t').value.trim();
-    var base = document.getElementById('u').value.trim().replace(/\/+$/, '');
-    if (!token) { say('bad', 'Paste your token first.'); return; }
-    say('ok', 'This page runs on: ' + location.origin);
-    await call('1 GitHub sign-in check', 'https://api.github.com/user', { Authorization: 'Bearer ' + token });
-    await call('2 Backend health', base + '/api/health', {});
-    await call('3 Backend who-am-I', base + '/api/me', { Authorization: 'Bearer ' + token });
-    await call('4 Backend messages', base + '/api/messages?status=new', { Authorization: 'Bearer ' + token });
-    say('ok', 'Done. Send a screenshot of this page.');
-  });
-})();
-</script>
+<script src="diag.js"></script>
 </body>
 </html>
