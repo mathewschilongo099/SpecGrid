@@ -1,0 +1,1079 @@
+From c780475686aaf9700acdde45ef54b7955ff96376 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 12 Dec 2026 12:47:01 +0200
+Subject: [PATCH] Backend: contact messages, visit counts and team roles
+ (Worker + D1)
+
+New api/ Worker with a D1 database: public contact/error-report endpoint with
+honeypot, minimum fill time and per-visitor rate limits; privacy-friendly page
+and buy-click counts (no cookies or IP addresses stored); team roles
+(owner, editor, support) checked against the caller's GitHub identity; audit
+log. Admin gets Messages inbox, Team & roles, live visit numbers and a
+restricted mode for staff without repository access. Site gets /contact, the
+Report an error form and the counting script when a backend address is set.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_011NoCN4neRPLna2UxdvbU69
+---
+ README.md                         |   2 +-
+ admin-app/public/app.js           | 173 ++++++++++++++++--
+ admin-app/public/style.css        |   3 +
+ api/schema.sql                    |  42 +++++
+ api/src/index.js                  | 295 ++++++++++++++++++++++++++++++
+ api/test.mjs                      | 104 +++++++++++
+ api/test/d1-shim.mjs              |  14 ++
+ api/test/server.mjs               |  25 +++
+ api/wrangler.jsonc                |  17 ++
+ docs/backend.md                   |  32 ++++
+ src/layouts/Base.astro            |  25 ++-
+ src/pages/[category]/[slug].astro |   9 +-
+ src/pages/contact.astro           |  67 +++++++
+ 13 files changed, 787 insertions(+), 21 deletions(-)
+ create mode 100644 api/schema.sql
+ create mode 100644 api/src/index.js
+ create mode 100644 api/test.mjs
+ create mode 100644 api/test/d1-shim.mjs
+ create mode 100644 api/test/server.mjs
+ create mode 100644 api/wrangler.jsonc
+ create mode 100644 docs/backend.md
+ create mode 100644 src/pages/contact.astro
+
+diff --git a/README.md b/README.md
+index 7ab367f..7bcc20a 100644
+--- a/README.md
++++ b/README.md
+@@ -15,7 +15,7 @@ The admin lives in `admin-app/` and is deployed as its own Cloudflare Worker (`s
+ 
+ New devices found by the pipeline are saved as drafts (`"draft": true`) without photos. Review, add photos and publish them in the admin. Devices deleted there are not added again.
+ 
+-The dashboard has: overview, devices (labels, featured, bulk actions, CSV export), brands, announcement bar, maintenance mode, settings, backup download, activity log and system health. It also manages categories, brand logos, recommended comparisons and the comparison limit, a media library and CSV import. It also has a homepage editor with draft and publish, simple pages, menus and footer links, accent colour, logo and favicon, per-page search text and an automatic sitemap and robots.txt. It also has an ads and affiliates overview with an editable disclosure, support contact details (footer link and per-device "Report an error" links), an access guide and a dashboard list of things that need attention. It also has Cloudflare Web Analytics connection, a security centre with real checks, and backup download with restore. There is one level of access: whoever holds a GitHub token with write access. Separate roles, visitor analytics, messages and user accounts need a server and database, which this static site does not have yet.
++The dashboard has: overview, devices (labels, featured, bulk actions, CSV export), brands, announcement bar, maintenance mode, settings, backup download, activity log and system health. It also manages categories, brand logos, recommended comparisons and the comparison limit, a media library and CSV import. It also has a homepage editor with draft and publish, simple pages, menus and footer links, accent colour, logo and favicon, per-page search text and an automatic sitemap and robots.txt. It also has an ads and affiliates overview with an editable disclosure, support contact details (footer link and per-device "Report an error" links), an access guide and a dashboard list of things that need attention. It also has Cloudflare Web Analytics connection, a security centre with real checks, and backup download with restore. It can also use an optional backend (a Cloudflare Worker with a D1 database in `api/`, set up with `docs/backend.md`) for a contact form and error reports with a Messages inbox, privacy-friendly page and buy-click counts, and team roles (owner, editor, support). There is one level of access: whoever holds a GitHub token with write access. Separate roles, visitor analytics, messages and user accounts need a server and database, which this static site does not have yet.
+ 
+ ## Live data pipeline
+ 
+diff --git a/admin-app/public/app.js b/admin-app/public/app.js
+index bb407a8..9a7e431 100644
+--- a/admin-app/public/app.js
++++ b/admin-app/public/app.js
+@@ -45,7 +45,7 @@
+   }
+ 
+   var app = $('#app'), token = store(), blobs = {};
+-  var S = { head: '', files: {}, devices: {}, admin: null, prices: {}, view: 'home', cur: null, dirty: false, sel: {}, f: { q: '', status: 'all', brand: '', cat: '', sort: 'name' }, shown: PAGE };
++  var S = { me: null, restricted: false, msgNew: 0, mf: { status: '', q: '' }, head: '', files: {}, devices: {}, admin: null, prices: {}, view: 'home', cur: null, dirty: false, sel: {}, f: { q: '', status: 'all', brand: '', cat: '', sort: 'name' }, shown: PAGE };
+ 
+   function toast(msg, bad) {
+     var t = $('#toast'); t.textContent = msg; t.className = 'show' + (bad ? ' bad' : '');
+@@ -62,6 +62,27 @@
+     if (!res.ok) { var err = new Error(res.status + ' ' + (await res.text()).slice(0, 200)); err.status = res.status; throw err; }
+     return res.status === 204 ? null : res.json();
+   }
++  // The backend Worker (messages, team, visitor counts). Its address can be changed in Support & contact.
++  var API_DEFAULT = 'https://specgrid-api.specgrid.workers.dev';
++  var apiBase = function () { return String((S.admin && S.admin.backend && S.admin.backend.url) || API_DEFAULT).replace(/\/+$/, ''); };
++  async function api(path, opt) {
++    opt = opt || {};
++    var headers = { Authorization: 'Bearer ' + token };
++    if (opt.body) headers['Content-Type'] = 'application/json';
++    var res, data;
++    try { res = await fetch(apiBase() + path, Object.assign({ cache: 'no-store' }, opt, { headers: headers })); }
++    catch (e) { var ne = new Error('Could not reach the backend. Check that it is deployed and allows this admin address.'); ne.status = 0; throw ne; }
++    try { data = await res.json(); } catch (e) { data = null; }
++    if (!res.ok) { var er = new Error((data && data.error) || 'Backend error ' + res.status); er.status = res.status; throw er; }
++    return data;
++  }
++  var can = function (p) { return !!(S.me && S.me.can && S.me.can.indexOf(p) >= 0); };
++  async function refreshMe() {
++    try {
++      S.me = await api('/api/me'); S.msgNew = 0;
++      if (can('messages')) { var m = await api('/api/messages?status=new'); S.msgNew = (m.counts && m.counts.new) || 0; }
++    } catch (e) { S.me = null; S.msgNew = 0; }
++  }
+   var post = function (path, body, method) { return gh(path, { method: method || 'POST', body: JSON.stringify(body) }); };
+ 
+   async function blobText(sha) {
+@@ -88,7 +109,7 @@
+     }
+     S.devices = devices;
+     var a = await readJson(ADMIN, {});
+-    S.admin = Object.assign({}, a, { hidden: a.hidden || [], deleted: a.deleted || [], affiliates: a.affiliates || {}, site: a.site || {}, brands: a.brands || {}, categories: a.categories || [], comparisons: a.comparisons || [], compareLimit: a.compareLimit || 4, contact: a.contact || {}, analytics: a.analytics || {}, affiliateNote: a.affiliateNote || '', homepage: a.homepage || {}, homepageDraft: a.homepageDraft || null, navLinks: a.navLinks || [], footerLinks: a.footerLinks || [], appearance: a.appearance || {} });
++    S.admin = Object.assign({}, a, { hidden: a.hidden || [], deleted: a.deleted || [], affiliates: a.affiliates || {}, site: a.site || {}, brands: a.brands || {}, categories: a.categories || [], comparisons: a.comparisons || [], compareLimit: a.compareLimit || 4, contact: a.contact || {}, backend: a.backend || {}, analytics: a.analytics || {}, affiliateNote: a.affiliateNote || '', homepage: a.homepage || {}, homepageDraft: a.homepageDraft || null, navLinks: a.navLinks || [], footerLinks: a.footerLinks || [], appearance: a.appearance || {} });
+     useCategories(S.admin.categories);
+     S.prices = await readJson(PRICES, {});
+     S.pages = await readJson(PAGES, { pages: [] }); if (!S.pages || !Array.isArray(S.pages.pages)) S.pages = { pages: [] };
+@@ -134,21 +155,21 @@
+     $('#selbar').hidden = true;
+     if (!token) return renderLogin();
+     if (!S.admin) { app.innerHTML = '<section><p>Could not load the site data.</p><button class="btn" data-act="reload">Try again</button></section>'; return; }
+-    ({ home: renderHome, list: renderList, edit: renderEditor, brands: renderBrands, announce: renderAnnounce, categories: renderCategories, ads: renderAds, analytics: renderAnalytics, security: renderSecurity, backups: renderBackups, support: renderSupport, access: renderAccess, homepage: renderHomepage, pages: renderPages, pageedit: renderPageEdit, menus: renderMenus, appearance: renderAppearance, seo: renderSeo, compare: renderCompare, media: renderMedia, auto: renderAuto, history: renderHistory, health: renderHealth, site: renderSite })[S.view]();
++    ({ home: renderHome, list: renderList, edit: renderEditor, brands: renderBrands, announce: renderAnnounce, categories: renderCategories, messages: renderMessages, team: renderTeam, ads: renderAds, analytics: renderAnalytics, security: renderSecurity, backups: renderBackups, support: renderSupport, access: renderAccess, homepage: renderHomepage, pages: renderPages, pageedit: renderPageEdit, menus: renderMenus, appearance: renderAppearance, seo: renderSeo, compare: renderCompare, media: renderMedia, auto: renderAuto, history: renderHistory, health: renderHealth, site: renderSite })[S.view]();
+   }
+ 
+   var NAV = [
+     ['Overview', [['home', 'Dashboard']]],
+     ['Catalogue', [['list', 'Devices'], ['add', 'Add device'], ['brands', 'Brands'], ['categories', 'Categories'], ['compare', 'Comparisons'], ['media', 'Media library'], ['auto', 'Device finder']]],
+     ['Website', [['homepage', 'Homepage'], ['pages', 'Pages'], ['menus', 'Menus & footer'], ['appearance', 'Appearance'], ['seo', 'SEO'], ['announce', 'Announcement & maintenance'], ['site', 'Settings & backup']]],
+-    ['Business', [['ads', 'Ads & affiliates'], ['support', 'Support & contact'], ['access', 'Access & team']]],
++    ['Business', [['messages', 'Messages'], ['ads', 'Ads & affiliates'], ['support', 'Support & contact'], ['team', 'Team & roles'], ['access', 'Access & team']]],
+     ['System', [['analytics', 'Analytics'], ['security', 'Security centre'], ['backups', 'Backups & restore'], ['history', 'Activity log'], ['health', 'System health']]]
+   ];
+   function drawNav() {
+     var on = !!(token && S.admin), side = $('#side');
+     side.hidden = !on; $('#menu-btn').hidden = !on; document.body.classList.toggle('in', on);
+     if (!on) return setMenu(false);
+-    side.innerHTML = NAV.map(function (g) {
++    side.innerHTML = (S.restricted ? [['Support', [['messages', 'Messages']]]] : NAV).map(function (g) {
+       return '<details open><summary>' + g[0] + '</summary>' + g[1].map(function (i) {
+         var cur = S.view === i[0] || (S.view === 'edit' && i[0] === (S.cur.isNew ? 'add' : 'list')) || (S.view === 'pageedit' && i[0] === 'pages');
+         return '<button data-act="' + (i[0] === 'add' ? 'new' : 'tab') + '" data-tab="' + i[0] + '"' + (cur ? ' class="on" aria-current="page"' : '') + '>' + i[1] + '</button>';
+@@ -193,6 +214,7 @@
+   // Things that need the owner's attention, worked out from the site's own data. Nothing here is a guess.
+   function attention(n) {
+     var items = [], site = S.admin.site || {};
++    if (S.msgNew) items.push(['tab', 'messages', S.msgNew + ' new message(s) from visitors']);
+     if (n('new')) items.push(['goto', 'new', n('new') + ' new device(s) waiting for review']);
+     if (!site.url) items.push(['tab', 'site', 'The public website address is not set. The sitemap is empty.']);
+     else if (/\/\/[^/]*admin/i.test(site.url)) items.push(['tab', 'site', 'The website address looks like the admin address. Use your public site address.']);
+@@ -669,15 +691,18 @@
+     app.innerHTML = '<h2>Support &amp; contact</h2><section><h3>Contact details</h3><p class="muted">Visitors reach you by email. With an address set, the footer gets a Contact link and every device page gets a "Report an error" link that opens their email app with the device name filled in.</p>' +
+       fld('sp-email', 'Support email', c.email, ' type="email" maxlength="120" placeholder="support@yourdomain.com"') +
+       fld('sp-note', 'Note for visitors, for example reply time (optional)', c.note, ' maxlength="160"') +
++      fld('sp-backend', 'Backend address (optional): turns on the contact form and visit counts', (S.admin.backend || {}).url, ' type="url" maxlength="120" placeholder="' + esc(API_DEFAULT) + '"') +
+       '<div class="actions"><button class="btn" data-act="support-save">Save</button></div></section>' +
+-      '<section><h3>Not available yet</h3><p class="muted">A message inbox, support tickets, replies from this dashboard and visitor feedback forms need a server and database. The site has none yet. Messages go to your email inbox for now.</p></section>';
++      '<section><h3>Messages</h3>' + (S.admin.backend && S.admin.backend.url ? '<p class="muted">The contact form and error reports on your site go to the Messages inbox.</p>' : '<p class="muted">Without a backend address, visitors use your email. Set up the backend (see docs/backend.md in the repository), then paste its address above to switch on the contact form and the Messages inbox.</p>') + '</section>';
+   }
+   async function saveSupport() {
+-    var email = $('#sp-email').value.trim(), note = $('#sp-note').value.trim();
++    var email = $('#sp-email').value.trim(), note = $('#sp-note').value.trim(), be = $('#sp-backend').value.trim().replace(/\/+$/, '');
+     if (email && !okEmail(email)) throw new Error('Enter a valid email address.');
++    if (be && !/^https:\/\/[a-z0-9.-]+\.[a-z]{2,}$/i.test(be)) throw new Error('The backend address must look like https://specgrid-api.example.workers.dev');
+     await load(); var admin = clone(S.admin), c = {};
+     if (email) c.email = email; if (note) c.note = note;
+     if (Object.keys(c).length) admin.contact = c; else delete admin.contact;
++    if (be) admin.backend = { url: be }; else delete admin.backend;
+     await commit('Admin: contact details', [{ path: ADMIN, text: json(admin) }]);
+     S.dirty = false; await load(); render(); toast('Saved. The site updates in 1–2 minutes.');
+   }
+@@ -702,7 +727,24 @@
+       fld('an-token', 'Web Analytics token', t, ' maxlength="32" autocomplete="off" placeholder="32 letters and numbers"') +
+       '<div class="actions"><button class="btn" data-act="an-save">' + (t ? 'Save token' : 'Connect analytics') + '</button></div>' +
+       '<p class="muted">Leave the box empty and save to switch analytics off. If you add analytics, mention it on your Privacy Policy page.</p></section>' +
+-      '<section><h3>Not available yet</h3><p class="muted">Top devices, searches, countries, devices used and live visitors inside this dashboard need a server and database. Use the Cloudflare dashboard for traffic and AdSense for ad numbers.</p></section>';
++      '<section><h3>Visits counted by your backend</h3><div id="an-live" class="muted">Loading…</div></section>' +
++      '<section><h3>Not available</h3><p class="muted">Countries, devices used, unique visitors and live visitors are not collected. The backend keeps no personal data. Use the Cloudflare dashboard for traffic and AdSense for ad numbers.</p></section>';
++    liveStats();
++  }
++  async function liveStats() {
++    var box = $('#an-live'); if (!box) return;
++    if (!S.me) { box.textContent = 'The backend is not connected. See Messages for the setup steps.'; return; }
++    if (!can('stats')) { box.textContent = 'Your role cannot see visit numbers.'; return; }
++    try {
++      var s = await api('/api/stats?days=30'); box = $('#an-live'); if (!box || S.view !== 'analytics') return;
++      var max = Math.max.apply(null, s.daily.map(function (d) { return d.n; }).concat([1]));
++      box.className = '';
++      box.innerHTML = '<div class="stats"><div><b>' + (s.totals.view || 0) + '</b>Page views, last ' + s.days + ' days</div><div><b>' + (s.totals.click || 0) + '</b>Buy-button clicks</div></div>' +
++        '<h4>Per day</h4>' + (s.daily.slice(-14).map(function (d) { return '<label class="meter">' + esc(d.day) + ' <b>' + d.n + '</b><progress max="' + max + '" value="' + d.n + '"></progress></label>'; }).join('') || '<p class="muted">No visits counted yet.</p>') +
++        '<h4>Most viewed pages</h4>' + (s.pages.map(function (p) { return '<div class="row"><span class="t">' + esc(p.key) + '</span><span class="muted">' + p.n + '</span></div>'; }).join('') || '<p class="muted">None yet.</p>') +
++        '<h4>Most clicked Buy buttons</h4>' + (s.clicks.map(function (p) { var k = p.key.split('|'); return '<div class="row"><span class="t">' + esc(k[0]) + ' · ' + esc(k[1] || '') + '</span><span class="muted">' + p.n + '</span></div>'; }).join('') || '<p class="muted">None yet.</p>') +
++        '<p class="muted">Counts are page views, not people. Visitors who send "Do Not Track" and known bots are not counted. No cookies or IP addresses are stored.</p>';
++    } catch (e) { if ($('#an-live')) $('#an-live').textContent = e.message; }
+   }
+   async function saveAnalytics() {
+     var t = $('#an-token').value.trim();
+@@ -719,7 +761,7 @@
+     app.innerHTML = '<h2>Security centre</h2><section><h3>Checks</h3><div id="sec" class="muted">Checking…</div></section>' +
+       '<section><h3>Protect this dashboard</h3><p class="muted">Anyone can open the dashboard page, but only a person with a valid GitHub token can change anything. For a second lock, use Cloudflare Access (free for up to 50 people) on the admin address. It asks for an email code before the page loads. Set it up in Cloudflare under Zero Trust, then Access.</p></section>' +
+       '<section><h3>Token care</h3><ul class="muted"><li>Use a fine-grained token limited to this repository with Contents: Read and write.</li><li>Set an expiry date and replace it before then.</li><li>On a shared phone or computer, log in without Keep me logged in, and press Log out when done.</li><li>If a token leaks, delete it at github.com/settings/tokens straight away.</li></ul></section>' +
+-      '<section><h3>Not available yet</h3><p class="muted">Login history, failed-login alerts, blocking IP addresses, forced two-step login, session control and a firewall need a server. GitHub shows its own security log at github.com/settings/security-log.</p></section>';
++      '<section><h3>Not available yet</h3><p class="muted">Login history for the repository, failed-login alerts, blocking IP addresses, forced two-step login and a firewall are not available. GitHub shows its own security log at github.com/settings/security-log. Backend activity (team changes, message deletions) is listed under Team &amp; roles.</p></section>';
+     var all = JSON.stringify([S.admin, S.pages, S.prices]) + Object.keys(S.devices).map(function (s) { return JSON.stringify(S.devices[s]); }).join('');
+     var aff = S.admin.affiliates, httpLinks = 0;
+     Object.keys(aff).forEach(function (s) { aff[s].forEach(function (l) { if (!/^https:\/\//i.test(l.url)) httpLinks++; }); });
+@@ -783,6 +825,84 @@
+     S.restore = null; await load(); render(); toast('Backup restored. The site updates in 1–2 minutes.');
+   }
+ 
++  /* ---------- messages (backend) ---------- */
++  function backendHelp(what) {
++    app.innerHTML = '<h2>' + what + '</h2><section><h3>The backend is not connected</h3><p class="muted">' + what + ' needs the SpecGrid backend: a small Cloudflare Worker with a free D1 database. It is not set up, or this GitHub account is not on the team.</p>' +
++      '<ol class="muted"><li>Follow docs/backend.md in the repository to create the database and the Worker.</li><li>If your Worker has another name, paste its address in Support &amp; contact.</li><li>Then press Check again.</li></ol><div class="actions"><button class="btn" data-act="api-retry">Check again</button></div></section>';
++  }
++  var STATUS_LABEL = { 'new': 'New', read: 'Read', resolved: 'Resolved', spam: 'Spam' };
++  async function renderMessages() {
++    if (!S.me) await refreshMe();
++    if (!S.me) return backendHelp('Messages');
++    if (!can('messages')) { app.innerHTML = '<h2>Messages</h2><p class="muted">Your role cannot read messages.</p>'; return; }
++    app.innerHTML = '<h2>Messages</h2><p class="muted">Sent from the contact form and the Report an error links on your site.</p><div id="msg-bar" class="actions"></div><div class="bar"><input id="msg-q" type="search" placeholder="Search messages" value="' + esc(S.mf.q) + '" maxlength="60"></div><div id="msg-list" class="muted">Loading…</div>';
++    loadMessages();
++  }
++  async function loadMessages() {
++    var list = $('#msg-list'); if (!list || S.view !== 'messages') return;
++    try {
++      var r = await api('/api/messages?status=' + encodeURIComponent(S.mf.status) + '&q=' + encodeURIComponent(S.mf.q));
++      if (S.view !== 'messages' || !$('#msg-list')) return;
++      S.msgNew = r.counts['new'] || 0;
++      $('#msg-bar').innerHTML = [['', 'All']].concat(Object.keys(STATUS_LABEL).map(function (k) { return [k, STATUS_LABEL[k]]; })).map(function (x) {
++        var n = x[0] ? (r.counts[x[0]] || 0) : Object.keys(r.counts).reduce(function (t, k) { return t + r.counts[k]; }, 0);
++        return '<button class="btn ' + (S.mf.status === x[0] ? '' : 'ghost') + '" data-act="msg-filter" data-v="' + x[0] + '">' + x[1] + ' (' + n + ')</button>';
++      }).join('');
++      list.className = '';
++      list.innerHTML = r.messages.map(function (m) {
++        var from = (m.name ? m.name + ' · ' : '') + m.email, subj = m.subject || (m.kind === 'error' ? 'Error report' : 'Message');
++        var dv = m.device && S.devices[m.device] ? '<button class="link" data-act="open" data-slug="' + esc(m.device) + '">' + esc(S.devices[m.device].name) + '</button>' : esc(m.device || '');
++        var mail = 'mailto:' + encodeURIComponent(m.email).replace(/%40/g, '@') + '?subject=' + encodeURIComponent('Re: ' + subj);
++        return '<details class="msg" data-id="' + m.id + '"' + (m.status === 'new' ? ' open' : '') + '><summary><b>' + esc(subj) + '</b> <span class="badge ' + (m.status === 'new' ? 'live' : 'hidden-b') + '">' + esc(STATUS_LABEL[m.status] || m.status) + '</span><small class="muted"> ' + esc(from) + ' · ' + esc(String(m.created_at).slice(0, 16).replace('T', ' ')) + '</small></summary>' +
++          '<p class="pre">' + esc(m.body) + '</p>' + (m.device || m.page ? '<p class="muted">' + (m.kind === 'error' ? 'About: ' : 'Page: ') + dv + (m.page ? ' ' + esc(m.page) : '') + '</p>' : '') +
++          '<label>Private note<textarea class="m-note" rows="2" maxlength="500">' + esc(m.note || '') + '</textarea></label>' +
++          '<div class="actions"><a class="btn ghost" href="' + esc(mail) + '">Reply by email</a><button class="btn ghost" data-act="msg-note" data-id="' + m.id + '">Save note</button>' +
++          ['new', 'read', 'resolved', 'spam'].filter(function (k) { return k !== m.status; }).map(function (k) { return '<button class="btn ghost" data-act="msg-st" data-id="' + m.id + '" data-v="' + k + '">Mark ' + STATUS_LABEL[k].toLowerCase() + '</button>'; }).join('') +
++          (can('messages.delete') ? '<button class="btn danger" data-act="msg-del" data-id="' + m.id + '">Delete</button>' : '') + '</div></details>';
++      }).join('') || '<p class="muted">No messages.</p>';
++    } catch (e) { if ($('#msg-list')) $('#msg-list').textContent = e.message; }
++  }
++  async function msgSet(id, body) {
++    await api('/api/messages/' + encodeURIComponent(id), { method: 'PATCH', body: JSON.stringify(body) });
++    toast('Saved.'); await loadMessages();
++  }
++  async function msgDelete(id) {
++    if (!confirm('Delete this message for good?')) return;
++    await api('/api/messages/' + encodeURIComponent(id), { method: 'DELETE' });
++    toast('Deleted.'); await loadMessages();
++  }
++
++  /* ---------- team and roles (backend) ---------- */
++  var ROLE_TEXT = { owner: 'Owner: everything, including the team', editor: 'Editor: messages and visit numbers', support: 'Support: messages only' };
++  async function renderTeam() {
++    if (!S.me) await refreshMe();
++    if (!S.me) return backendHelp('Team & roles');
++    if (!can('team')) { app.innerHTML = '<h2>Team &amp; roles</h2><p class="muted">You are signed in as <b>' + esc(S.me.login) + '</b> with the role <b>' + esc(S.me.role) + '</b>. Only the owner manages the team.</p>'; return; }
++    app.innerHTML = '<h2>Team &amp; roles</h2><section><h3>People</h3><div id="tm" class="muted">Loading…</div></section>' +
++      '<section><h3>Add a person</h3><p class="muted">Use their GitHub username. They log in to this dashboard with a GitHub token. For Support and Editor a token with no repository access is enough, so they cannot change your site data.</p>' + fld('tm-login', 'GitHub username', '', ' maxlength="39" autocomplete="off"') +
++      '<label>Role<select id="tm-role"><option value="support">' + esc(ROLE_TEXT.support) + '</option><option value="editor">' + esc(ROLE_TEXT.editor) + '</option></select></label><div class="actions"><button class="btn" data-act="team-add">Add person</button></div></section>' +
++      '<section><h3>What roles cover</h3><p class="muted">Roles control the backend: messages, visit numbers and the team. They do <b>not</b> limit changes to devices, pages and settings. Anyone whose GitHub token can write to the repository can change those, whatever their role here. Give repository write access only to people you trust with the whole site.</p></section>' +
++      '<section><h3>Backend activity</h3><div id="audit" class="muted">Loading…</div></section>';
++    try {
++      var t = await api('/api/team'); if (S.view !== 'team') return;
++      $('#tm').className = '';
++      $('#tm').innerHTML = '<div class="row"><span class="t"><b>' + esc(t.owner) + '</b><small>' + esc(ROLE_TEXT.owner) + '</small></span><span class="badge live">owner</span></div>' +
++        t.members.map(function (m) { return '<div class="row"><span class="t"><b>' + esc(m.login) + '</b><small>Added by ' + esc(m.added_by || '') + ' · ' + esc(String(m.added_at).slice(0, 10)) + '</small></span><select class="tm-role" aria-label="Role of ' + esc(m.login) + '"><option value="support"' + (m.role === 'support' ? ' selected' : '') + '>Support</option><option value="editor"' + (m.role === 'editor' ? ' selected' : '') + '>Editor</option></select><button class="x" data-act="team-role" data-login="' + esc(m.login) + '">Save</button><button class="x bad" data-act="team-del" data-login="' + esc(m.login) + '" aria-label="Remove ' + esc(m.login) + '">✕</button></div>'; }).join('');
++      var au = await api('/api/audit'); if (S.view !== 'team') return;
++      $('#audit').className = ''; $('#audit').innerHTML = au.entries.map(function (e) { return '<div class="row"><span class="t"><b>' + esc(e.action) + '</b><small>' + esc(e.actor) + ' · ' + esc(String(e.at).slice(0, 16).replace('T', ' ')) + ' · ' + esc(e.detail || '') + '</small></span></div>'; }).join('') || 'Nothing yet.';
++    } catch (e) { if ($('#tm')) $('#tm').textContent = e.message; }
++  }
++  async function teamSet(login, role) { await api('/api/team/' + encodeURIComponent(login), { method: 'PUT', body: JSON.stringify({ role: role }) }); toast('Saved.'); renderTeam(); }
++  async function teamAdd() {
++    var login = $('#tm-login').value.trim().replace(/^@/, '');
++    if (!/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$/.test(login)) throw new Error('Enter a GitHub username, like mathewschilongo099.');
++    await teamSet(login, $('#tm-role').value);
++  }
++  async function teamDel(login) {
++    if (!confirm('Remove ' + login + ' from the team?')) return;
++    await api('/api/team/' + encodeURIComponent(login), { method: 'DELETE' }); toast('Removed.'); renderTeam();
++  }
++
+   /* ---------- CSV import ---------- */
+   function parseCsv(text) {
+     var rows = [], row = [], cell = '', quoted = false;
+@@ -1226,16 +1346,28 @@
+   }
+ 
+   /* ---------- session ---------- */
+-  function logout() { token = ''; store('', ''); S.admin = null; S.sel = {}; S.view = 'home'; S.dirty = false; blobs = {}; render(); }
++  function logout() { S.me = null; S.restricted = false; S.msgNew = 0; token = ''; store('', ''); S.admin = null; S.sel = {}; S.view = 'home'; S.dirty = false; blobs = {}; render(); }
++  // Opens the dashboard. A token that can write to the repository gets the full dashboard. Any other token
++  // gets only what the backend allows for that person's role, such as the Messages inbox for support staff.
++  async function enter() {
++    var repoErr = null;
++    try {
++      var r = await gh('');
++      if (r.permissions && !r.permissions.push) repoErr = new Error('This token cannot write to the repository. Give it Contents: Read and write.');
++      else { await load(); S.restricted = false; S.view = 'home'; await refreshMe(); return; }
++    } catch (e) { repoErr = e; }
++    S.me = null; await refreshMe();
++    if (!S.me) throw repoErr;
++    S.restricted = true; S.view = 'messages'; S.devices = {};
++    S.admin = { site: {}, hidden: [], deleted: [], affiliates: {}, brands: {}, categories: [], comparisons: [], homepage: {}, navLinks: [], footerLinks: [], appearance: {}, contact: {}, analytics: {}, affiliateNote: '', maintenance: {}, announcement: {}, backend: {} };
++    S.pages = { pages: [] }; S.prices = {};
++  }
+   async function login() {
+     token = ($('#tok').value || '').trim();
+     if (!token) return;
+     var keep = $('#keep').checked;
+-    try {
+-      var r = await gh('');
+-      if (r.permissions && !r.permissions.push) throw new Error('This token cannot write to the repository. Give it Contents: Read and write.');
+-      await load(); store(keep ? 'keep' : 'tab', token); render();
+-    } catch (e) { logout(); throw e; }
++    try { await enter(); store(keep ? 'keep' : 'tab', token); render(); }
++    catch (e) { logout(); throw e; }
+   }
+   var leave = function () { return !S.dirty || confirm('Leave without saving your changes?'); };
+ 
+@@ -1276,6 +1408,14 @@
+     if (a === 'ap-save') return run(saveAppearance);
+     if (a === 'ads-save') return run(saveAds);
+     if (a === 'an-save') return run(saveAnalytics);
++    if (a === 'msg-st') return run(function () { return msgSet(b.dataset.id, { status: v }); });
++    if (a === 'msg-note') return run(function () { return msgSet(b.dataset.id, { note: $('.m-note', b.closest('.msg')).value }); });
++    if (a === 'msg-del') return run(function () { return msgDelete(b.dataset.id); });
++    if (a === 'msg-filter') { S.mf.status = v; return renderMessages(); }
++    if (a === 'team-add') return run(teamAdd);
++    if (a === 'team-role') return run(function () { return teamSet(b.dataset.login, $('.tm-role', b.closest('.row')).value); });
++    if (a === 'team-del') return run(function () { return teamDel(b.dataset.login); });
++    if (a === 'api-retry') return run(async function () { await refreshMe(); render(); });
+     if (a === 'restore-go') return run(doRestore);
+     if (a === 'restore-cancel') { S.restore = null; return renderBackups(); }
+     if (a === 'support-save') return run(saveSupport);
+@@ -1329,6 +1469,7 @@
+ 
+   app.addEventListener('input', function (e) {
+     if (e.target.id === 'log-q') return drawLog();
++    if (e.target.id === 'msg-q') { S.mf.q = e.target.value; clearTimeout(S.mt); S.mt = setTimeout(loadMessages, 300); return; }
+     if (S.view === 'homepage' && /^hp-/.test(e.target.id)) return drawHomePreview();
+     if (S.view === 'pageedit' && /^pg-/.test(e.target.id)) drawPagePreview();
+     if (S.view === 'edit' && /^f-seo/.test(e.target.id)) { $('#seo-prev').innerHTML = gp($('#f-seo-t').value || ($('#f-name').value + ' · SpecGrid'), siteUrl() + '/' + $('#f-cat').value + '/' + (S.cur.slug || '…'), $('#f-seo-d').value); }
+@@ -1365,5 +1506,5 @@
+   $('#logout').addEventListener('click', function () { if (leave()) logout(); });
+   window.addEventListener('beforeunload', function (e) { if (S.dirty) { e.preventDefault(); e.returnValue = ''; } });
+ 
+-  if (token) run(async function () { try { await load(); } finally { render(); } }); else render();
++  if (token) run(async function () { try { await enter(); } catch (e) { toast(e.message, true); } finally { render(); } }); else render();
+ })();
+diff --git a/admin-app/public/style.css b/admin-app/public/style.css
+index f75823e..c2ac678 100644
+--- a/admin-app/public/style.css
++++ b/admin-app/public/style.css
+@@ -80,4 +80,7 @@ progress { display:block; width:100%; height:8px; margin-top:6px; accent-color:v
+ .gp-u { font-size:12px; color:#4d5156; overflow-wrap:anywhere; } .gp-t { font-size:18px; color:#1a0dab; margin:2px 0; } .gp-d { font-size:13px; color:#4d5156; }
+ .pv { border:1px dashed var(--line); border-radius:8px; padding:12px; } .pv h1 { font-size:20px; margin:0 0 6px; } .pv ol { margin:8px 0 0; padding-left:20px; }
+ .prose h2 { font-size:16px; } .prose a { color:var(--brand); }
++.pre { white-space:pre-wrap; overflow-wrap:anywhere; }
++.msg { border:1px solid var(--line); border-radius:8px; padding:10px 12px; margin:8px 0; }
++.msg summary { cursor:pointer; overflow-wrap:anywhere; }
+ .danger-zone { border-color:#7a2f29; }
+diff --git a/api/schema.sql b/api/schema.sql
+new file mode 100644
+index 0000000..1624fa0
+--- /dev/null
++++ b/api/schema.sql
+@@ -0,0 +1,42 @@
++-- Tables used by the backend. The Worker also creates them on first use, so running this file is optional.
++CREATE TABLE IF NOT EXISTS messages (
++  id INTEGER PRIMARY KEY AUTOINCREMENT,
++  kind TEXT NOT NULL,
++  name TEXT,
++  email TEXT NOT NULL,
++  subject TEXT,
++  body TEXT NOT NULL,
++  device TEXT,
++  page TEXT,
++  status TEXT NOT NULL DEFAULT 'new',
++  note TEXT,
++  created_at TEXT NOT NULL,
++  updated_at TEXT NOT NULL
++);
++CREATE INDEX IF NOT EXISTS idx_messages_status ON messages (status, created_at);
++CREATE TABLE IF NOT EXISTS stats (
++  day TEXT NOT NULL,
++  kind TEXT NOT NULL,
++  key TEXT NOT NULL,
++  n INTEGER NOT NULL DEFAULT 0,
++  PRIMARY KEY (day, kind, key)
++);
++CREATE TABLE IF NOT EXISTS admins (
++  login TEXT PRIMARY KEY COLLATE NOCASE,
++  role TEXT NOT NULL,
++  added_by TEXT,
++  added_at TEXT NOT NULL
++);
++CREATE TABLE IF NOT EXISTS limits (
++  bucket TEXT NOT NULL,
++  day TEXT NOT NULL,
++  n INTEGER NOT NULL DEFAULT 0,
++  PRIMARY KEY (bucket, day)
++);
++CREATE TABLE IF NOT EXISTS audit (
++  id INTEGER PRIMARY KEY AUTOINCREMENT,
++  at TEXT NOT NULL,
++  actor TEXT NOT NULL,
++  action TEXT NOT NULL,
++  detail TEXT
++);
+diff --git a/api/src/index.js b/api/src/index.js
+new file mode 100644
+index 0000000..94e5bce
+--- /dev/null
++++ b/api/src/index.js
+@@ -0,0 +1,295 @@
++// SpecGrid backend. One Worker, one D1 database, no other services.
++// Public: POST /api/message, POST /api/track, GET /api/health.
++// Team (GitHub token in the Authorization header): /api/me, /api/messages, /api/stats, /api/team, /api/audit.
++// Nothing here stores IP addresses, tokens or cookies. See docs/backend.md.
++
++const SCHEMA = [
++  `CREATE TABLE IF NOT EXISTS messages (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, name TEXT, email TEXT NOT NULL, subject TEXT, body TEXT NOT NULL, device TEXT, page TEXT, status TEXT NOT NULL DEFAULT 'new', note TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)`,
++  `CREATE INDEX IF NOT EXISTS idx_messages_status ON messages (status, created_at)`,
++  `CREATE TABLE IF NOT EXISTS stats (day TEXT NOT NULL, kind TEXT NOT NULL, key TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, kind, key))`,
++  `CREATE TABLE IF NOT EXISTS admins (login TEXT PRIMARY KEY COLLATE NOCASE, role TEXT NOT NULL, added_by TEXT, added_at TEXT NOT NULL)`,
++  `CREATE TABLE IF NOT EXISTS limits (bucket TEXT NOT NULL, day TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (bucket, day))`,
++  `CREATE TABLE IF NOT EXISTS audit (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, actor TEXT NOT NULL, action TEXT NOT NULL, detail TEXT)`,
++];
++
++// What each role may do. The owner is the GitHub account that owns the repository.
++export const CAN = {
++  owner: ['messages', 'messages.delete', 'stats', 'team', 'audit'],
++  editor: ['messages', 'messages.delete', 'stats'],
++  support: ['messages'],
++};
++export const ROLES = ['editor', 'support'];
++const STATUSES = ['new', 'read', 'resolved', 'spam'];
++
++const MAX_BODY = 8 * 1024;
++const LIMITS = { message: 5, track: 600, messageAll: 300, trackAll: 200000 };
++const EMAIL = /^[^\s@<>"'()\\,;:]+@[^\s@<>"'()\\,;:]+\.[^\s@<>"'()\\,;:]+$/;
++const SLUG = /^[a-z0-9][a-z0-9-]{0,100}$/;
++const PATH = /^\/[a-z0-9/_.-]{0,120}$/;
++const LOGIN = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$/;
++
++const schemaDone = new WeakSet();
++async function ensureSchema(db) {
++  if (schemaDone.has(db)) return;
++  await db.batch(SCHEMA.map((s) => db.prepare(s)));
++  schemaDone.add(db);
++}
++
++const enc = new TextEncoder();
++async function sha(text) {
++  const d = await crypto.subtle.digest('SHA-256', enc.encode(text));
++  return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, '0')).join('');
++}
++const today = () => new Date().toISOString().slice(0, 10);
++const now = () => new Date().toISOString();
++const clip = (v, n) => String(v ?? '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').trim().slice(0, n);
++
++const origins = (env) => String(env.ALLOWED_ORIGINS || '').split(',').map((s) => s.trim().replace(/\/+$/, '')).filter(Boolean);
++
++function headers(env, req, extra = {}) {
++  const o = req.headers.get('Origin');
++  const h = {
++    'Content-Type': 'application/json; charset=utf-8',
++    'Cache-Control': 'no-store',
++    'X-Content-Type-Options': 'nosniff',
++    Vary: 'Origin',
++    ...extra,
++  };
++  if (o && origins(env).includes(o)) {
++    h['Access-Control-Allow-Origin'] = o;
++    h['Access-Control-Allow-Headers'] = 'Content-Type, Authorization';
++    h['Access-Control-Allow-Methods'] = 'GET, POST, PATCH, PUT, DELETE, OPTIONS';
++    h['Access-Control-Max-Age'] = '86400';
++  }
++  return h;
++}
++const reply = (env, req, status, body) => new Response(JSON.stringify(body), { status, headers: headers(env, req) });
++
++async function readJson(req) {
++  const text = await req.text();
++  if (text.length > MAX_BODY) throw httpError(413, 'That request is too large.');
++  try {
++    const v = JSON.parse(text || '{}');
++    if (!v || typeof v !== 'object' || Array.isArray(v)) throw 0;
++    return v;
++  } catch {
++    throw httpError(400, 'The request is not valid JSON.');
++  }
++}
++function httpError(status, message) {
++  const e = new Error(message);
++  e.status = status;
++  return e;
++}
++
++// Counts one use of a bucket today. Returns false once the limit is passed.
++async function hit(db, bucket, max) {
++  const day = today();
++  await db.prepare('INSERT INTO limits (bucket, day, n) VALUES (?, ?, 1) ON CONFLICT (bucket, day) DO UPDATE SET n = n + 1').bind(bucket, day).run();
++  const row = await db.prepare('SELECT n FROM limits WHERE bucket = ? AND day = ?').bind(bucket, day).first();
++  return (row?.n ?? 0) <= max;
++}
++async function visitor(env, req) {
++  const ip = req.headers.get('CF-Connecting-IP') || 'unknown';
++  return (await sha(`${ip}:${today()}:${env.IP_SALT || 'specgrid'}`)).slice(0, 16);
++}
++
++// ---- who is calling (team endpoints) ----
++const seen = new Map();
++async function whoAmI(env, req) {
++  const m = /^Bearer\s+(\S{1,300})$/.exec(req.headers.get('Authorization') || '');
++  if (!m) throw httpError(401, 'Log in first.');
++  const key = await sha(m[1]);
++  const hit1 = seen.get(key);
++  let login = hit1 && hit1.exp > Date.now() ? hit1.login : '';
++  if (!login) {
++    const r = await (env.fetchImpl || fetch)('https://api.github.com/user', {
++      headers: { Authorization: 'Bearer ' + m[1], Accept: 'application/vnd.github+json', 'User-Agent': 'specgrid-api' },
++    });
++    if (!r.ok) throw httpError(401, 'GitHub did not accept that token.');
++    login = String((await r.json()).login || '');
++    if (!LOGIN.test(login)) throw httpError(401, 'GitHub did not accept that token.');
++    seen.set(key, { login, exp: Date.now() + 5 * 60 * 1000 });
++    if (seen.size > 500) seen.clear();
++  }
++  let role = '';
++  if (login.toLowerCase() === String(env.GITHUB_OWNER || '').toLowerCase()) role = 'owner';
++  else {
++    const row = await env.DB.prepare('SELECT role FROM admins WHERE login = ?').bind(login).first();
++    role = row && CAN[row.role] ? row.role : '';
++  }
++  if (!role) throw httpError(403, 'This GitHub account is not on the team.');
++  return { login, role };
++}
++const need = (who, perm) => {
++  if (!CAN[who.role].includes(perm)) throw httpError(403, 'Your role cannot do that.');
++};
++async function log(db, actor, action, detail) {
++  await db.prepare('INSERT INTO audit (at, actor, action, detail) VALUES (?, ?, ?, ?)').bind(now(), actor, action, clip(detail, 300)).run();
++}
++
++// ---- public endpoints ----
++async function postMessage(env, req) {
++  const b = await readJson(req);
++  // Hidden field and a minimum fill time catch most bots. They get a normal answer so they learn nothing.
++  const t = Number(b.t);
++  if (clip(b.hp, 50) || (Number.isFinite(t) && Date.now() - t < 3000)) return { ok: true };
++  const email = clip(b.email, 120).toLowerCase();
++  const message = clip(b.message, 2000);
++  const kind = b.kind === 'error' ? 'error' : 'contact';
++  const device = clip(b.device, 101).toLowerCase();
++  const page = clip(b.page, 121).toLowerCase();
++  if (!EMAIL.test(email)) throw httpError(400, 'Enter a valid email address.');
++  if (message.length < 10) throw httpError(400, 'Write at least a few words.');
++  if (device && !SLUG.test(device)) throw httpError(400, 'That device is not valid.');
++  if (page && !PATH.test(page)) throw httpError(400, 'That page is not valid.');
++  const v = await visitor(env, req);
++  if (!(await hit(env.DB, 'msg:' + v, LIMITS.message)) || !(await hit(env.DB, 'msg:all', LIMITS.messageAll)))
++    throw httpError(429, 'Too many messages today. Please try again tomorrow.');
++  await env.DB.prepare('INSERT INTO messages (kind, name, email, subject, body, device, page, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
++    .bind(kind, clip(b.name, 80), email, clip(b.subject, 120), message, device, page, now(), now()).run();
++  return { ok: true };
++}
++
++async function postTrack(env, req) {
++  const b = await readJson(req);
++  const ua = req.headers.get('User-Agent') || '';
++  if (/bot|crawl|spider|slurp|headless|preview/i.test(ua)) return { ok: true };
++  let kind, key;
++  if (b.t === 'view') {
++    const p = clip(b.p, 121).toLowerCase().split('?')[0].replace(/\/+$/, '') || '/';
++    if (!PATH.test(p) || p.startsWith('/admin')) throw httpError(400, 'Not a valid page.');
++    kind = 'view';
++    key = p;
++  } else if (b.t === 'click') {
++    const d = clip(b.d, 101).toLowerCase(), s = clip(b.s, 30);
++    if (!SLUG.test(d) || !/^[A-Za-z0-9 .&'-]{1,30}$/.test(s)) throw httpError(400, 'Not a valid click.');
++    kind = 'click';
++    key = d + '|' + s;
++  } else throw httpError(400, 'Unknown event.');
++  const v = await visitor(env, req);
++  if (!(await hit(env.DB, 'trk:' + v, LIMITS.track)) || !(await hit(env.DB, 'trk:all', LIMITS.trackAll))) return { ok: true };
++  await env.DB.prepare('INSERT INTO stats (day, kind, key, n) VALUES (?, ?, ?, 1) ON CONFLICT (day, kind, key) DO UPDATE SET n = n + 1').bind(today(), kind, key).run();
++  return { ok: true };
++}
++
++// ---- team endpoints ----
++async function listMessages(env, who, url) {
++  need(who, 'messages');
++  const status = url.searchParams.get('status') || '';
++  const q = clip(url.searchParams.get('q'), 60).toLowerCase();
++  const where = [], args = [];
++  if (STATUSES.includes(status)) { where.push('status = ?'); args.push(status); }
++  if (q) { where.push("(lower(email) LIKE ? ESCAPE '\\' OR lower(body) LIKE ? ESCAPE '\\' OR lower(coalesce(name,'')) LIKE ? ESCAPE '\\' OR lower(coalesce(device,'')) LIKE ? ESCAPE '\\')"); const like = '%' + q.replace(/[\\%_]/g, '\\$&') + '%'; args.push(like, like, like, like); }
++  const rows = await env.DB.prepare(`SELECT id, kind, name, email, subject, body, device, page, status, note, created_at FROM messages ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY created_at DESC, id DESC LIMIT 100`).bind(...args).all();
++  const counts = await env.DB.prepare('SELECT status, COUNT(*) AS n FROM messages GROUP BY status').all();
++  return { messages: rows.results, counts: Object.fromEntries(counts.results.map((r) => [r.status, r.n])) };
++}
++async function updateMessage(env, who, id, req) {
++  need(who, 'messages');
++  const b = await readJson(req);
++  const sets = [], args = [];
++  if (b.status !== undefined) {
++    if (!STATUSES.includes(b.status)) throw httpError(400, 'Unknown status.');
++    sets.push('status = ?'); args.push(b.status);
++  }
++  if (b.note !== undefined) { sets.push('note = ?'); args.push(clip(b.note, 500)); }
++  if (!sets.length) throw httpError(400, 'Nothing to change.');
++  const r = await env.DB.prepare(`UPDATE messages SET ${sets.join(', ')}, updated_at = ? WHERE id = ?`).bind(...args, now(), id).run();
++  if (!r.meta.changes) throw httpError(404, 'That message no longer exists.');
++  await log(env.DB, who.login, 'message.update', `#${id} ${b.status || 'note'}`);
++  return { ok: true };
++}
++async function deleteMessage(env, who, id) {
++  need(who, 'messages.delete');
++  const r = await env.DB.prepare('DELETE FROM messages WHERE id = ?').bind(id).run();
++  if (!r.meta.changes) throw httpError(404, 'That message no longer exists.');
++  await log(env.DB, who.login, 'message.delete', `#${id}`);
++  return { ok: true };
++}
++async function stats(env, who, url) {
++  need(who, 'stats');
++  const days = Math.min(90, Math.max(1, Number(url.searchParams.get('days')) || 30));
++  const from = new Date(Date.now() - (days - 1) * 86400000).toISOString().slice(0, 10);
++  const q = (sql) => env.DB.prepare(sql).bind(from).all().then((r) => r.results);
++  const [daily, pages, clicks, totals] = await Promise.all([
++    q("SELECT day, SUM(n) AS n FROM stats WHERE kind = 'view' AND day >= ? GROUP BY day ORDER BY day"),
++    q("SELECT key, SUM(n) AS n FROM stats WHERE kind = 'view' AND day >= ? GROUP BY key ORDER BY n DESC LIMIT 20"),
++    q("SELECT key, SUM(n) AS n FROM stats WHERE kind = 'click' AND day >= ? GROUP BY key ORDER BY n DESC LIMIT 20"),
++    q("SELECT kind, SUM(n) AS n FROM stats WHERE day >= ? GROUP BY kind"),
++  ]);
++  return { days, from, daily, pages, clicks, totals: Object.fromEntries(totals.map((r) => [r.kind, r.n])) };
++}
++async function team(env, who) {
++  need(who, 'team');
++  const rows = await env.DB.prepare('SELECT login, role, added_by, added_at FROM admins ORDER BY added_at').all();
++  return { owner: env.GITHUB_OWNER, members: rows.results };
++}
++async function setMember(env, who, login, req) {
++  need(who, 'team');
++  if (!LOGIN.test(login)) throw httpError(400, 'That is not a GitHub username.');
++  if (login.toLowerCase() === String(env.GITHUB_OWNER).toLowerCase()) throw httpError(400, 'The owner always has full access.');
++  const b = await readJson(req);
++  if (!ROLES.includes(b.role)) throw httpError(400, 'Role must be editor or support.');
++  const count = (await env.DB.prepare('SELECT COUNT(*) AS n FROM admins').first()).n;
++  const exists = await env.DB.prepare('SELECT 1 AS x FROM admins WHERE login = ?').bind(login).first();
++  if (!exists && count >= 20) throw httpError(400, 'The team is limited to 20 people.');
++  await env.DB.prepare('INSERT INTO admins (login, role, added_by, added_at) VALUES (?, ?, ?, ?) ON CONFLICT (login) DO UPDATE SET role = excluded.role').bind(login, b.role, who.login, now()).run();
++  await log(env.DB, who.login, 'team.set', `${login} = ${b.role}`);
++  return { ok: true };
++}
++async function removeMember(env, who, login) {
++  need(who, 'team');
++  if (!LOGIN.test(login)) throw httpError(400, 'That is not a GitHub username.');
++  const r = await env.DB.prepare('DELETE FROM admins WHERE login = ?').bind(login).run();
++  if (!r.meta.changes) throw httpError(404, 'That person is not on the team.');
++  await log(env.DB, who.login, 'team.remove', login);
++  return { ok: true };
++}
++async function auditLog(env, who) {
++  need(who, 'audit');
++  const rows = await env.DB.prepare('SELECT at, actor, action, detail FROM audit ORDER BY id DESC LIMIT 100').all();
++  return { entries: rows.results };
++}
++
++export default {
++  async fetch(req, env) {
++    const url = new URL(req.url);
++    const path = url.pathname.replace(/\/+$/, '') || '/';
++    try {
++      const o = req.headers.get('Origin');
++      if (o && !origins(env).includes(o)) throw httpError(403, 'This website is not allowed to use the API.');
++      if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: headers(env, req) });
++      if (path === '/api/health') return reply(env, req, 200, { ok: true });
++      if (!env.DB) throw httpError(503, 'The database is not connected yet.');
++      await ensureSchema(env.DB);
++      const m = req.method;
++      if (path === '/api/message' && m === 'POST') {
++        if (!o) throw httpError(403, 'Use the form on the website.');
++        return reply(env, req, 200, await postMessage(env, req));
++      }
++      if (path === '/api/track' && m === 'POST') {
++        if (!o) throw httpError(403, 'Not allowed.');
++        return reply(env, req, 200, await postTrack(env, req));
++      }
++      if (!path.startsWith('/api/')) throw httpError(404, 'Not found.');
++      const who = await whoAmI(env, req);
++      if (path === '/api/me' && m === 'GET') return reply(env, req, 200, { login: who.login, role: who.role, can: CAN[who.role] });
++      if (path === '/api/messages' && m === 'GET') return reply(env, req, 200, await listMessages(env, who, url));
++      const mm = /^\/api\/messages\/(\d{1,12})$/.exec(path);
++      if (mm && m === 'PATCH') return reply(env, req, 200, await updateMessage(env, who, Number(mm[1]), req));
++      if (mm && m === 'DELETE') return reply(env, req, 200, await deleteMessage(env, who, Number(mm[1])));
++      if (path === '/api/stats' && m === 'GET') return reply(env, req, 200, await stats(env, who, url));
++      if (path === '/api/team' && m === 'GET') return reply(env, req, 200, await team(env, who));
++      const tm = /^\/api\/team\/([^/]{1,40})$/.exec(path);
++      if (tm && m === 'PUT') return reply(env, req, 200, await setMember(env, who, decodeURIComponent(tm[1]), req));
++      if (tm && m === 'DELETE') return reply(env, req, 200, await removeMember(env, who, decodeURIComponent(tm[1])));
++      if (path === '/api/audit' && m === 'GET') return reply(env, req, 200, await auditLog(env, who));
++      throw httpError(404, 'Not found.');
++    } catch (e) {
++      const status = e.status || 500;
++      if (status === 500) console.error('api error', e && e.message);
++      return reply(env, req, status, { error: status === 500 ? 'Something went wrong. Try again.' : e.message });
++    }
++  },
++};
+diff --git a/api/test.mjs b/api/test.mjs
+new file mode 100644
+index 0000000..f1b483f
+--- /dev/null
++++ b/api/test.mjs
+@@ -0,0 +1,104 @@
++// Run with: node --no-warnings api/test.mjs  (Node 22+). Uses an in-memory SQLite database that behaves like D1.
++import worker from './src/index.js';
++import { d1 } from './test/d1-shim.mjs';
++
++const users = { 'owner-token': 'mathewschilongo099', 'editor-token': 'Eddie', 'support-token': 'sam-support', 'nobody-token': 'stranger' };
++const env = {
++  DB: d1(), GITHUB_OWNER: 'mathewschilongo099', GITHUB_REPO: 'SpecGrid',
++  ALLOWED_ORIGINS: 'https://site.example,https://admin.example',
++  fetchImpl: async (u, o) => {
++    const t = String(o.headers.Authorization).replace('Bearer ', '');
++    return users[t] ? { ok: true, json: async () => ({ login: users[t] }) } : { ok: false, json: async () => ({}) };
++  },
++};
++const SITE = 'https://site.example', ADMIN = 'https://admin.example';
++let ip = 1;
++const call = async (method, path, { origin, token, body, ua = 'Mozilla/5.0', raw } = {}) => {
++  const headers = { 'User-Agent': ua, 'CF-Connecting-IP': '10.0.0.' + ip };
++  if (origin) headers.Origin = origin;
++  if (token) headers.Authorization = 'Bearer ' + token;
++  if (body !== undefined) headers['Content-Type'] = 'application/json';
++  const res = await worker.fetch(new Request('https://api.example' + path, { method, headers, body: raw ?? (body === undefined ? undefined : JSON.stringify(body)) }), env);
++  return { status: res.status, body: await res.json().catch(() => null), headers: res.headers };
++};
++let bad = 0, n = 0;
++const check = (name, ok) => { n++; if (!ok) { bad++; console.log('FAIL', name); } };
++const good = { name: 'Ann', email: 'Ann@Example.com', message: 'The battery size is wrong on this page.', kind: 'error', device: 'tecno-spark-40', page: '/smartphones/tecno-spark-40', t: Date.now() - 10000 };
++
++// health, CORS
++let r = await call('GET', '/api/health'); check('health ok', r.status === 200 && r.body.ok);
++r = await call('GET', '/api/health', { origin: 'https://evil.example' }); check('unknown origin refused', r.status === 403);
++r = await call('OPTIONS', '/api/message', { origin: SITE }); check('preflight ok', r.status === 204 && r.headers.get('Access-Control-Allow-Origin') === SITE);
++r = await call('GET', '/api/health', { origin: SITE }); check('cors header only for allowed origin', r.headers.get('Access-Control-Allow-Origin') === SITE && !r.headers.get('Access-Control-Allow-Origin').includes('*'));
++
++// public message
++r = await call('POST', '/api/message', { body: good }); check('message needs an origin', r.status === 403);
++r = await call('POST', '/api/message', { origin: SITE, body: good }); check('message stored', r.status === 200 && r.body.ok);
++const row = env.DB.raw.prepare('SELECT * FROM messages').get(); check('message normalised', row.email === 'ann@example.com' && row.kind === 'error' && row.status === 'new' && row.device === 'tecno-spark-40');
++for (const [name, patch] of [['bad email', { email: 'nope' }], ['injection email', { email: 'a"b@x.com' }], ['short message', { message: 'hi' }], ['bad device', { device: 'A B' }], ['bad page', { page: 'javascript:1' }]]) {
++  const c = env.DB.raw.prepare('SELECT COUNT(*) n FROM messages').get().n; r = await call('POST', '/api/message', { origin: SITE, body: { ...good, ...patch } });
++  check('refused: ' + name, r.status === 400 && env.DB.raw.prepare('SELECT COUNT(*) n FROM messages').get().n === c);
++}
++let c = env.DB.raw.prepare('SELECT COUNT(*) n FROM messages').get().n;
++r = await call('POST', '/api/message', { origin: SITE, body: { ...good, hp: 'http://spam' } }); check('honeypot silently dropped', r.status === 200 && env.DB.raw.prepare('SELECT COUNT(*) n FROM messages').get().n === c);
++r = await call('POST', '/api/message', { origin: SITE, body: { ...good, t: Date.now() } }); check('instant submit silently dropped', r.status === 200 && env.DB.raw.prepare('SELECT COUNT(*) n FROM messages').get().n === c);
++r = await call('POST', '/api/message', { origin: SITE, raw: 'x'.repeat(9000) }); check('oversized body refused', r.status === 413);
++r = await call('POST', '/api/message', { origin: SITE, raw: '{bad' }); check('bad json refused', r.status === 400);
++ip = 77; let last; for (let i = 0; i < 7; i++) last = await call('POST', '/api/message', { origin: SITE, body: good }); check('rate limit per visitor', last.status === 429);
++ip = 78; r = await call('POST', '/api/message', { origin: SITE, body: good }); check('other visitor still allowed', r.status === 200);
++r = await call('POST', '/api/message', { origin: SITE, body: { ...good, message: '<script>alert(1)</script> hello there' } }); check('html stored as text (escaped on display)', r.status === 200);
++
++// tracking
++ip = 5;
++for (const p of ['/smartphones/tecno-spark-40', '/smartphones/tecno-spark-40/?utm=1', '/']) await call('POST', '/api/track', { origin: SITE, body: { t: 'view', p } });
++await call('POST', '/api/track', { origin: SITE, body: { t: 'click', d: 'tecno-spark-40', s: 'Amazon' } });
++await call('POST', '/api/track', { origin: SITE, ua: 'Googlebot/2.1', body: { t: 'view', p: '/' } });
++r = await call('POST', '/api/track', { origin: SITE, body: { t: 'view', p: '/admin/x' } }); check('admin path not tracked', r.status === 400);
++r = await call('POST', '/api/track', { origin: SITE, body: { t: 'view', p: '<script>' } }); check('bad path refused', r.status === 400);
++r = await call('POST', '/api/track', { origin: SITE, body: { t: 'click', d: 'x', s: '<b>' } }); check('bad click refused', r.status === 400);
++r = await call('POST', '/api/track', { origin: SITE, body: { t: 'nope' } }); check('unknown event refused', r.status === 400);
++const views = env.DB.raw.prepare("SELECT key, n FROM stats WHERE kind='view' ORDER BY key").all();
++check('views merged, bots skipped', JSON.stringify(views) === JSON.stringify([{ key: '/', n: 1 }, { key: '/smartphones/tecno-spark-40', n: 2 }]));
++const cols = env.DB.raw.prepare("PRAGMA table_info(stats)").all().map((x) => x.name).join(); check('no personal data columns in stats', cols === 'day,kind,key,n');
++check('ip never stored', !JSON.stringify(env.DB.raw.prepare('SELECT * FROM messages').all()).includes('10.0.0.') && !JSON.stringify(env.DB.raw.prepare('SELECT * FROM limits').all()).includes('10.0.0.'));
++
++// team endpoints: auth
++r = await call('GET', '/api/me', { origin: ADMIN }); check('no token = 401', r.status === 401);
++r = await call('GET', '/api/me', { origin: ADMIN, token: 'wrong-token' }); check('bad token = 401', r.status === 401);
++r = await call('GET', '/api/me', { origin: ADMIN, token: 'nobody-token' }); check('stranger = 403', r.status === 403);
++r = await call('GET', '/api/me', { origin: ADMIN, token: 'owner-token' }); check('owner recognised', r.body.role === 'owner' && r.body.can.includes('team'));
++r = await call('GET', '/api/messages', { origin: ADMIN, token: 'nobody-token' }); check('stranger cannot read messages', r.status === 403);
++
++// team management
++r = await call('PUT', '/api/team/Eddie', { origin: ADMIN, token: 'owner-token', body: { role: 'editor' } }); check('owner adds editor', r.status === 200);
++r = await call('PUT', '/api/team/sam-support', { origin: ADMIN, token: 'owner-token', body: { role: 'support' } }); check('owner adds support', r.status === 200);
++r = await call('PUT', '/api/team/x', { origin: ADMIN, token: 'owner-token', body: { role: 'owner' } }); check('cannot grant owner role', r.status === 400);
++r = await call('PUT', '/api/team/bad%20name', { origin: ADMIN, token: 'owner-token', body: { role: 'editor' } }); check('bad username refused', r.status === 400);
++r = await call('PUT', '/api/team/mathewschilongo099', { origin: ADMIN, token: 'owner-token', body: { role: 'support' } }); check('owner cannot be demoted', r.status === 400);
++r = await call('PUT', '/api/team/Eve', { origin: ADMIN, token: 'editor-token', body: { role: 'editor' } }); check('editor cannot manage team', r.status === 403);
++r = await call('PUT', '/api/team/Eve', { origin: ADMIN, token: 'support-token', body: { role: 'editor' } }); check('support cannot manage team', r.status === 403);
++r = await call('GET', '/api/team', { origin: ADMIN, token: 'owner-token' }); check('team list', r.body.members.length === 2 && r.body.owner === 'mathewschilongo099');
++r = await call('GET', '/api/me', { origin: ADMIN, token: 'editor-token' }); check('editor role case-insensitive', r.body.role === 'editor');
++
++// messages by role
++r = await call('GET', '/api/messages', { origin: ADMIN, token: 'support-token' }); check('support reads messages', r.status === 200 && r.body.messages.length >= 2 && r.body.counts.new >= 2);
++const id = r.body.messages[0].id;
++r = await call('GET', '/api/messages?status=resolved', { origin: ADMIN, token: 'support-token' }); check('status filter', r.body.messages.length === 0);
++r = await call('GET', '/api/messages?q=battery', { origin: ADMIN, token: 'support-token' }); check('search finds text', r.body.messages.length >= 1);
++r = await call('GET', '/api/messages?q=%25', { origin: ADMIN, token: 'support-token' }); check('wildcard is literal', r.body.messages.length === 0);
++r = await call('PATCH', '/api/messages/' + id, { origin: ADMIN, token: 'support-token', body: { status: 'resolved', note: 'Fixed' } }); check('support resolves', r.status === 200);
++r = await call('PATCH', '/api/messages/' + id, { origin: ADMIN, token: 'support-token', body: { status: 'bogus' } }); check('bad status refused', r.status === 400);
++r = await call('PATCH', '/api/messages/99999', { origin: ADMIN, token: 'support-token', body: { status: 'read' } }); check('missing message 404', r.status === 404);
++r = await call('DELETE', '/api/messages/' + id, { origin: ADMIN, token: 'support-token' }); check('support cannot delete', r.status === 403);
++r = await call('GET', '/api/stats', { origin: ADMIN, token: 'support-token' }); check('support cannot see stats', r.status === 403);
++r = await call('GET', '/api/stats', { origin: ADMIN, token: 'editor-token' }); check('editor sees stats', r.status === 200 && r.body.totals.view === 3 && r.body.totals.click === 1 && r.body.pages[0].key === '/smartphones/tecno-spark-40' && r.body.clicks[0].key === 'tecno-spark-40|Amazon');
++r = await call('DELETE', '/api/messages/' + id, { origin: ADMIN, token: 'editor-token' }); check('editor deletes', r.status === 200);
++r = await call('GET', '/api/audit', { origin: ADMIN, token: 'editor-token' }); check('editor cannot read audit', r.status === 403);
++r = await call('GET', '/api/audit', { origin: ADMIN, token: 'owner-token' }); check('audit records changes', r.body.entries.some((e) => e.action === 'team.set') && r.body.entries.some((e) => e.action === 'message.delete' && e.actor === 'Eddie'));
++r = await call('DELETE', '/api/team/Eddie', { origin: ADMIN, token: 'owner-token' }); check('owner removes member', r.status === 200);
++r = await call('GET', '/api/me', { origin: ADMIN, token: 'editor-token' }); check('removed member loses access', r.status === 403);
++r = await call('DELETE', '/api/team/Eddie', { origin: ADMIN, token: 'owner-token' }); check('removing twice is 404', r.status === 404);
++r = await call('GET', '/api/nothing', { origin: ADMIN, token: 'owner-token' }); check('unknown route 404', r.status === 404);
++const noDb = await worker.fetch(new Request('https://api.example/api/me'), { ...env, DB: undefined }); check('no database = clear 503', noDb.status === 503);
++console.log(`${n - bad}/${n} backend checks passed`);
++process.exit(bad ? 1 : 0);
+diff --git a/api/test/d1-shim.mjs b/api/test/d1-shim.mjs
+new file mode 100644
+index 0000000..bdb6ccf
+--- /dev/null
++++ b/api/test/d1-shim.mjs
+@@ -0,0 +1,14 @@
++import { DatabaseSync } from 'node:sqlite';
++
++// An in-memory SQLite database with the small part of the D1 interface the Worker uses.
++export function d1() {
++  const db = new DatabaseSync(':memory:');
++  const stmt = (sql, args = []) => ({
++    bind: (...a) => stmt(sql, a),
++    run: async () => { const r = db.prepare(sql).run(...args); return { meta: { changes: Number(r.changes) } }; },
++    first: async () => db.prepare(sql).get(...args) ?? null,
++    all: async () => ({ results: db.prepare(sql).all(...args).map((r) => ({ ...r })) }),
++    _sql: sql,
++  });
++  return { prepare: (s) => stmt(s), batch: async (list) => { for (const s of list) db.exec(s._sql); return []; }, raw: db };
++}
+diff --git a/api/test/server.mjs b/api/test/server.mjs
+new file mode 100644
+index 0000000..69d46a1
+--- /dev/null
++++ b/api/test/server.mjs
+@@ -0,0 +1,25 @@
++// Local test server for the browser tests: the real Worker code on an in-memory database, with a fake GitHub.
++import http from 'node:http';
++import worker from '../src/index.js';
++import { d1 } from './d1-shim.mjs';
++
++const users = { x: 'mathewschilongo099', 'editor-token': 'Eddie', 'support-token': 'sam-support', 'nobody-token': 'stranger' };
++const env = {
++  DB: d1(), GITHUB_OWNER: 'mathewschilongo099', GITHUB_REPO: 'SpecGrid',
++  ALLOWED_ORIGINS: 'http://localhost:8765,http://localhost:8766',
++  fetchImpl: async (_u, o) => {
++    const t = String(o.headers.Authorization).replace('Bearer ', '');
++    return users[t] ? { ok: true, json: async () => ({ login: users[t] }) } : { ok: false, json: async () => ({}) };
++  },
++};
++http.createServer(async (req, res) => {
++  const chunks = [];
++  for await (const c of req) chunks.push(c);
++  const body = Buffer.concat(chunks);
++  const headers = new Headers();
++  for (const [k, v] of Object.entries(req.headers)) if (typeof v === 'string') headers.set(k, v);
++  headers.set('CF-Connecting-IP', '10.1.1.' + (1 + (Number(req.headers['x-test-ip']) || 0)));
++  const r = await worker.fetch(new Request('http://api.test' + req.url, { method: req.method, headers, body: ['GET', 'HEAD'].includes(req.method) || !body.length ? undefined : body }), env);
++  res.writeHead(r.status, Object.fromEntries(r.headers));
++  res.end(Buffer.from(await r.arrayBuffer()));
++}).listen(Number(process.argv[2] || 8790));
+diff --git a/api/wrangler.jsonc b/api/wrangler.jsonc
+new file mode 100644
+index 0000000..6a92f5b
+--- /dev/null
++++ b/api/wrangler.jsonc
+@@ -0,0 +1,17 @@
++{
++  // Backend for SpecGrid: contact messages, privacy-friendly page counts and team roles.
++  // Deployed as its own Worker. Needs a D1 database: see docs/backend.md.
++  "name": "specgrid-api",
++  "main": "src/index.js",
++  "compatibility_date": "2026-08-01",
++  "vars": {
++    "GITHUB_OWNER": "mathewschilongo099",
++    "GITHUB_REPO": "SpecGrid",
++    // Web addresses allowed to call the API from a browser, separated by commas. No trailing slash.
++    "ALLOWED_ORIGINS": "https://specgrid.specgrid.workers.dev,https://specgrid-admin.specgrid.workers.dev"
++  },
++  "d1_databases": [
++    { "binding": "DB", "database_name": "specgrid", "database_id": "REPLACE_WITH_YOUR_D1_DATABASE_ID" }
++  ],
++  "previews": {}
++}
+diff --git a/docs/backend.md b/docs/backend.md
+new file mode 100644
+index 0000000..02ac80c
+--- /dev/null
++++ b/docs/backend.md
+@@ -0,0 +1,32 @@
++# Backend setup (messages, visit counts, team roles)
++
++The backend is optional. Without it the site and dashboard work as before. It adds:
++- a contact form and "Report an error" form on the site, with a Messages inbox in the dashboard;
++- page-view and buy-button counts (no cookies, no IP addresses stored, "Do Not Track" respected);
++- team roles: owner, editor, support.
++
++It is one Cloudflare Worker (`api/`) and one free D1 database. The tables create themselves on first use.
++
++## Steps (all in a browser)
++1. Cloudflare dashboard, Storage & Databases, D1, Create database. Name it `specgrid`. Copy the database ID.
++2. In GitHub, open `api/wrangler.jsonc`, replace `REPLACE_WITH_YOUR_D1_DATABASE_ID` with that ID and commit.
++3. Cloudflare dashboard, Workers & Pages, Create, import the `SpecGrid` repository. Name the Worker `specgrid-api`, set the root directory to `api`, and keep the default deploy command (`npx wrangler deploy`).
++4. Open `https://specgrid-api.<your-subdomain>.workers.dev/api/health`. It should show `{"ok":true}`.
++5. If your public site or admin addresses differ from the ones in `api/wrangler.jsonc` (`ALLOWED_ORIGINS`), edit them there. If the Worker has another address, paste it in the admin under Support & contact.
++6. In the admin, Support & contact: paste the backend address and save. The site then shows the contact form and starts counting visits.
++7. Optional: in the Worker settings add a secret called `IP_SALT` (any long random text) to strengthen the daily visitor hash.
++
++## Roles
++- Owner: the GitHub account that owns the repository. Everything, including the team.
++- Editor: messages and visit numbers.
++- Support: messages only (cannot delete).
++
++Roles control the backend only. They do not limit changes to devices, pages and settings, which are saved to GitHub: anyone whose token can write to the repository can change those. Support and editor staff can log in with a GitHub token that has no repository access.
++
++## Limits
++- Visit numbers are page views, not unique visitors.
++- No email notifications. New messages show on the dashboard.
++- Messages are stored until you delete them. Tell visitors how you use their email (see your Privacy Policy page).
++
++## Tests
++`node --no-warnings api/test.mjs` runs the backend checks on an in-memory database.
+diff --git a/src/layouts/Base.astro b/src/layouts/Base.astro
+index 6cf3df1..c18da80 100644
+--- a/src/layouts/Base.astro
++++ b/src/layouts/Base.astro
+@@ -42,12 +42,15 @@ const extraNav = (cfg.navLinks ?? []).filter((l) => l.label && safe(l.href)).sli
+ const footerPages = ((pagesData as { pages?: { slug: string; title: string; status: string }[] }).pages ?? [])
+   .filter((p) => p.status === 'published')
+   .map((p) => ({ label: p.title, href: `/p/${p.slug}` }));
++// Address of the SpecGrid backend (contact form and visit counts), set in the admin under Support & contact.
++const backendRaw = String((admin as { backend?: { url?: string } }).backend?.url ?? '').trim().replace(/\/+$/, '');
++const backend = /^https:\/\/[a-z0-9.-]+\.[a-z]{2,}$/i.test(backendRaw) ? backendRaw : '';
+ const contactEmail = ((admin as { contact?: { email?: string } }).contact?.email ?? '').trim();
+ const contactOk = /^[^\s@<>"'()\\,;:]+@[^\s@<>"'()\\,;:]+\.[^\s@<>"'()\\,;:]+$/.test(contactEmail) && contactEmail.length <= 120;
+ const footerLinks = [
+   ...footerPages,
+   ...(cfg.footerLinks ?? []).filter((l) => l.label && safe(l.href)),
+-  ...(contactOk ? [{ label: 'Contact', href: `mailto:${contactEmail}` }] : []),
++  ...(backend ? [{ label: 'Contact', href: '/contact' }] : contactOk ? [{ label: 'Contact', href: `mailto:${contactEmail}` }] : []),
+ ];
+ const social = (cfg.appearance?.social ?? []).filter((s) => s.label && /^https:\/\/\S+$/i.test(s.url));
+ const look = cfg.appearance ?? {};
+@@ -103,6 +106,26 @@ const menu = (Object.keys(CATEGORIES) as Category[]).map((key) => {
+     {canonical && <meta property="og:url" content={canonical} />}
+     {ogImage && <meta property="og:image" content={ogImage} />}
+     {accentCss && <style set:html={accentCss}></style>}
++    {backend && (
++      <script is:inline define:vars={{ api: backend }}>
++        (function () {
++          try {
++            if (navigator.doNotTrack === '1') return;
++            var url = api + '/api/track';
++            var send = function (b) {
++              var d = JSON.stringify(b);
++              if (navigator.sendBeacon) navigator.sendBeacon(url, new Blob([d], { type: 'text/plain' }));
++              else fetch(url, { method: 'POST', body: d, keepalive: true, headers: { 'Content-Type': 'text/plain' } });
++            };
++            send({ t: 'view', p: location.pathname });
++            document.addEventListener('click', function (e) {
++              var a = e.target.closest && e.target.closest('[data-buy]');
++              if (a) send({ t: 'click', d: a.dataset.device, s: a.dataset.buy });
++            });
++          } catch (e) {}
++        })();
++      </script>
++    )}
+     {analyticsToken && (
+       <script is:inline defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon={JSON.stringify({ token: analyticsToken })}></script>
+     )}
+diff --git a/src/pages/[category]/[slug].astro b/src/pages/[category]/[slug].astro
+index 941932c..c933b0f 100644
+--- a/src/pages/[category]/[slug].astro
++++ b/src/pages/[category]/[slug].astro
+@@ -31,11 +31,14 @@ const buy = ((admin as { affiliates?: Record<string, { store: string; url: strin
+   (b) => b.store && /^https?:\/\//i.test(b.url),
+ );
+ 
+-const adm = admin as { affiliateNote?: string; contact?: { email?: string } };
++const adm = admin as { affiliateNote?: string; contact?: { email?: string }; backend?: { url?: string } };
++const hasBackend = /^https:\/\/[a-z0-9.-]+\.[a-z]{2,}\/?$/i.test(String(adm.backend?.url ?? '').trim());
+ const buyNote = (adm.affiliateNote ?? '').trim() || 'We may earn a commission when you buy through these links. It does not change the price you pay.';
+ const reportEmail = (adm.contact?.email ?? '').trim();
+ const reportOk = /^[^\s@<>"'()\\,;:]+@[^\s@<>"'()\\,;:]+\.[^\s@<>"'()\\,;:]+$/.test(reportEmail) && reportEmail.length <= 120;
+-const reportHref = reportOk
++const reportHref = hasBackend
++  ? `/contact?type=error&device=${encodeURIComponent(slug)}&page=${encodeURIComponent(Astro.url.pathname)}`
++  : reportOk
+   ? `mailto:${reportEmail}?subject=${encodeURIComponent(`Spec error: ${d.name}`)}&body=${encodeURIComponent(`Device: ${d.name}\nPage: ${Astro.url.pathname}\n\nWhat is wrong:\n`)}`
+   : '';
+ 
+@@ -199,7 +202,7 @@ const jsonLd = [
+             <p class="buy-title">Where to buy</p>
+             <div class="buy-links">
+               {buy.map((b) => (
+-                <a class="btn buy-btn" href={b.url} target="_blank" rel="sponsored nofollow noopener">Buy on {b.store}</a>
++                <a class="btn buy-btn" href={b.url} target="_blank" rel="sponsored nofollow noopener" data-buy={b.store} data-device={slug}>Buy on {b.store}</a>
+               ))}
+             </div>
+             <p class="muted buy-note">{buyNote}</p>
+diff --git a/src/pages/contact.astro b/src/pages/contact.astro
+new file mode 100644
+index 0000000..f5c1a17
+--- /dev/null
++++ b/src/pages/contact.astro
+@@ -0,0 +1,67 @@
++---
++import Base from '../layouts/Base.astro';
++import admin from '../data/admin.json';
++
++const cfg = admin as { backend?: { url?: string }; contact?: { email?: string; note?: string } };
++const raw = String(cfg.backend?.url ?? '').trim().replace(/\/+$/, '');
++const backend = /^https:\/\/[a-z0-9.-]+\.[a-z]{2,}$/i.test(raw) ? raw : '';
++const note = cfg.contact?.note ?? '';
++---
++
++<Base title="Contact us" description="Send a message or report an error on a device page.">
++  <section class="page-head container">
++    <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><span>Contact</span></nav>
++    <h1 id="c-title">Contact us</h1>
++    {note && <p class="muted">{note}</p>}
++  </section>
++  <section class="container prose">
++    {backend ? (
++      <form id="contact-form" data-api={backend} novalidate>
++        <p id="c-about" class="muted" hidden></p>
++        <label>Your name (optional)<input name="name" maxlength="80" autocomplete="name" /></label>
++        <label>Your email<input name="email" type="email" maxlength="120" autocomplete="email" required /></label>
++        <label>Subject (optional)<input name="subject" maxlength="120" /></label>
++        <label>Message<textarea name="message" rows="6" maxlength="2000" required></textarea></label>
++        <div style="position:absolute;left:-9999px" aria-hidden="true"><label>Leave empty<input name="hp" tabindex="-1" autocomplete="off" /></label></div>
++        <p class="muted">We use your email only to reply. We do not store your IP address.</p>
++        <p id="c-status" role="status"></p>
++        <button class="btn" type="submit">Send message</button>
++      </form>
++    ) : (
++      <p>The contact form is not available right now. {cfg.contact?.email ? <>Email us at <a href={`mailto:${cfg.contact.email}`}>{cfg.contact.email}</a>.</> : null}</p>
++    )}
++  </section>
++</Base>
++
++<script is:inline>
++  (function () {
++    var f = document.getElementById('contact-form');
++    if (!f) return;
++    var q = new URLSearchParams(location.search), device = (q.get('device') || '').toLowerCase().slice(0, 101), page = (q.get('page') || '').toLowerCase().slice(0, 121);
++    var kind = q.get('type') === 'error' ? 'error' : 'contact';
++    if (kind === 'error') {
++      document.getElementById('c-title').textContent = 'Report an error';
++      var about = document.getElementById('c-about');
++      about.textContent = 'About: ' + (device || page || 'this page') + '. Please say what is wrong and, if you can, what it should say.';
++      about.hidden = false;
++    }
++    var opened = Date.now(), status = document.getElementById('c-status'), btn = f.querySelector('button');
++    f.addEventListener('submit', function (e) {
++      e.preventDefault();
++      var d = new FormData(f), email = String(d.get('email') || '').trim(), msg = String(d.get('message') || '').trim();
++      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { status.textContent = 'Enter a valid email address.'; return; }
++      if (msg.length < 10) { status.textContent = 'Please write a little more.'; return; }
++      btn.disabled = true; status.textContent = 'Sending…';
++      fetch(f.dataset.api + '/api/message', {
++        method: 'POST',
++        headers: { 'Content-Type': 'application/json' },
++        body: JSON.stringify({ name: d.get('name'), email: email, subject: d.get('subject'), message: msg, hp: d.get('hp'), t: opened, kind: kind, device: device, page: page }),
++      }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, j: j }; }); })
++        .then(function (r) {
++          if (r.ok) { f.reset(); status.textContent = 'Thank you. Your message was sent.'; }
++          else { status.textContent = (r.j && r.j.error) || 'Could not send. Please try again.'; btn.disabled = false; }
++        })
++        .catch(function () { status.textContent = 'Could not send. Check your connection and try again.'; btn.disabled = false; });
++    });
++  })();
++</script>
+-- 
+2.43.0
+

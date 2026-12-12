@@ -1,0 +1,39 @@
+name: Apply backend patch
+on:
+  push:
+    branches: [apply-backend]
+    paths: ['specgrid-backend.patch']
+permissions:
+  contents: write
+  pull-requests: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: apply-backend
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Apply the patch on top of main
+        run: |
+          git config user.name "Claude"
+          git config user.email "noreply@anthropic.com"
+          cp specgrid-backend.patch /tmp/backend.patch
+          git checkout -B feature/backend origin/main
+          git am -3 /tmp/backend.patch
+      - name: Check the result
+        run: |
+          node --check admin-app/public/app.js
+          node --no-warnings api/test.mjs
+          node scripts/validate.mjs
+      - name: Push the branch
+        run: git push --force origin feature/backend
+      - name: Open the pull request
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh pr create --base main --head feature/backend --title "Backend: messages, visit counts and team roles" --body "Adds the optional backend (Cloudflare Worker and D1 database in api/), the Messages inbox, Team and roles, visit counts, the contact form and Report an error form. See docs/backend.md."
