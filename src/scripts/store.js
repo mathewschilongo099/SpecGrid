@@ -1,6 +1,7 @@
 const KEY = 'specgrid:compare';
 // Set in the admin dashboard and written onto the page by src/layouts/Base.astro.
-export const MAX_ITEMS = Number(document.documentElement.dataset.compareMax) || 4;
+// At most 3 devices fit side by side on a phone, so the limit never goes above 3.
+export const MAX_ITEMS = Math.min(3, Number(document.documentElement.dataset.compareMax) || 3);
 
 export function getList() {
   try {

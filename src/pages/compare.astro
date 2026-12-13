@@ -2,7 +2,7 @@
 import Base from '../layouts/Base.astro';
 import admin from '../data/admin.json';
 
-const max = Math.min(6, Math.max(2, Number((admin as { compareLimit?: number }).compareLimit) || 4));
+const max = Math.min(3, Math.max(2, Number((admin as { compareLimit?: number }).compareLimit) || 3));
 ---
 
 <Base
@@ -11,7 +11,7 @@ const max = Math.min(6, Math.max(2, Number((admin as { compareLimit?: number }).
 >
   <section class="page-head container">
     <h1>Compare devices</h1>
-    <p class="lede">Pick up to {max} devices. Winners are highlighted per spec, and a weighted score ranks them for gaming, camera, battery or value.</p>
+    <p class="lede">Pick 2 to {max} devices. Winners are highlighted per spec, and a weighted score ranks them for gaming, camera, battery or value.</p>
   </section>
 
   <section class="container">
@@ -28,6 +28,7 @@ const max = Math.min(6, Math.max(2, Number((admin as { compareLimit?: number }).
   <script>
     import { getList, setList, MAX_ITEMS } from '../scripts/store.js';
     import { loadIndex, esc } from '../scripts/data.js';
+    import { compactSpecs } from '../lib/compact';
 
     const $ = (id) => document.getElementById(id);
     let data = null;
@@ -128,36 +129,44 @@ const max = Math.min(6, Math.max(2, Number((admin as { compareLimit?: number }).
       const wins = devs.map(() => 0);
       let body = '';
 
-      for (const group of data.groups) {
-        if (group === 'Price') continue; // source prices are often in another currency
-        let rows = '';
-        const shown = new Set();
-        for (const def of data.metrics) {
-          if (def.group !== group || !def.categories.some((c) => cats.has(c))) continue;
-          const vals = devs.map((d) => d.metrics[def.key]);
-          const nums = vals.filter((v) => typeof v === 'number');
-          if (!nums.length) continue;
-          let best = null;
-          if (def.better && nums.length > 1 && new Set(nums).size > 1) {
-            best = def.better === 'higher' ? Math.max(...nums) : Math.min(...nums);
-          }
-          shown.add(def.label.toLowerCase());
-          rows += `<tr class="${sameRow(vals.map((v) => fmt(def, v)))}"><th scope="row">${esc(def.label)}</th>${vals
-            .map((v, i) => {
-              const isBest = best !== null && v === best;
-              if (isBest) wins[i]++;
-              return `<td class="${isBest ? 'best' : ''}">${esc(fmt(def, v))}</td>`;
-            })
-            .join('')}</tr>`;
+      // Numbers first, with the best value highlighted in each row.
+      let numeric = '';
+      for (const def of data.metrics) {
+        if (def.group === 'Price' || !def.categories.some((c) => cats.has(c))) continue; // source prices are often in another currency
+        const vals = devs.map((d) => d.metrics[def.key]);
+        const nums = vals.filter((v) => typeof v === 'number');
+        if (!nums.length) continue;
+        let best = null;
+        if (def.better && nums.length > 1 && new Set(nums).size > 1) {
+          best = def.better === 'higher' ? Math.max(...nums) : Math.min(...nums);
         }
+        numeric += `<tr class="${sameRow(vals.map((v) => fmt(def, v)))}"><th scope="row">${esc(def.label)}</th>${vals
+          .map((v, i) => {
+            const isBest = best !== null && v === best;
+            if (isBest) wins[i]++;
+            return `<td class="${isBest ? 'best' : ''}">${esc(fmt(def, v))}</td>`;
+          })
+          .join('')}</tr>`;
+      }
+      if (numeric) body += `<tr class="grp"><th colspan="${devs.length + 1}">Key numbers</th></tr>${numeric}`;
+
+      // Then the short, cleaned spec lines (the same ones shown on each device page). Rows already covered by a number above are skipped.
+      const SKIP = new Set(['Battery/Capacity', 'Battery/Charging', 'Body/Weight']);
+      const per = devs.map((d) => compactSpecs(d.category, d.specs, d.metrics));
+      const order = [];
+      per.forEach((groups) => groups.forEach((g) => order.includes(g.group) || order.push(g.group)));
+      for (const group of order) {
         const labels = [];
-        devs.forEach((d) => Object.keys(d.specs[group] || {}).forEach((l) => labels.includes(l) || labels.push(l)));
+        per.forEach((groups) => {
+          const g = groups.find((x) => x.group === group);
+          if (g) g.rows.forEach(([l]) => labels.includes(l) || SKIP.has(`${group}/${l}`) || labels.push(l));
+        });
+        let rows = '';
         for (const l of labels) {
-          // A spec line that repeats a number row above (same label, or "Size" for screen size) is left out.
-          if (shown.has(l.toLowerCase()) || (l === 'Size' && shown.has('screen size'))) continue;
-          const cells = devs.map((d) => {
-            const v = (d.specs[group] || {})[l];
-            return v === undefined ? '—' : tidy(val(v));
+          const cells = per.map((groups) => {
+            const g = groups.find((x) => x.group === group);
+            const row = g && g.rows.find((r) => r[0] === l);
+            return row ? row[1] : '—';
           });
           rows += `<tr class="${sameRow(cells)}"><th scope="row">${esc(l)}</th>${cells.map((c) => `<td style="white-space:pre-line">${esc(c)}</td>`).join('')}</tr>`;
         }
@@ -189,10 +198,12 @@ const max = Math.min(6, Math.max(2, Number((admin as { compareLimit?: number }).
         <p class="muted" style="font-size:13px;margin-top:10px">${used ? `Score uses ${used} metric${used === 1 ? '' : 's'} that every selected device has.` : 'Not enough shared numeric specs to score these devices yet.'}</p>`;
 
       const head = `<thead><tr><th></th>${devs
-        .map((d) => `<th scope="col"><a href="/${d.category}/${esc(d.slug)}">${esc(d.name)}</a><span>${priceLabel(d)}</span></th>`)
+        .map(
+          (d) => `<th scope="col"><a href="/${d.category}/${esc(d.slug)}">${d.image ? `<img class="cmp-img" src="${esc(d.image)}" alt="" loading="lazy">` : ''}<span class="cmp-name">${esc(d.name)}</span></a><span>${priceLabel(d)}</span><button type="button" class="cmp-x" data-remove="${esc(d.slug)}" aria-label="Remove ${esc(d.name)}">×</button></th>`,
+        )
         .join('')}</tr></thead>`;
 
-      return `${tabs}${cards}<div class="table-wrap ${showDiff ? 'hl' : ''}"><table class="cmp" style="min-width:${120 + devs.length * 150}px">${head}<tbody>${body}</tbody></table></div>`;
+      return `${tabs}${cards}<div class="table-wrap ${showDiff ? 'hl' : ''}"><table class="cmp" style="min-width:${96 + devs.length * 140}px">${head}<tbody>${body}</tbody></table></div>`;
     }
 
     function render() {
@@ -200,7 +211,7 @@ const max = Math.min(6, Math.max(2, Number((admin as { compareLimit?: number }).
       selected = selected.filter((s) => map[s]).slice(0, MAX_ITEMS);
       const devs = selected.map((s) => map[s]);
       setList(selected);
-      history.replaceState(null, '', selected.length ? `?d=${selected.join(',')}` : location.pathname);
+      history.replaceState(null, '', selected.length ? `?devices=${selected.join(',')}` : location.pathname);
       renderPicked(devs);
       $('result').innerHTML = devs.length < 2 ? emptyState(devs) : table(devs);
     }
@@ -242,7 +253,8 @@ const max = Math.min(6, Math.max(2, Number((admin as { compareLimit?: number }).
     (async () => {
       try {
         data = await loadIndex();
-        const q = new URLSearchParams(location.search).get('d');
+        const sp = new URLSearchParams(location.search);
+        const q = sp.get('devices') || sp.get('d');
         selected = q ? q.split(',').filter(Boolean) : getList();
         render();
       } catch {
