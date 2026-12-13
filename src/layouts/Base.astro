@@ -222,7 +222,6 @@ const menu = (Object.keys(CATEGORIES) as Category[]).map((key) => {
     <footer class="site-footer">
       <div class="container">
         <span>© {new Date().getFullYear()} {siteName}. {footerText}</span>
-        <span>Specs can contain errors. Verify with the manufacturer before buying.</span>
         {(footerLinks.length > 0 || social.length > 0) && (
           <nav class="foot-links" aria-label="Footer">
             {footerLinks.map((l) => <a href={l.href}>{l.label}</a>)}
