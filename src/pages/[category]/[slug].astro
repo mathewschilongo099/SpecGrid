@@ -1,5 +1,6 @@
 ---
 import Base from '../../layouts/Base.astro';
+import Placeholder from '../../components/Placeholder.astro';
 import '../../styles/analysis.css';
 import '../../styles/specs.css';
 import admin from '../../data/admin.json';
@@ -43,12 +44,19 @@ const reportHref = hasBackend
   ? `mailto:${reportEmail}?subject=${encodeURIComponent(`Spec error: ${d.name}`)}&body=${encodeURIComponent(`Device: ${d.name}\nPage: ${Astro.url.pathname}\n\nWhat is wrong:\n`)}`
   : '';
 
-const subline = [
-  `Released ${releaseLabel(d.released)}`,
-  typeof d.metrics.priceUSD === 'number' ? `${fmtPrice(d.metrics.priceUSD)} at launch` : null,
-]
-  .filter(Boolean)
-  .join(' · ');
+// Short spec table: about 8 groups, one short line per row (see src/lib/compact.ts).
+const sections = compactSpecs(d.category, d.specs as Record<string, Record<string, unknown>>, d.metrics);
+
+// Four quick-spec pills for the header: display, chipset, memory, battery (from the short spec table).
+const cell = (g: string, k: string) => sections.find((x) => x.group === g)?.rows.find((r) => r[0] === k)?.[1] ?? '';
+const pills = [
+  ['Display', [cell('Display', 'Size').split(',')[0], cell('Display', 'Type').split(',')[0]].filter(Boolean).join(' ')],
+  ['Chipset', cell('Platform', 'Chipset')],
+  ['RAM / Storage', cell('Memory', 'Internal').replace(/ storage/, '').replace(/ RAM/, ' RAM')],
+  ['Battery', cell('Battery', 'Capacity').replace(/ \(.*\)/, '')],
+].filter((p) => p[1]);
+const quick = pills.length >= 2 ? pills.map(([label, value]) => ({ label, value })) : tiles;
+
 
 // Closest devices by release date, same category.
 const self = releaseTs(d.released);
@@ -56,9 +64,6 @@ const similar = (await allDevices())
   .filter((x) => x.data.category === d.category && slugOf(x) !== slug)
   .sort((a, b) => Math.abs(releaseTs(a.data.released) - self) - Math.abs(releaseTs(b.data.released) - self))
   .slice(0, 3);
-
-// Short spec table: about 8 groups, one short line per row (see src/lib/compact.ts).
-const sections = compactSpecs(d.category, d.specs as Record<string, Record<string, unknown>>, d.metrics);
 
 // Structured data for search engines. Absolute URLs are used when the site address is configured.
 const abs = (p: string) => (Astro.site ? new URL(p, Astro.site).href : p);
@@ -105,17 +110,20 @@ const jsonLd = [
             <img src={d.image} alt={d.name} />
           </>
         ) : (
-          <span>{d.brand.slice(0, 1)}</span>
+          <Placeholder brand={d.brand} category={d.category} />
         )}
       </div>
       <div class="device-meta">
         <p class="eyebrow"><a href={`/brands/${slugify(d.brand)}`}>{d.brand}</a> · {info.singular}</p>
         <h1>{d.name}</h1>
         {d.status && <span class="tag">{STATUS_LABELS[d.status]}</span>}
-        <p class="muted">{subline}</p>
-        {tiles.length > 0 && (
+        <div class="meta-line">
+          <span class="muted">Released {releaseLabel(d.released)}</span>
+          {typeof d.metrics.priceUSD === 'number' && <span class="price-badge">{fmtPrice(d.metrics.priceUSD)} at launch</span>}
+        </div>
+        {quick.length > 0 && (
           <div class="tiles">
-            {tiles.map((t) => (
+            {quick.map((t) => (
               <div class="tile"><b>{t.value}</b><span>{t.label}</span></div>
             ))}
           </div>
