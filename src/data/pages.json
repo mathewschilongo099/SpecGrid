@@ -1,3 +1,36 @@
 {
-  "pages": []
+  "pages": [
+    {
+      "slug": "about",
+      "title": "About us",
+      "description": "What SpecGrid is and how its device specifications are collected.",
+      "image": "",
+      "status": "published",
+      "body": "SpecGrid is an independent website for phone, laptop and tablet specifications and side-by-side comparisons.\n## What we do\n- Collect device specifications from public data sources and tidy them so they are short and easy to read.\n- Let you compare devices next to each other.\n- Add a short summary of each device, written automatically from its specifications.\n## Our aim\nTo give clear, simple device information without long pages or clutter.\n## Contact\nFound a mistake or want to get in touch? Use the [contact page](/contact). We read every message."
+    },
+    {
+      "slug": "disclaimer",
+      "title": "Disclaimer",
+      "description": "Accuracy of the specifications shown on SpecGrid.",
+      "image": "",
+      "status": "published",
+      "body": "Specifications on SpecGrid are collected from public sources and can contain errors or be out of date. Always check the details with the manufacturer or the seller before you buy.\n## Summaries\nDevice summaries are written automatically from the specifications. They are not professional reviews or buying advice.\n## Prices and links\nPrices, where shown, are for guidance only. Some links to shops are affiliate links: we may earn a commission when you buy through them, and it does not change the price you pay.\n## Report a mistake\nPlease tell us through the [contact page](/contact) and we will correct it."
+    },
+    {
+      "slug": "privacy",
+      "title": "Privacy policy",
+      "description": "What information SpecGrid collects and why.",
+      "image": "",
+      "status": "published",
+      "body": "This page explains what information SpecGrid collects.\n## Messages you send us\nIf you use the contact form we store your name, email address and message so we can reply. We do not share them.\n## Visit counts\nWe count page views and clicks on shop links to see which pages are useful. We do not store your IP address, and we do not count visitors who have Do Not Track turned on.\n## Cookies\nSpecGrid does not use advertising cookies of its own. Links to shops and other websites are controlled by those sites, which have their own policies.\n## Your choices\nYou can ask us to delete a message you sent by contacting us through the [contact page](/contact)."
+    },
+    {
+      "slug": "terms",
+      "title": "Terms of use",
+      "description": "Rules for using SpecGrid.",
+      "image": "",
+      "status": "published",
+      "body": "By using SpecGrid you agree to these terms.\n## Use of the site\nThe site is provided for general information. You may read and share links to it. You may not copy the whole site or use it in a way that harms it or other visitors.\n## Accuracy\nWe try to keep the information correct but we give no guarantee. See the [disclaimer](/p/disclaimer).\n## Links\nWe are not responsible for the content of other websites that we link to.\n## Changes\nWe may change the site or these terms at any time."
+    }
+  ]
 }

@@ -1,4 +1,5 @@
 ---
+import Placeholder from './Placeholder.astro';
 import { slugOf, urlFor, type Device } from '../lib/devices';
 import { fmtPrice, hue, keySpecs, releaseLabel, releaseTs, STATUS_LABELS } from '../lib/format';
 
@@ -27,7 +28,7 @@ const priceText =
         <img src={d.image} alt="" loading="lazy" />
       </>
     ) : (
-      <span>{d.brand.slice(0, 1)}</span>
+      <Placeholder brand={d.brand} category={d.category} />
     )}
   </div>
   <div class="card-body">

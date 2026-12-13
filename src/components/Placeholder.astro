@@ -1,0 +1,19 @@
+---
+// Shown when a device has no photo yet: a quiet device outline with the brand name.
+interface Props {
+  brand: string;
+  category?: string;
+}
+const { brand, category = 'smartphones' } = Astro.props;
+---
+
+<div class="ph" aria-hidden="true">
+  {category === 'laptops' ? (
+    <svg viewBox="0 0 96 64"><rect x="16" y="6" width="64" height="40" rx="4"></rect><path d="M6 54h84l-6 4H12z"></path></svg>
+  ) : category === 'tablets' ? (
+    <svg viewBox="0 0 80 64"><rect x="6" y="4" width="68" height="56" rx="6"></rect><circle cx="40" cy="54" r="1.5"></circle></svg>
+  ) : (
+    <svg viewBox="0 0 48 80"><rect x="8" y="4" width="32" height="72" rx="6"></rect><path d="M20 10h8"></path><circle cx="24" cy="68" r="1.5"></circle></svg>
+  )}
+  <span class="ph-brand">{brand}</span>
+</div>
