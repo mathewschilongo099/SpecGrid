@@ -17,25 +17,25 @@
   },
   "specs": {
     "Display": {
-      "Panel": "Color / AMOLED68,7 billions colors, 120 Hz, Touch sampling rate 480 Hz1220 x 2712 px (6.67\") 446 ppimax. luminance 3000 nitów [cd/m²]contrast 5000000:1, 100% DCI-P3∼88.9% screen-to-body ratio",
+      "Panel": "Color / AMOLED, 68.7 billions colors, 120 Hz, Touch sampling rate 480 Hz, 1220 x 2712 px (6.67\") 446 ppi, max. luminance 3000 nits, contrast 5000000:1, 100% DCI-P3, ~88.9% screen-to-body ratio",
       "Size": "6.67 inches",
       "Resolution": "1220 x 2712 pixels",
       "Protection": "Corning Gorilla Glass Victus 2"
     },
     "Performance": {
-      "Chipset": "MediaTek Dimensity 7300 MT6878Processor clock: 2.50 GHzNumber of cores: 8GPU: ARM Mali-G615 MC2",
+      "Chipset": "MediaTek Dimensity 7300 MT6878 | Processor clock: 2.50 GHz | Number of cores: 8 | GPU: ARM Mali-G615 MC2",
       "CPU": "2.50 GHz, 8 cores",
       "GPU": "ARM Mali-G615 MC2"
     },
     "Memory": {
-      "Configurations": "128 GB, 256 GB, 512 GB RAM: 12 GB8 GB"
+      "Configurations": "128 GB, 256 GB, 512 GB RAM: 12 GB / 8 GB"
     },
     "Battery": {
       "Type": "Li-Po 5500 mAh",
       "Charging": "USB Power Delivery 3.0 up to 45 W"
     },
     "Software": {
-      "OS": "Android14, HyperOS"
+      "OS": "Android 14, HyperOS"
     },
     "Design": {
       "Dimensions": "162.33 x 74.42 x 8.24 mm",
