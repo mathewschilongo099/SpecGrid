@@ -3,7 +3,7 @@
   "brand": "Oppo",
   "category": "smartphones",
   "released": "2026",
-  "source": "mobileapi",
+  "source": "manual",
   "metrics": {
     "displayInches": 6.32,
     "refreshHz": 240,
@@ -64,7 +64,7 @@
       "USB": "USB-C"
     }
   },
-  "updated": "2026-12-12",
+  "updated": "2026-12-13",
   "analysis": {
     "summary": "The Oppo Reno15 Pro 5G features a 6.32-inch 120Hz AMOLED display, a MediaTek Dimensity 8450 processor, and a large 6,200 mAh battery with 80W charging. It includes IP66, IP68, and IP69 durability ratings alongside a 200MP main camera system.",
     "pros": [
@@ -85,5 +85,11 @@
     "model": "gemini/gemini-3.8-flash",
     "hash": "491a82649f46",
     "generated": "2026-12-09"
-  }
+  },
+  "images": [
+    {
+      "src": "/img/devices/oppo-reno15-pro-5g--mxlnn6ny-0.jpg"
+    }
+  ],
+  "image": "/img/devices/oppo-reno15-pro-5g--mxlnn6ny-0.jpg"
 }
