@@ -123,7 +123,7 @@ h3 { font-size: 0.9rem; }
 .pill, .fpill { background: #fff; border: 1px solid var(--line); border-radius: 999px; color: var(--ink); padding: 4px 11px; font-size: 12.5px; font-weight: 600; }
 .pill.active, .fpill.active, .tab.active { background: var(--brand); border-color: var(--brand); color: #fff; }
 .tag { border-color: var(--brand); color: var(--brand); background: var(--brand-soft); border-radius: 999px; padding: 1px 8px; }
-.section-head h2, .side-box h2 { border-left: 3px solid var(--brand); padding-left: 8px; text-transform: uppercase; letter-spacing: 0.04em; font-size: 0.8rem; font-weight: 800; }
+.section-head h2 { border-left: 3px solid var(--brand); padding-left: 8px; text-transform: uppercase; letter-spacing: 0.04em; font-size: 0.8rem; font-weight: 800; }
 .section-head a { color: var(--brand); }
 .eyebrow, .eyebrow a { color: var(--brand); font-weight: 700; font-size: 12.5px; text-transform: uppercase; letter-spacing: 0.04em; }
 .crumbs { margin-top: 12px; font-size: 12.5px; }
@@ -133,10 +133,7 @@ h3 { font-size: 0.9rem; }
 @media (min-width: 640px) { .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (min-width: 1000px) { .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; } }
 @media (min-width: 1280px) { .grid#grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
-.home-grid { grid-template-columns: minmax(0, 1fr) 260px; gap: 14px; }
-@media (max-width: 800px) { .home-grid { grid-template-columns: minmax(0, 1fr); } }
-.side-box { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); }
-.side-list a { border-top: 1px solid var(--line); }
+.home-grid { grid-template-columns: minmax(0, 1fr); gap: 14px; }
 .strip { background: #fff; border-bottom: 1px solid var(--line); }
 .filters { gap: 6px; }
 
