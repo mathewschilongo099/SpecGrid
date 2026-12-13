@@ -17,28 +17,28 @@
   },
   "specs": {
     "Display": {
-      "Panel": "Color / AMOLED1,07G colors, 120 Hz1264 x 2736 px (6.55\") 460 ppimax. luminance 5000 nitów [cd/m²]∼90.3% screen-to-body ratio",
+      "Panel": "Color / AMOLED, 1.07B colors, 120 Hz, 1264 x 2736 px (6.55\") 460 ppi, max. luminance 5000 nits, ~90.3% screen-to-body ratio",
       "Size": "6.55 inches",
       "Resolution": "1264 x 2736 pixels"
     },
     "Performance": {
-      "Chipset": "Qualcomm Snapdragon 7 Gen 4 SM7750-ABProcessor clock: 2.80 GHzNumber of cores: 8GPU: Adreno 722",
-      "CPU": "2.80 GHz, 8 cores",
+      "Chipset": "Qualcomm Snapdragon 7 Gen 4 SM7750-AB | Processor clock: 2.80 GHz | Number of cores: 8 | GPU: Adreno 722",
+      "CPU": "2.80 GHz, 8 cores",
       "GPU": "Adreno 722"
     },
     "Memory": {
-      "Configurations": "256 GB512 GB RAM: 12 GB16 GB"
+      "Configurations": "256 GB / 512 GB RAM: 12 GB / 16 GB"
     },
     "Battery": {
-      "Type": "Li-Po 7200 mAh",
-      "Charging": "SuperCharge  up to 80 W"
+      "Type": "Li-Po 7200 mAh",
+      "Charging": "SuperCharge up to 80 W"
     },
     "Software": {
-      "OS": "Android15, MagicOS 9.0"
+      "OS": "Android 15, MagicOS 9.0"
     },
     "Design": {
-      "Dimensions": "156.30 x 74.70 x 7.80 mm",
-      "Weight": "196.00 g",
+      "Dimensions": "156.30 x 74.70 x 7.80 mm",
+      "Weight": "196.00 g",
       "SIM": "nanoSIM, nanoSIM",
       "Other": "IP68, IP69"
     }

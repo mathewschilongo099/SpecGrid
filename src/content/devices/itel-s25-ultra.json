@@ -6,7 +6,7 @@
   "source": "mobileapi",
   "metrics": {
     "displayInches": 6.78,
-    "refreshHz": 160,
+    "refreshHz": 120,
     "peakNits": 1400,
     "cpuCores": 8,
     "storageGB": 128,
@@ -65,7 +65,7 @@
       "Sensors": "Fingerprint (under display, optical), unspecified sensors"
     },
     "Price": {
-      "Price": "$ 195.00"
+      "Price": "$ 195.00"
     }
   },
   "updated": "2026-12-01",

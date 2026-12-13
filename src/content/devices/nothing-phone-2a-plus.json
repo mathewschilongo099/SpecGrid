@@ -6,7 +6,7 @@
   "source": "mobileapi",
   "metrics": {
     "displayInches": 6.7,
-    "refreshHz": 160,
+    "refreshHz": 120,
     "peakNits": 1300,
     "cpuCores": 8,
     "storageGB": 256,
@@ -69,7 +69,7 @@
       "Other features": "Circle to Search"
     },
     "Price": {
-      "Price": "€ 277.00"
+      "Price": "€ 277.00"
     }
   },
   "updated": "2026-12-08",
@@ -87,8 +87,8 @@
       "Limited to IP54 splash resistance"
     ],
     "bestFor": [
-      "High-resolution selfie photography",
-      "Everyday multimedia use"
+      "Everyday multimedia use",
+      "High-resolution selfie photography"
     ],
     "model": "gemini/gemini-3.8-flash",
     "hash": "3733af0c7c4c",
