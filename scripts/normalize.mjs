@@ -35,7 +35,8 @@ function parseMemory(text) {
 }
 
 function parseDisplay(panel) {
-  const text = String(panel ?? '');
+  // The source uses non-breaking spaces ("Touch\u00a0sampling\u00a0rate"), so turn them into normal spaces first.
+  const text = String(panel ?? '').replace(/[\u00a0\u2009\u202f]/g, ' ');
   // "Touch sampling rate 480 Hz" is how often the screen reads touches, not how often it redraws.
   const withoutTouch = text.replace(/touch sampling rate[^,]*?\d+\s*Hz/gi, ' ');
   const hz = [...withoutTouch.matchAll(/(\d{2,3})\s*Hz/gi)].map((m) => Number(m[1])).filter((n) => n >= 30 && n <= 360);
