@@ -41,12 +41,7 @@
   "navLinks": [],
   "footerLinks": [],
   "appearance": {
-    "social": [
-      {
-        "label": "Facebook",
-        "url": "https://www.facebook.com/itxbachilongo.mbao"
-      }
-    ],
+    "social": [],
     "favicon": "/img/devices/favicon--mxks4wfs.png"
   },
   "affiliateNote": "",
