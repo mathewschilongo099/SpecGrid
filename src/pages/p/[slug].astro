@@ -97,7 +97,6 @@ const kind = /privacy|terms|policy|cookie/i.test(page.slug) ? 'shield' : /about/
   .doc-body :global(ul),
   .doc-body :global(ol) { margin: 0 0 14px; padding-left: 22px; }
   .doc-body :global(li) { margin: 4px 0; }
-  .doc-body :global(li::marker) { color: var(--brand); }
   .doc-body :global(a) { color: var(--brand); text-decoration: underline; text-underline-offset: 2px; }
   .doc-body :global(strong) { color: var(--ink); }
   .doc-body :global(blockquote) {
@@ -110,7 +109,7 @@ const kind = /privacy|terms|policy|cookie/i.test(page.slug) ? 'shield' : /about/
   }
   .doc-body :global(hr) { border: 0; border-top: 1px solid var(--line); margin: 22px 0; }
   .doc-body :global(img) { max-width: 100%; border-radius: 12px; }
-  .doc-body :global(> :first-child) { margin-top: 0; }
+  .doc-body > :global(:first-child) { margin-top: 0; }
 
   .doc-foot {
     margin: 26px 0 0;
