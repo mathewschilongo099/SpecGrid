@@ -140,26 +140,6 @@ const matchups = cats
         </section>
       )}
     </div>
-
-    <aside class="side">
-      <div class="side-box">
-        <h2>Categories</h2>
-        <ul class="side-list">
-          {cats.map((c) => (
-            <li><a href={`/${c.key}`}>{c.label}<small>{c.count}</small></a></li>
-          ))}
-        </ul>
-      </div>
-      <div class="side-box">
-        <h2>Brands</h2>
-        <ul class="side-list">
-          {brands.map(([name, count]) => (
-            <li><a href={`/brands/${slugify(name)}`}>{name}<small>{count}</small></a></li>
-          ))}
-        </ul>
-      </div>
-      <AdSlot slot="home-side" />
-    </aside>
   </div>
 
   <script>

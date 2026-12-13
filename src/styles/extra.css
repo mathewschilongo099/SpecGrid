@@ -44,11 +44,8 @@
 /* Page width: nothing may push the page wider than the screen (this caused the side-to-side shaking).
    Grid columns use minmax(0, 1fr) so wide content like the filter row scrolls inside itself. */
 body { overflow-x: clip; }
-.home-grid { grid-template-columns: minmax(0, 1fr) 280px; }
-@media (max-width: 800px) {
-  .home-grid { grid-template-columns: minmax(0, 1fr); }
-}
-.home-main, .side, .grid > * { min-width: 0; }
+.home-grid { grid-template-columns: minmax(0, 1fr); }
+.home-main, .grid > * { min-width: 0; }
 .filters { max-width: 100%; }
 
 /* Small photos keep their real size instead of being stretched into a blur,

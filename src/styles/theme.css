@@ -80,13 +80,7 @@ h3 { font-size: 0.9rem; }
 .strip { background: var(--surface); border-bottom: 1px solid var(--line); padding: 14px 0; }
 .strip-in { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; }
 .strip .hero-search { margin-top: 0; flex: 1; min-width: 240px; max-width: 420px; }
-.home-grid { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 16px; padding-top: 14px; }
-.side-box { background: var(--surface); border: 1px solid var(--line); padding: 10px 12px; margin-bottom: 12px; }
-.side-list { list-style: none; margin: 8px 0 0; padding: 0; }
-.side-list a { display: flex; justify-content: space-between; padding: 5px 0; border-top: 1px solid var(--line); }
-.side-list li:first-child a { border-top: 0; }
-.side-list a:hover { color: var(--brand); }
-.side-list small { color: var(--muted); }
+.home-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; padding-top: 14px; }
 .ad-slot { display: flex; justify-content: center; margin: 10px auto; min-height: 50px; overflow: hidden; }
 
 /* Dense device cards */
