@@ -77,23 +77,22 @@
   "updated": "2026-12-12",
   "draft": true,
   "analysis": {
-    "summary": "Released in September 2025, the Apple iPhone 17 Pro features a 6.3-inch 120Hz OLED display reaching 3000 nits peak brightness, an Apple A19 Pro processor with 12GB RAM, and a triple 48MP rear camera setup supporting 4K video recording up to 120fps.",
+    "summary": "The Apple iPhone 17 Pro features a 6.3-inch 120Hz OLED display reaching up to 3000 nits peak brightness, the A19 Pro processor with 12GB of RAM, and a triple 48 MP camera system supporting 4K video recording up to 120fps.",
     "pros": [
-      "Triple 48MP rear camera system with 4K recording up to 120fps",
-      "120Hz LTPO OLED display with up to 3000 nits peak brightness",
-      "A19 Pro 3nm chipset with 12GB RAM",
-      "High-speed USB-C 3.2 Gen 2 connectivity with DisplayPort"
+      "Triple 48 MP rear camera array with 4K 120fps ProRes support",
+      "Bright 120Hz LTPO OLED display with 3000 nits peak",
+      "Apple A19 Pro processor paired with 12GB RAM"
     ],
     "cons": [
-      "No expandable storage card slot",
-      "No 3.5mm audio jack"
+      "No expandable storage via card slot",
+      "Lacks a 3.5mm headphone jack"
     ],
     "bestFor": [
-      "Advanced mobile video recording",
-      "Demanding processing tasks"
+      "High-frame-rate video production",
+      "Demanding mobile processing"
     ],
     "model": "gemini/gemini-3.8-flash",
-    "hash": "517cbca1505d",
-    "generated": "2026-12-12"
+    "hash": "0c5094e58b80",
+    "generated": "2026-12-13"
   }
 }

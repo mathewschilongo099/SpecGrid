@@ -74,24 +74,25 @@
   },
   "updated": "2026-12-08",
   "analysis": {
-    "summary": "Released in August 2024, the Nothing Phone (2a) Plus features a 6.7-inch AMOLED display, a MediaTek Dimensity 7350 Pro processor, and a 5000 mAh battery with 50W charging. It includes dual 50 MP rear cameras, a 50 MP selfie camera, and 256GB storage.",
+    "summary": "The Nothing Phone (2a) Plus features a 6.7-inch 120Hz AMOLED screen, a Dimensity 7350 Pro chipset, and 50 MP cameras on both front and rear. It includes a 5000 mAh battery with 50W charging and an IP54 splash-resistant build.",
     "pros": [
-      "Dual 50 MP rear cameras and 50 MP selfie camera with 4K video",
+      "120Hz AMOLED display with Gorilla Glass 5",
+      "50 MP front and rear cameras with 4K video",
       "5000 mAh battery with 50W wired charging",
-      "6.7-inch AMOLED screen with 1300 nits peak brightness",
-      "Up to three major Android version upgrades"
+      "Up to 3 major Android OS upgrades promised"
     ],
     "cons": [
-      "No microSD card slot for expandable storage",
+      "No memory card slot for expandable storage",
       "No 3.5mm headphone jack",
       "Limited to IP54 splash resistance"
     ],
     "bestFor": [
-      "High-resolution selfie photography",
-      "Everyday multimedia use"
+      "Everyday multimedia use",
+      "High-resolution mobile photography",
+      "Users seeking multi-year OS updates"
     ],
     "model": "gemini/gemini-3.8-flash",
-    "hash": "3733af0c7c4c",
-    "generated": "2026-12-10"
+    "hash": "f450d06c21a7",
+    "generated": "2026-12-13"
   }
 }

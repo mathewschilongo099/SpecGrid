@@ -45,24 +45,24 @@
   },
   "updated": "2026-12-01",
   "analysis": {
-    "summary": "Released in 2025, the Honor 400 features a 6.55-inch 120 Hz AMOLED screen reaching 5000 nits peak brightness. It runs on a Snapdragon 7 Gen 4 processor, carries a 7200 mAh battery with 80W charging, and provides IP68 and IP69 protection.",
+    "summary": "The Honor 400 China features a 6.55-inch 120 Hz AMOLED display reaching 5000 nits peak brightness, powered by a Snapdragon 7 Gen 4 processor. It packs a 7200 mAh battery with 80 W charging into an IP68/IP69-rated, 7.8 mm slim chassis.",
     "pros": [
-      "Large 7200 mAh battery with 80W charging",
-      "High peak display brightness of 5000 nits",
-      "IP68 and IP69 ingress protection ratings",
-      "120 Hz AMOLED display with 1264 x 2736 resolution"
+      "Large 7200 mAh battery capacity with 80 W wired charging",
+      "120 Hz AMOLED display with 5000 nits peak brightness",
+      "IP68 and IP69 dust and water resistance ratings",
+      "Slim 7.8 mm profile"
     ],
     "cons": [
-      "Relatively heavy at 196 grams",
-      "Upper mid-range Snapdragon 7 Gen 4 processor"
+      "Mid-range Snapdragon 7 Gen 4 processor",
+      "Weighs nearly 200 g at 196 g"
     ],
     "bestFor": [
-      "long battery life",
-      "outdoor viewing in bright light",
-      "wet or dusty environments"
+      "Extended battery life",
+      "Bright outdoor viewing",
+      "Wet and dusty environments"
     ],
     "model": "gemini/gemini-3.8-flash",
-    "hash": "955e2e0b6d23",
-    "generated": "2026-12-11"
+    "hash": "dcc0a5992af5",
+    "generated": "2026-12-13"
   }
 }
