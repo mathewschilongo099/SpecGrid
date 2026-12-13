@@ -15,30 +15,30 @@
   },
   "specs": {
     "Display": {
-      "Panel": "Color / AMOLED16,7M colors, 60 Hz1080 x 2400 px (6.43\") 409 ppi∼84.3% screen-to-body ratio",
+      "Panel": "Color / AMOLED, 16.7M colors, 60 Hz, 1080 x 2400 px (6.43\") 409 ppi, ~84.3% screen-to-body ratio",
       "Size": "6.43 inches",
       "Resolution": "1080 x 2400 pixels",
       "Protection": "Corning Gorilla Glass"
     },
     "Performance": {
-      "Chipset": "Qualcomm Snapdragon 720GProcessor clock: 2.30 GHzNumber of cores: 8GPU: Adreno 618",
-      "CPU": "2.30 GHz, 8 cores",
+      "Chipset": "Qualcomm Snapdragon 720G | Processor clock: 2.30 GHz | Number of cores: 8 | GPU: Adreno 618",
+      "CPU": "2.30 GHz, 8 cores",
       "GPU": "Adreno 618"
     },
     "Memory": {
-      "Configurations": "128 GB256 GBBuy memory card RAM: 12 GB8 GB",
+      "Configurations": "128 GB / 256 GB RAM: 12 GB / 8 GB",
       "Card slot": "microSD, microSDHC, microSDXC"
     },
     "Battery": {
-      "Type": "Li-Ion 4015 mAh",
+      "Type": "Li-Ion 4015 mAh",
       "Charging": "VOOC"
     },
     "Software": {
-      "OS": "Android10, ColorOS 7.2"
+      "OS": "Android 10, ColorOS 7.2"
     },
     "Design": {
-      "Dimensions": "160.30 x 73.90 x 7.70 mm",
-      "Weight": "165.00 g",
+      "Dimensions": "160.30 x 73.90 x 7.70 mm",
+      "Weight": "165.00 g",
       "SIM": "nanoSIM, nanoSIM"
     }
   },

@@ -87,8 +87,8 @@
       "Limited to IP54 splash resistance"
     ],
     "bestFor": [
-      "Everyday multimedia use",
-      "High-resolution selfie photography"
+      "High-resolution selfie photography",
+      "Everyday multimedia use"
     ],
     "model": "gemini/gemini-3.8-flash",
     "hash": "3733af0c7c4c",

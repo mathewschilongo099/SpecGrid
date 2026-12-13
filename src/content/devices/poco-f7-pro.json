@@ -16,28 +16,28 @@
   },
   "specs": {
     "Display": {
-      "Panel": "Color / LTPS AMOLED68,7G colors, 120 Hz, Touch sampling rate 480 Hz1440 x 3200 px (6.67\") 526 ppimax. luminance 3200 nitów [cd/m²]contrast 5000000:1∼89.4% screen-to-body ratio",
+      "Panel": "Color / LTPS AMOLED, 68.7B colors, 120 Hz, Touch sampling rate 480 Hz, 1440 x 3200 px (6.67\") 526 ppi, max. luminance 3200 nits, contrast 5000000:1, ~89.4% screen-to-body ratio",
       "Size": "6.67 inches",
       "Resolution": "1440 x 3200 pixels",
       "Protection": "Corning Gorilla Glass 7i"
     },
     "Performance": {
-      "Chipset": "Qualcomm Snapdragon 8 Gen 3 SM8650Processor clock: 3.30 GHzNumber of cores: 8GPU: Adreno 750",
-      "CPU": "3.30 GHz, 8 cores",
+      "Chipset": "Qualcomm Snapdragon 8 Gen 3 SM8650 | Processor clock: 3.30 GHz | Number of cores: 8 | GPU: Adreno 750",
+      "CPU": "3.30 GHz, 8 cores",
       "GPU": "Adreno 750"
     },
     "Memory": {
-      "Configurations": "256 GB512 GB RAM: 12 GB"
+      "Configurations": "256 GB / 512 GB RAM: 12 GB"
     },
     "Battery": {
-      "Type": "Li-Po 6000 mAh"
+      "Type": "Li-Po 6000 mAh"
     },
     "Software": {
-      "OS": "Android15, HyperOS 2"
+      "OS": "Android 15, HyperOS 2"
     },
     "Design": {
-      "Dimensions": "160.26 x 74.95 x 8.12 mm",
-      "Weight": "206.00 g",
+      "Dimensions": "160.26 x 74.95 x 8.12 mm",
+      "Weight": "206.00 g",
       "SIM": "nanoSIM, nanoSIM",
       "Other": "IP68"
     }
