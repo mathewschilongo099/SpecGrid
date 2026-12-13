@@ -1,6 +1,7 @@
 // Source: MobileAPI.dev (https://mobileapi.dev/docs/). Needs a free API key in MOBILEAPI_KEY.
 // Covers phones, tablets and laptops. Each request costs about 1 credit.
 import { slugify, num, put, cleanSpecs } from '../lib/schema.mjs';
+import { mainCameraMP, refreshRate, cleanSpecValues } from '../lib/parse.mjs';
 
 const BASE = 'https://api.mobileapi.dev';
 const CATEGORY = { phone: 'smartphones', tablet: 'tablets', laptop: 'laptops' };
@@ -63,12 +64,14 @@ function toDevice(d) {
 
   const metrics = {};
   put(metrics, 'displayInches', num(s(display.size).match(/([\d.]+)\s*(?:inches|")/i)?.[1] ?? s(d.screen_resolution).match(/([\d.]+)\s*"/)?.[1]));
-  put(metrics, 'refreshHz', maxOf(`${display.type} ${display.other}`, /(\d{2,3})\s*Hz/gi));
+  // Touch sampling and PWM dimming frequencies are not refresh rates (see scripts/lib/parse.mjs).
+  put(metrics, 'refreshHz', refreshRate(`${display.type} ${display.other}`, category));
   put(metrics, 'peakNits', maxOf(`${display.type} ${display.other}`, /(\d{3,5})\s*nits/gi));
   put(metrics, 'cpuCores', cpu ? CORES[cpu[1].toLowerCase()] : undefined);
   put(metrics, 'storageGB', st ? Number(st[1]) * (st[2].toUpperCase() === 'TB' ? 1024 : 1) : undefined);
   put(metrics, 'ramGB', num((firstConfig.match(/(\d+)\s*GB\s*RAM/i) ?? s(d.hardware).match(/(\d+)\s*GB\s*RAM/i))?.[1]));
-  put(metrics, 'mainCameraMP', num((s(mc.modules).match(/(\d+(?:\.\d+)?)\s*MP/i) ?? s(d.camera).match(/(\d+(?:\.\d+)?)\s*MP/i))?.[1]));
+  // Prefers the lens labelled wide / main; otherwise the highest-resolution sensor. Never just the first "NN MP".
+  put(metrics, 'mainCameraMP', mainCameraMP(s(mc.modules)) ?? mainCameraMP(s(d.camera)));
   const mah = (s(battery.type).match(/(\d{3,5})\s*mAh/i) ?? s(d.battery_capacity).match(/(\d{3,5})\s*mAh/i))?.[1];
   put(metrics, 'batteryMAh', num(mah));
   put(metrics, 'batteryWh', num((s(battery.type) + ' ' + s(d.battery_capacity)).match(/(\d+(?:\.\d+)?)\s*Wh/i)?.[1]));
@@ -77,7 +80,7 @@ function toDevice(d) {
   put(metrics, 'thicknessMM', num(dims?.[1] ?? s(d.thickness).match(/([\d.]+)\s*mm/)?.[1]));
   put(metrics, 'priceUSD', num(s(misc.price).match(/\$\s*([\d,.]+)/)?.[1]));
 
-  const specs = cleanSpecs({
+  const specs = cleanSpecValues(cleanSpecs({
     Display: { Panel: display.type, Size: display.size, Resolution: display.resolution, Protection: display.protection, Other: display.other },
     Performance: { Chipset: platform.chipset, CPU: platform.cpu, GPU: platform.gpu },
     Memory: { Configurations: memory.internal || d.storage, 'Card slot': memory.card_slot, Other: memory.other },
@@ -96,7 +99,7 @@ function toDevice(d) {
       Speakers: snd.loudspeaker, '3.5mm jack': snd.audio_jack, Sensors: feat.sensors, 'Other features': feat.other,
     },
     Price: { Price: misc.price },
-  });
+  }));
 
   const device = {
     name: d.name,
