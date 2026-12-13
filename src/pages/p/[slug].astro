@@ -11,15 +11,118 @@ export function getStaticPaths() {
 }
 
 const { page } = Astro.props as { page: Page };
+
+// Badge icon follows the kind of page: shield for privacy/terms, info for about, document otherwise.
+const kind = /privacy|terms|policy|cookie/i.test(page.slug) ? 'shield' : /about/i.test(page.slug) ? 'info' : 'doc';
 ---
 
 <Base title={page.title} description={page.description || undefined} image={page.image}>
-  <section class="page-head container">
+  <div class="container doc-wrap">
     <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><span>{page.title}</span></nav>
-    <h1>{page.title}</h1>
-  </section>
-  <section class="container prose">
-    {page.image && <img class="page-img" src={page.image} alt="" />}
-    <div set:html={richText(page.body)} />
-  </section>
+
+    <article class="doc-card">
+      <div class="doc-badge" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          {kind === 'shield' && <path d="M12 3 5 6v5c0 4.5 3 8.2 7 10 4-1.8 7-5.5 7-10V6l-7-3Z" />}
+          {kind === 'shield' && <path d="m9 12 2 2 4-4" />}
+          {kind === 'info' && <circle cx="12" cy="12" r="9" />}
+          {kind === 'info' && <path d="M12 11v5" />}
+          {kind === 'info' && <path d="M12 7.5h.01" />}
+          {kind === 'doc' && <path d="M7 3h7l5 5v13H7z" />}
+          {kind === 'doc' && <path d="M14 3v5h5M10 13h6M10 17h6" />}
+        </svg>
+      </div>
+
+      <h1>{page.title}</h1>
+      {page.description && <p class="doc-sub">{page.description}</p>}
+
+      {page.image && <img class="doc-img" src={page.image} alt="" />}
+
+      <div class="doc-body" set:html={richText(page.body)} />
+
+      <p class="doc-foot">Questions or corrections? <a href="/contact">Contact us</a></p>
+    </article>
+  </div>
 </Base>
+
+<style>
+  .doc-wrap { max-width: 760px; padding-bottom: 24px; }
+
+  .doc-card {
+    position: relative;
+    margin-top: 14px;
+    padding: 34px 24px 22px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    box-shadow: 0 24px 50px -28px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    overflow: hidden;
+  }
+  .doc-card::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 3px;
+    background: linear-gradient(90deg, transparent, var(--brand), transparent);
+  }
+
+  .doc-badge {
+    width: 68px;
+    height: 68px;
+    margin: 0 auto 14px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    color: var(--brand);
+    background: var(--brand-soft);
+    box-shadow: 0 0 0 8px color-mix(in srgb, var(--brand) 12%, transparent);
+  }
+
+  .doc-card h1 { text-align: center; font-size: 1.6rem; letter-spacing: -0.01em; }
+  .doc-sub { text-align: center; color: var(--muted); margin: 6px auto 0; max-width: 46ch; font-size: 0.95rem; }
+  .doc-img { width: 100%; max-height: 280px; object-fit: cover; border-radius: 14px; margin-top: 20px; }
+
+  .doc-body { margin-top: 24px; line-height: 1.7; font-size: 0.98rem; overflow-wrap: anywhere; }
+
+  /* Content is injected as HTML, so these rules must be global inside .doc-body */
+  .doc-body :global(h2) {
+    margin: 28px 0 10px;
+    padding-left: 10px;
+    border-left: 4px solid var(--brand);
+    font-size: 1.1rem;
+    line-height: 1.3;
+  }
+  .doc-body :global(h3) { margin: 20px 0 6px; font-size: 1rem; }
+  .doc-body :global(p) { margin: 0 0 12px; }
+  .doc-body :global(ul),
+  .doc-body :global(ol) { margin: 0 0 14px; padding-left: 22px; }
+  .doc-body :global(li) { margin: 4px 0; }
+  .doc-body :global(li::marker) { color: var(--brand); }
+  .doc-body :global(a) { color: var(--brand); text-decoration: underline; text-underline-offset: 2px; }
+  .doc-body :global(strong) { color: var(--ink); }
+  .doc-body :global(blockquote) {
+    margin: 14px 0;
+    padding: 10px 14px;
+    background: var(--surface-2);
+    border-left: 3px solid var(--brand);
+    border-radius: 10px;
+    color: var(--muted);
+  }
+  .doc-body :global(hr) { border: 0; border-top: 1px solid var(--line); margin: 22px 0; }
+  .doc-body :global(img) { max-width: 100%; border-radius: 12px; }
+  .doc-body :global(> :first-child) { margin-top: 0; }
+
+  .doc-foot {
+    margin: 26px 0 0;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+    text-align: center;
+    font-size: 0.9rem;
+    color: var(--muted);
+  }
+  .doc-foot a { color: var(--brand); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+
+  @media (max-width: 560px) {
+    .doc-card { padding: 28px 16px 18px; border-radius: 18px; }
+  }
+</style>
