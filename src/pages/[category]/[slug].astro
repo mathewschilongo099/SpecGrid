@@ -1,13 +1,13 @@
 ---
 import Base from '../../layouts/Base.astro';
-import Placeholder from '../../components/Placeholder.astro';
+import ProductGallery from '../../components/ProductGallery.astro';
 import '../../styles/analysis.css';
 import '../../styles/specs.css';
 import admin from '../../data/admin.json';
 import { allDevices, slugOf, type Device } from '../../lib/devices';
 import { CATEGORIES } from '../../lib/metrics';
 import { compactSpecs } from '../../lib/compact';
-import { fmtPrice, hue, keySpecs, releaseLabel, releaseTs, slugify, STATUS_LABELS } from '../../lib/format';
+import { fmtPrice, keySpecs, releaseLabel, releaseTs, slugify, STATUS_LABELS } from '../../lib/format';
 
 export async function getStaticPaths() {
   const list = await allDevices();
@@ -30,6 +30,7 @@ const metaDesc =
 
 // Extra photos for the gallery below the header.
 const photos = d.images ?? [];
+const galleryPhotos = [...new Map([...(d.image ? [{ src: d.image, label: 'Main view' }] : []), ...photos].filter((p) => p.src).map((p) => [p.src, p])).values()];
 
 // Affiliate "Buy" links, set in the admin dashboard (/admin).
 const buy = ((admin as { affiliates?: Record<string, { store: string; url: string }[]> }).affiliates?.[slug] ?? []).filter(
@@ -105,25 +106,17 @@ const jsonLd = [
       <a href="/">Home</a><span>/</span><a href={`/${d.category}`}>{info.label}</a><span>/</span><span>{d.name}</span>
     </nav>
 
-    <section class="device-head">
-      <div class="thumb xl" style={`--h:${hue(d.brand)}`}>
-        {d.image ? (
-          <>
-            <img class="fill" src={d.image} alt="" aria-hidden="true" />
-            <img src={d.image} alt={d.name} />
-          </>
-        ) : (
-          <Placeholder brand={d.brand} category={d.category} />
-        )}
-      </div>
+    <section class="device-showcase">
+      <ProductGallery name={d.name} photos={galleryPhotos} />
       <div class="device-meta">
-        <p class="eyebrow"><a href={`/brands/${slugify(d.brand)}`}>{d.brand}</a> · {info.singular}</p>
+        <p class="eyebrow"><a href={'/brands/' + slugify(d.brand)}>{d.brand}</a> · {info.singular}</p>
         <h1>{d.name}</h1>
         {d.status && <span class="tag">{STATUS_LABELS[d.status]}</span>}
         <div class="meta-line">
           <span class="muted">Released {releaseLabel(d.released)}</span>
           {typeof d.metrics.priceUSD === 'number' && <span class="price-badge">{fmtPrice(d.metrics.priceUSD)} at launch</span>}
         </div>
+        {analysis?.summary && <p class="product-intro">{analysis.summary}</p>}
         {quick.length > 0 && (
           <div class="tiles">
             {quick.map((t) => (
@@ -134,7 +127,7 @@ const jsonLd = [
         <div class="actions">
           <button class="btn" type="button" data-compare-toggle={slug} aria-pressed="false">+ Compare</button>
           {similar[0] && (
-            <a class="btn-ghost" href={`/compare?d=${slug},${slugOf(similar[0])}`}>vs {similar[0].data.name}</a>
+            <a class="btn-ghost" href={'/compare?d=' + slug + ',' + slugOf(similar[0])}>vs {similar[0].data.name}</a>
           )}
         </div>
         {buy.length > 0 && (
@@ -151,23 +144,10 @@ const jsonLd = [
         {reportHref && <p class="muted report-link"><a href={reportHref}>Report an error on this page</a></p>}
       </div>
     </section>
-
     {d.source === 'sample' && (
       <p class="notice">This entry is sample data used to demonstrate the layout. Run the ingestion pipeline to replace it with live data.</p>
     )}
 
-    {photos.length > 1 && (
-      <section class="spec-block">
-        <h2>Photos</h2>
-        <div class="gallery">
-          {photos.map((p, i) => (
-            <figure class="gallery-card">
-              <img src={p.src} alt={p.label || `${d.name} photo ${i + 1}`} loading="lazy" decoding="async" />
-            </figure>
-          ))}
-        </div>
-      </section>
-    )}
 
     {analysis && (
       <section class="spec-block">
@@ -222,20 +202,11 @@ const jsonLd = [
 </Base>
 
 <style>
-  .gallery { display: grid; gap: 12px; }
-  .gallery-card {
-    margin: 0;
-    padding: 24px 16px;
-    display: flex;
-    justify-content: center;
-    background: #151b23;
-    border: 1px solid #30363d;
-    border-radius: 8px;
+  .device-showcase { margin-top: 12px; }
+  .device-meta { display: flex; flex-direction: column; gap: 12px; margin-top: 24px; }
+  .product-intro { max-width: 78ch; color: var(--muted); font-size: 1.02rem; line-height: 1.75; }
+  @media (min-width: 900px) {
+    .device-showcase { max-width: 980px; margin: 18px auto 0; }
   }
-  .gallery-card img {
-    max-width: min(100%, 460px);
-    max-height: 520px;
-    height: auto;
-    object-fit: contain;
-  }
+  @media (max-width: 600px) { .device-meta { margin-top: 18px; } }
 </style>
