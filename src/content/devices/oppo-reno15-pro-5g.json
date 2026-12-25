@@ -66,25 +66,25 @@
   },
   "updated": "2026-12-13",
   "analysis": {
-    "summary": "The Oppo Reno15 Pro 5G features a 6.32-inch 120Hz AMOLED display, MediaTek Dimensity 8450 processor, and a 6200 mAh battery with 80W charging. It includes a 200MP primary camera, dual 50MP secondary lenses, and extensive IP66, IP68, and IP69 durability ratings.",
+    "summary": "The Reno15 Pro 5G is fairly compact for a phone with a 6,200mAh battery. Its camera setup is ambitious on paper: a 200MP main camera backed by two 50MP lenses. You also get 80W charging and IP66, IP68 and IP69 protection.",
     "pros": [
-      "Large 6200 mAh battery with 80W charging",
-      "High-resolution triple camera system with dual OIS",
-      "Comprehensive IP66, IP68, and IP69 water and dust resistance",
-      "120Hz AMOLED screen with 1800 nits peak brightness"
+      "Big 6,200mAh battery, with 80W wired charging",
+      "Three rear cameras, including a 200MP main sensor and two 50MP lenses",
+      "IP66, IP68 and IP69 ratings for dust and water resistance",
+      "120Hz AMOLED display with a stated peak brightness of 1,800 nits"
     ],
     "cons": [
-      "No expandable storage via memory card",
-      "Lacks a 3.5mm headphone jack"
+      "No memory-card slot, so storage cannot be expanded",
+      "No 3.5mm headphone socket"
     ],
     "bestFor": [
-      "High-resolution mobile photography",
-      "All-day battery longevity",
-      "Demanding outdoor or wet conditions"
+      "People who take lots of photos",
+      "Buyers who prefer a large battery",
+      "Anyone who needs extra protection from dust and water"
     ],
     "model": "gemini/gemini-3.8-flash",
-    "hash": "83ec18aab417",
-    "generated": "2026-12-13"
+    "hash": "editorial-v2-oppo-reno15-pro-5g",
+    "generated": "2026-12-25"
   },
   "images": [
     {
