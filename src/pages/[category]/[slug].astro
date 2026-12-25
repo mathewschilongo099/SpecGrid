@@ -28,6 +28,9 @@ const metaDesc =
   analysis?.summary ||
   `${d.name} full specifications, release date and price. Compare it with other ${info.label.toLowerCase()}.`;
 
+// Extra photos for the gallery below the header.
+const photos = d.images ?? [];
+
 // Affiliate "Buy" links, set in the admin dashboard (/admin).
 const buy = ((admin as { affiliates?: Record<string, { store: string; url: string }[]> }).affiliates?.[slug] ?? []).filter(
   (b) => b.store && /^https?:\/\//i.test(b.url),
@@ -153,6 +156,19 @@ const jsonLd = [
       <p class="notice">This entry is sample data used to demonstrate the layout. Run the ingestion pipeline to replace it with live data.</p>
     )}
 
+    {photos.length > 1 && (
+      <section class="spec-block">
+        <h2>Photos</h2>
+        <div class="gallery">
+          {photos.map((p, i) => (
+            <figure class="gallery-card">
+              <img src={p.src} alt={p.label || `${d.name} photo ${i + 1}`} loading="lazy" decoding="async" />
+            </figure>
+          ))}
+        </div>
+      </section>
+    )}
+
     {analysis && (
       <section class="spec-block">
         <h2>Our take</h2>
@@ -204,3 +220,22 @@ const jsonLd = [
 
   </div>
 </Base>
+
+<style>
+  .gallery { display: grid; gap: 12px; }
+  .gallery-card {
+    margin: 0;
+    padding: 24px 16px;
+    display: flex;
+    justify-content: center;
+    background: #151b23;
+    border: 1px solid #30363d;
+    border-radius: 8px;
+  }
+  .gallery-card img {
+    max-width: min(100%, 460px);
+    max-height: 520px;
+    height: auto;
+    object-fit: contain;
+  }
+</style>
