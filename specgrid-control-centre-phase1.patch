@@ -1,0 +1,797 @@
+ From d7f921445f1af49d4540c505b013cfe0a52b6040 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 1 Dec 2026 08:21:35 +0200
+Subject: [PATCH] Control Centre phase 1: new layout, overview, brands, labels,
+ bulk actions, announcement and maintenance mode
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_011NoCN4neRPLna2UxdvbU69
+---
+ README.md                         |   2 +
+ admin-app/public/app.js           | 256 ++++++++++++++++++++++++++----
+ admin-app/public/index.html       |  19 +--
+ admin-app/public/style.css        |  42 +++--
+ src/components/DeviceCard.astro   |   3 +-
+ src/content/config.ts             |   3 +
+ src/layouts/Base.astro            |  46 +++++-
+ src/lib/format.ts                 |   2 +
+ src/pages/[category]/[slug].astro |   3 +-
+ src/pages/brands/[brand].astro    |   5 +-
+ src/pages/index.astro             |  22 +++
+ src/styles/theme.css              |   7 +
+ 12 files changed, 348 insertions(+), 62 deletions(-)
+
+diff --git a/README.md b/README.md
+index 4ea78fe..5666e19 100644
+--- a/README.md
++++ b/README.md
+@@ -15,6 +15,8 @@ The admin lives in `admin-app/` and is deployed as its own Cloudflare Worker (`s
+ 
+ New devices found by the pipeline are saved as drafts (`"draft": true`) without photos. Review, add photos and publish them in the admin. Devices deleted there are not added again.
+ 
++The dashboard has: overview, devices (labels, featured, bulk actions, CSV export), brands, announcement bar, maintenance mode, settings, backup download, activity log and system health. There is one level of access: whoever holds a GitHub token with write access. Separate roles, visitor analytics, messages and user accounts need a server and database, which this static site does not have yet.
++
+ ## Live data pipeline
+ 
+ `npm run refresh` runs everything, and the GitHub workflow runs the same command every day:
+diff --git a/admin-app/public/app.js b/admin-app/public/app.js
+index a007ce6..e7cdd09 100644
+--- a/admin-app/public/app.js
++++ b/admin-app/public/app.js
+@@ -15,6 +15,7 @@
+   var $$ = function (s, r) { return [].slice.call((r || document).querySelectorAll(s)); };
+   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+   var slugify = function (s) { return String(s).toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''); };
++  var siteSlug = function (s) { return String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, ''); }; // same as src/lib/format.ts
+   var b64d = function (s) { return new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g, '')), function (c) { return c.charCodeAt(0); })); };
+   var clone = function (o) { return JSON.parse(JSON.stringify(o)); };
+   var json = function (o) { return JSON.stringify(o, null, 2) + '\n'; };
+@@ -31,7 +32,7 @@
+   }
+ 
+   var app = $('#app'), token = store(), blobs = {};
+-  var S = { head: '', files: {}, devices: {}, admin: null, prices: {}, view: 'list', cur: null, dirty: false, sel: {}, f: { q: '', status: 'all', brand: '', cat: '', sort: 'name' }, shown: PAGE };
++  var S = { head: '', files: {}, devices: {}, admin: null, prices: {}, view: 'home', cur: null, dirty: false, sel: {}, f: { q: '', status: 'all', brand: '', cat: '', sort: 'name' }, shown: PAGE };
+ 
+   function toast(msg, bad) {
+     var t = $('#toast'); t.textContent = msg; t.className = 'show' + (bad ? ' bad' : '');
+@@ -74,7 +75,7 @@
+     }
+     S.devices = devices;
+     var a = await readJson(ADMIN, {});
+-    S.admin = Object.assign({}, a, { hidden: a.hidden || [], deleted: a.deleted || [], affiliates: a.affiliates || {}, site: a.site || {} });
++    S.admin = Object.assign({}, a, { hidden: a.hidden || [], deleted: a.deleted || [], affiliates: a.affiliates || {}, site: a.site || {}, brands: a.brands || {} });
+     S.prices = await readJson(PRICES, {});
+     Object.keys(S.sel).forEach(function (s) { if (!S.devices[s]) delete S.sel[s]; });
+   }
+@@ -114,12 +115,159 @@
+     var site = S.admin && S.admin.site.url;
+     $('#logout').hidden = !token;
+     $('#site').hidden = !(token && site); if (site) $('#site').href = site;
+-    $('#tabs').hidden = !token || !S.admin || S.view === 'edit';
+-    $$('#tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === S.view); });
++    drawNav();
+     $('#selbar').hidden = true;
+     if (!token) return renderLogin();
+     if (!S.admin) { app.innerHTML = '<section><p>Could not load the site data.</p><button class="btn" data-act="reload">Try again</button></section>'; return; }
+-    ({ list: renderList, edit: renderEditor, auto: renderAuto, history: renderHistory, site: renderSite })[S.view]();
++    ({ home: renderHome, list: renderList, edit: renderEditor, brands: renderBrands, announce: renderAnnounce, auto: renderAuto, history: renderHistory, health: renderHealth, site: renderSite })[S.view]();
++  }
++
++  var NAV = [
++    ['Overview', [['home', 'Dashboard']]],
++    ['Catalogue', [['list', 'Devices'], ['add', 'Add device'], ['brands', 'Brands'], ['auto', 'Device finder']]],
++    ['Website', [['announce', 'Announcement & maintenance'], ['site', 'Settings & backup']]],
++    ['System', [['history', 'Activity log'], ['health', 'System health']]]
++  ];
++  function drawNav() {
++    var on = !!(token && S.admin), side = $('#side');
++    side.hidden = !on; $('#menu-btn').hidden = !on; document.body.classList.toggle('in', on);
++    if (!on) return setMenu(false);
++    side.innerHTML = NAV.map(function (g) {
++      return '<details open><summary>' + g[0] + '</summary>' + g[1].map(function (i) {
++        var cur = S.view === i[0] || (S.view === 'edit' && i[0] === (S.cur.isNew ? 'add' : 'list'));
++        return '<button data-act="' + (i[0] === 'add' ? 'new' : 'tab') + '" data-tab="' + i[0] + '"' + (cur ? ' class="on" aria-current="page"' : '') + '>' + i[1] + '</button>';
++      }).join('') + '</details>';
++    }).join('');
++  }
++  function setMenu(open) {
++    document.body.classList.toggle('menu-open', open);
++    $('#scrim').hidden = !open;
++    $('#menu-btn').setAttribute('aria-expanded', String(open));
++  }
++
++  /* ---------- overview ---------- */
++  var brandList = function () { return Object.keys(S.devices).map(function (s) { return S.devices[s].brand; }).filter(function (b, i, a) { return a.indexOf(b) === i; }).sort(); };
++  var STATUSES = { '': 'Available (no label)', upcoming: 'Upcoming', 'new': 'New arrival', discontinued: 'Discontinued' };
++
++  async function renderHome() {
++    var ids = Object.keys(S.devices);
++    var n = function (k) { return ids.filter(function (s) { return matches(s, k); }).length; };
++    var cards = [['all', 'Total devices'], ['live', 'Published'], ['hidden', 'Hidden'], ['new', 'Waiting for review'], ['featured', 'Featured'], ['nophoto', 'Missing images'], ['noprice', 'Missing prices']];
++    var recent = ids.filter(function (s) { return S.devices[s].updated; }).sort(function (a, b) { return String(S.devices[b].updated).localeCompare(String(S.devices[a].updated)); }).slice(0, 5);
++    var perCat = Object.keys(CATS).map(function (k) { return [CATS[k], ids.filter(function (s) { return S.devices[s].category === k; }).length]; });
++    var m = S.admin.maintenance || {};
++    app.innerHTML = '<h2>Dashboard</h2>' +
++      (m.enabled ? '<p class="alert">Maintenance mode is ON. Visitors see your maintenance message.</p>' : '') +
++      '<div class="stats">' + cards.map(function (c) { return '<button data-act="goto" data-v="' + c[0] + '"><b>' + n(c[0]) + '</b>' + c[1] + '</button>'; }).join('') +
++      '<button data-act="tab" data-tab="brands"><b>' + brandList().length + '</b>Brands</button><div><b>' + Object.keys(CATS).length + '</b>Categories</div></div>' +
++      '<section><h3>Quick actions</h3><div class="actions"><button class="btn" data-act="new">+ Add device</button><button class="btn ghost" data-act="tab" data-tab="announce">Announcement &amp; maintenance</button><button class="btn ghost" data-act="tab" data-tab="auto">Find new devices</button></div></section>' +
++      '<div class="cols"><section><h3>Devices by category</h3>' + perCat.map(function (c) { return '<label class="meter">' + c[0] + ' <b>' + c[1] + '</b><progress max="' + (ids.length || 1) + '" value="' + c[1] + '"></progress></label>'; }).join('') + '</section>' +
++      '<section><h3>Recently updated</h3>' + (recent.map(function (s) { return '<button class="log" data-act="open" data-slug="' + esc(s) + '"><b>' + esc(S.devices[s].name) + '</b><span class="muted">' + esc(S.devices[s].updated) + '</span></button>'; }).join('') || '<p class="muted">Nothing yet.</p>') + '</section></div>' +
++      '<section><h3>Recent changes</h3><div id="log" class="muted">Loading…</div></section>' +
++      '<section><h3>Visitors and page views</h3><p class="muted">Not available. No analytics service is connected to the site yet.</p></section>';
++    try {
++      var list = await gh('/commits?sha=' + BRANCH + '&per_page=6');
++      if ($('#log')) $('#log').innerHTML = list.map(commitLink).join('') || 'No changes yet.';
++    } catch (e) { if ($('#log')) $('#log').textContent = 'Could not read recent changes.'; }
++  }
++  var commitLink = function (c) { return '<a class="log" target="_blank" rel="noopener" href="' + esc(c.html_url) + '"><b>' + esc(c.commit.message.split('\n')[0]) + '</b><span class="muted">' + esc(c.commit.author.name) + ' · ' + esc(new Date(c.commit.author.date).toLocaleString()) + '</span></a>'; };
++
++  /* ---------- brands ---------- */
++  function renderBrands() {
++    var meta = S.admin.brands;
++    app.innerHTML = '<h2>Brands</h2><p class="muted">Brands come from your devices. To add a brand, add its first device. Renaming a brand updates all of its devices.</p>' +
++      (brandList().map(function (b) {
++        var key = siteSlug(b), m = meta[key] || {};
++        var count = Object.keys(S.devices).filter(function (s) { return S.devices[s].brand === b; }).length;
++        return '<section class="brand" data-b="' + esc(b) + '"><h3>' + esc(b) + '</h3><p><button class="link" data-act="brand-devices">View ' + count + ' device(s)</button></p>' +
++          '<label>Brand name<input class="b-name" maxlength="60" value="' + esc(b) + '"></label>' +
++          '<label>Description (shown on the brand page)<textarea class="b-desc" rows="3" maxlength="600">' + esc(m.description || '') + '</textarea></label>' +
++          '<label><input type="checkbox" class="b-feat"' + (m.featured ? ' checked' : '') + '>Feature on the home page</label>' +
++          '<button class="btn" data-act="save-brand">Save brand</button></section>';
++      }).join('') || '<p class="muted">No brands yet.</p>');
++  }
++  async function saveBrand(box) {
++    var old = box.dataset.b, name = $('.b-name', box).value.trim(), desc = $('.b-desc', box).value.trim(), feat = $('.b-feat', box).checked;
++    if (!siteSlug(name)) throw new Error('Enter a brand name using letters or numbers.');
++    await load();
++    var ids = Object.keys(S.devices).filter(function (s) { return S.devices[s].brand === old; });
++    if (!ids.length) throw new Error('This brand no longer has devices.');
++    if (name !== old && !confirm('Rename "' + old + '" to "' + name + '" on ' + ids.length + ' device(s)?' + (brandList().indexOf(name) >= 0 ? '\n\nThe two brands will be merged.' : '') + '\n\nThe brand page address may change.')) return;
++    var admin = clone(S.admin), files = [];
++    if (name !== old) ids.forEach(function (s) { var d = clone(S.devices[s]); d.brand = name; d.source = 'manual'; d.updated = today(); files.push({ path: DIR + s + '.json', text: json(d) }); });
++    delete admin.brands[siteSlug(old)];
++    if (desc || feat) { var m = {}; if (desc) m.description = desc; if (feat) m.featured = true; admin.brands[siteSlug(name)] = m; }
++    files.push({ path: ADMIN, text: json(admin) });
++    await commit('Admin: brand ' + name, files);
++    await load(); render(); toast('Brand saved. The site updates in 1–2 minutes.');
++  }
++
++  /* ---------- announcement and maintenance ---------- */
++  function renderAnnounce() {
++    var a = S.admin.announcement || {}, m = S.admin.maintenance || {};
++    var f = function (id, label, val, extra) { return '<label>' + label + '<input id="' + id + '" value="' + esc(val || '') + '"' + (extra || '') + '></label>'; };
++    app.innerHTML = '<h2>Announcement &amp; maintenance</h2><section><h3>Announcement bar</h3>' +
++      '<label><input id="a-on" type="checkbox"' + (a.enabled ? ' checked' : '') + '>Show the announcement</label>' + f('a-text', 'Message', a.text, ' maxlength="200"') + f('a-link', 'Link (optional): https://… or /compare', a.link) +
++      f('a-start', 'Start date (optional)', a.start, ' type="date"') + f('a-end', 'Last day shown (optional)', a.end, ' type="date"') +
++      '<p class="muted">Preview</p><div class="preview" id="a-prev">' + esc(a.text || 'Your message appears here.') + '</div><button class="btn" data-act="save-announce">Publish announcement settings</button></section>' +
++      '<section class="danger-zone"><h3>Maintenance mode</h3><p class="muted">' + (m.enabled ? 'ON: visitors see the message below instead of the pages.' : 'OFF: the website is open.') + '</p>' +
++      f('m-msg', 'Message for visitors', m.message, ' maxlength="300" placeholder="We are updating SpecGrid. Please check back soon."') +
++      '<p class="muted">This covers the page content. It is not a security lock: the data files stay reachable by direct address.</p>' +
++      '<div class="actions"><button class="btn ' + (m.enabled ? '' : 'danger') + '" data-act="maint" data-v="' + (m.enabled ? 'off' : 'on') + '">' + (m.enabled ? 'Turn maintenance OFF' : 'Turn maintenance ON') + '</button>' + (m.enabled ? '<button class="btn ghost" data-act="maint" data-v="on">Save message</button>' : '') + '</div></section>';
++  }
++  async function saveAnnounce() {
++    var v = function (id) { return $('#' + id).value.trim(); };
++    var a = { enabled: $('#a-on').checked, text: v('a-text'), link: v('a-link'), start: v('a-start'), end: v('a-end') };
++    if (a.enabled && !a.text) throw new Error('Write a message first.');
++    if (a.link && !/^(https:\/\/|\/(?![\/\\]))/i.test(a.link)) throw new Error('The link must start with https:// or /');
++    if (a.start && a.end && a.end < a.start) throw new Error('The last day is before the start date.');
++    await load(); var admin = clone(S.admin); admin.announcement = a;
++    await commit('Admin: announcement ' + (a.enabled ? 'on' : 'off'), [{ path: ADMIN, text: json(admin) }]);
++    await load(); render(); toast('Saved. The site updates in 1–2 minutes.');
++  }
++  async function saveMaintenance(on) {
++    var message = $('#m-msg').value.trim();
++    await load();
++    var was = !!(S.admin.maintenance || {}).enabled;
++    if (on !== was && !confirm(on ? 'Turn maintenance mode ON? Visitors will not see the website content.' : 'Turn maintenance mode OFF and open the website?')) return render();
++    var admin = clone(S.admin); admin.maintenance = { enabled: on, message: message };
++    await commit('Admin: maintenance ' + (on ? 'on' : 'off'), [{ path: ADMIN, text: json(admin) }]);
++    await load(); render(); toast('Saved. The site updates in 1–2 minutes.');
++  }
++
++  /* ---------- system health ---------- */
++  async function renderHealth() {
++    app.innerHTML = '<h2>System health</h2><section><h3>GitHub connection</h3><p id="h-repo" class="muted">Checking…</p></section><section><h3>Device finder runs</h3><div id="runs" class="muted">Loading…</div></section>' +
++      '<section><h3>Not monitored</h3><p class="muted">Website build status and uptime are in your Cloudflare dashboard. This admin cannot read them.</p></section>';
++    try {
++      var r = await gh('');
++      if ($('#h-repo')) $('#h-repo').textContent = 'Connected to ' + r.full_name + ' · ' + (r.size / 1024).toFixed(1) + ' MB stored · ' + Object.keys(S.devices).length + ' device files read';
++    } catch (e) { if ($('#h-repo')) $('#h-repo').textContent = 'Connection problem: ' + e.message.slice(0, 80); }
++    showRuns();
++  }
++  async function showRuns() {
++    try {
++      var r = await gh('/actions/workflows/' + WORKFLOW + '/runs?per_page=5');
++      if ($('#runs')) $('#runs').innerHTML = r.workflow_runs.map(function (x) {
++        return '<a class="log" target="_blank" rel="noopener" href="' + esc(x.html_url) + '">' + esc(x.status === 'completed' ? x.conclusion : x.status) + ' · ' + esc(new Date(x.created_at).toLocaleString()) + '</a>';
++      }).join('') || 'No runs yet.';
++    } catch (e) { if ($('#runs')) $('#runs').textContent = 'Could not read this. Check it on GitHub instead.'; }
++  }
++
++  /* ---------- export ---------- */
++  function exportCsv() {
++    // A leading apostrophe stops spreadsheet apps from running a cell as a formula.
++    var cell = function (v) { var s = String(v == null ? '' : v); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
++    var rows = [['slug', 'name', 'brand', 'category', 'released', 'priceUSD', 'visibility', 'label', 'featured', 'photos', 'updated']].concat(filtered().map(function (s) {
++      var d = S.devices[s];
++      return [s, d.name, d.brand, d.category, d.released, priceOf(d), statusOf(s), d.status, d.featured ? 'yes' : '', photosOf(d).length, d.updated];
++    }));
++    download('specgrid-devices-' + today() + '.csv', '﻿' + rows.map(function (r) { return r.map(cell).join(','); }).join('\r\n'), 'text/csv');
++  }
++  function download(name, text, type) {
++    var a = document.createElement('a');
++    a.href = URL.createObjectURL(new Blob([text], { type: type }));
++    a.download = name; document.body.appendChild(a); a.click(); a.remove();
+   }
+ 
+   function renderLogin() {
+@@ -138,20 +286,21 @@
+   function renderList() {
+     var ids = Object.keys(S.devices), f = S.f;
+     var count = function (k) { return ids.filter(function (s) { return matches(s, k); }).length; };
+-    var cards = [['all', 'all devices'], ['live', 'published'], ['new', 'new, to review'], ['hidden', 'hidden'], ['nophoto', 'no photo'], ['noprice', 'no price']];
+-    var brands = ids.map(function (s) { return S.devices[s].brand; }).filter(function (b, i, a) { return a.indexOf(b) === i; }).sort();
++    var cards = [['all', 'all devices'], ['live', 'published'], ['new', 'new, to review'], ['hidden', 'hidden'], ['featured', 'featured'], ['nophoto', 'no photo'], ['noprice', 'no price']];
++    var brands = brandList();
+     var opt = function (v, label, cur) { return '<option value="' + esc(v) + '"' + (v === cur ? ' selected' : '') + '>' + esc(label) + '</option>'; };
+-    app.innerHTML = '<div class="stats">' + cards.map(function (c) { return '<button data-act="status" data-v="' + c[0] + '" class="' + (f.status === c[0] ? 'on' : '') + '"><b>' + count(c[0]) + '</b>' + c[1] + '</button>'; }).join('') + '</div>' +
++    app.innerHTML = '<h2>Devices</h2>' + '<div class="stats">' + cards.map(function (c) { return '<button data-act="status" data-v="' + c[0] + '" class="' + (f.status === c[0] ? 'on' : '') + '"><b>' + count(c[0]) + '</b>' + c[1] + '</button>'; }).join('') + '</div>' +
+       '<div class="bar"><input id="q" type="search" placeholder="Search devices" value="' + esc(f.q) + '"><button class="btn" data-act="new">+ Add device</button></div>' +
+       '<div class="bar"><select id="brand">' + opt('', 'All brands', f.brand) + brands.map(function (b) { return opt(b, b, f.brand); }).join('') + '</select>' +
+       '<select id="cat">' + opt('', 'All types', f.cat) + Object.keys(CATS).map(function (k) { return opt(k, CATS[k], f.cat); }).join('') + '</select>' +
+       '<select id="sort">' + opt('name', 'Name A–Z', f.sort) + opt('released', 'Newest release', f.sort) + opt('updated', 'Recently updated', f.sort) + '</select></div>' +
+-      '<div class="bar"><label><input id="all" type="checkbox">Select all shown</label><span class="muted" id="found"></span></div><div id="rows"></div>';
++      '<div class="bar"><label><input id="all" type="checkbox">Select all shown</label><span class="muted" id="found"></span><button class="btn ghost" data-act="csv">Export CSV</button></div><div id="rows"></div>';
+     drawRows();
+   }
+   function matches(s, status) {
+     var d = S.devices[s];
+     if (status === 'all') return true;
++    if (status === 'featured') return !!d.featured;
+     if (status === 'nophoto') return !photosOf(d).length;
+     if (status === 'noprice') return priceOf(d) === null;
+     return statusOf(s) === status;
+@@ -176,7 +325,7 @@
+       var badge = st === 'new' ? '<span class="badge new">new</span>' : st === 'hidden' ? '<span class="badge hidden-b">hidden</span>' : '<span class="badge live">live</span>';
+       return '<div class="row' + (S.sel[s] ? ' sel' : '') + '"><label><input type="checkbox" class="pick" aria-label="Select ' + esc(d.name) + '" data-slug="' + esc(s) + '"' + (S.sel[s] ? ' checked' : '') + '></label>' +
+         '<button class="open" data-act="open" data-slug="' + esc(s) + '"><span class="th">' + (ph.length ? '<img loading="lazy" src="' + esc(imgUrl(ph[0].src)) + '" alt="">' : esc(String(d.brand || '?')[0])) + '</span>' +
+-        '<span class="t"><b>' + esc(d.name) + '</b><small>' + esc(d.brand) + ' · ' + esc(CATS[d.category] || d.category) + ' · ' + (p !== null ? '$' + p : 'no price') + ' · ' + ph.length + ' photo' + (ph.length === 1 ? '' : 's') + '</small>' +
++        '<span class="t"><b>' + esc(d.name) + '</b><small>' + esc(d.brand) + ' · ' + esc(CATS[d.category] || d.category) + ' · ' + (p !== null ? '$' + p : 'no price') + ' · ' + ph.length + ' photo' + (ph.length === 1 ? '' : 's') + (d.featured ? ' · ★ featured' : '') + (d.status ? ' · ' + esc(STATUSES[d.status] || d.status) : '') + '</small>' +
+         (m.length ? '<small class="warn">Missing: ' + m.join(', ') + '</small>' : '') + '</span>' + badge + '</button></div>';
+     }).join('') || '<p class="muted">No devices found.</p>') + (ids.length > S.shown ? '<button class="btn ghost" data-act="more">Show more</button>' : '');
+     drawSelection();
+@@ -184,7 +333,11 @@
+   function drawSelection() {
+     var n = Object.keys(S.sel).length, bar = $('#selbar');
+     bar.hidden = !n || S.view !== 'list';
+-    bar.innerHTML = '<b>' + n + ' selected</b><button class="btn" data-act="bulk" data-v="publish">Publish</button><button class="btn ghost" data-act="bulk" data-v="hide">Hide</button><button class="btn danger" data-act="bulk" data-v="delete">Delete</button><button class="btn ghost" data-act="clear">Cancel</button>';
++    bar.innerHTML = '<b>' + n + ' selected</b><button class="btn" data-act="bulk" data-v="publish">Publish</button><button class="btn ghost" data-act="bulk" data-v="hide">Hide</button><button class="btn danger" data-act="bulk" data-v="delete">Delete</button><button class="btn ghost" data-act="clear">Cancel</button>' +
++      '<select id="bulk-more" aria-label="More bulk actions"><option value="">More actions…</option><option value="feature">Feature</option><option value="unfeature">Remove from featured</option>' +
++      Object.keys(STATUSES).map(function (k) { return '<option value="status:' + k + '">Label: ' + STATUSES[k] + '</option>'; }).join('') +
++      Object.keys(CATS).map(function (k) { return '<option value="category:' + k + '">Move to ' + CATS[k] + '</option>'; }).join('') +
++      brandList().map(function (b) { return '<option value="brand:' + esc(b) + '">Set brand: ' + esc(b) + '</option>'; }).join('') + '</select>';
+   }
+ 
+   /* ---------- bulk actions ---------- */
+@@ -224,6 +377,28 @@
+     return true;
+   }
+ 
++  // Changes one field on several devices in a single commit.
++  async function bulkSet(action, label, slugs) {
++    await load();
++    slugs = slugs.filter(function (s) { return S.devices[s]; });
++    if (!slugs.length) throw new Error('Those devices no longer exist.');
++    if (!confirm(label + ': apply to ' + slugs.length + ' device(s)?')) return drawSelection();
++    var at = action.indexOf(':'), kind = at < 0 ? action : action.slice(0, at), value = action.slice(at + 1);
++    var files = slugs.map(function (s) {
++      var d = clone(S.devices[s]);
++      if (kind === 'feature') d.featured = true;
++      else if (kind === 'unfeature') delete d.featured;
++      else if (kind === 'status') { if (value) d.status = value; else delete d.status; }
++      else if (kind === 'category' && CATS[value]) d.category = value;
++      else if (kind === 'brand' && value) d.brand = value;
++      else throw new Error('Unknown action.');
++      d.source = 'manual'; d.updated = today();
++      return { path: DIR + s + '.json', text: json(d) };
++    });
++    await commit('Admin: ' + label + ' (' + slugs.length + ' devices)', files);
++    S.sel = {}; await load(); render(); toast('Saved. The site updates in 1–2 minutes.');
++  }
++
+   /* ---------- editor ---------- */
+   function edit(slug, d, isNew) {
+     var id = isNew ? '' : slug;
+@@ -250,7 +425,9 @@
+       }).join('') + '</div><label>Add photos (you can choose several)<input id="f-files" type="file" accept="image/*" multiple></label></section>' +
+       '<section><h3>Basics</h3>' + input('f-name', 'Name (include the brand)', d.name) + input('f-brand', 'Brand', d.brand) +
+       '<label>Category<select id="f-cat">' + Object.keys(CATS).map(function (k) { return '<option value="' + k + '"' + (d.category === k ? ' selected' : '') + '>' + CATS[k] + '</option>'; }).join('') + '</select></label>' +
+-      input('f-rel', 'Released (2025 or 2025-09)', d.released) + '</section>' +
++      input('f-rel', 'Released (2025 or 2025-09)', d.released) +
++      '<label>Label shown on the site<select id="f-status">' + Object.keys(STATUSES).map(function (k) { return '<option value="' + k + '"' + ((d.status || '') === k ? ' selected' : '') + '>' + STATUSES[k] + '</option>'; }).join('') + '</select></label>' +
++      '<label><input id="f-featured" type="checkbox"' + (d.featured ? ' checked' : '') + '>Featured on the home page</label></section>' +
+       '<section><h3>Price</h3>' + input('f-price', 'Price in USD. Leave empty to show "Check price".', c.price, ' type="number" step="0.01" min="0"') + input('f-pnote', 'Note (optional)', c.priceNote, ' placeholder="US launch price, 256GB"') + '</section>' +
+       '<section><h3>Buy links (affiliate)</h3><p class="muted">Paste your affiliate link for each store.</p>' +
+       c.buy.map(function (b) { return '<div class="brow"><input class="bs" placeholder="Store" value="' + esc(b.store) + '"><input class="bu" placeholder="https://…" value="' + esc(b.url) + '"><button class="x bad" data-act="del-row">✕</button></div>'; }).join('') +
+@@ -277,6 +454,8 @@
+     if (!$('#f-name')) return;
+     var c = S.cur, d = c.d, val = function (id) { return $('#' + id).value.trim(); };
+     d.name = val('f-name'); d.brand = val('f-brand'); d.category = $('#f-cat').value; d.released = val('f-rel');
++    if ($('#f-status').value) d.status = $('#f-status').value; else delete d.status;
++    if ($('#f-featured').checked) d.featured = true; else delete d.featured;
+     c.price = val('f-price'); c.priceNote = val('f-pnote');
+     $$('.photo').forEach(function (el) { c.photos[+el.dataset.i].label = $('.pl', el).value; });
+     c.buy = $$('.brow').map(function (r) { return { store: $('.bs', r).value.trim(), url: $('.bu', r).value.trim() }; });
+@@ -352,7 +531,7 @@
+ 
+   /* ---------- phone finder ---------- */
+   async function renderAuto() {
+-    app.innerHTML = '<h2>Find phones</h2><section><h3>Run the finder</h3><p class="muted">Looks for devices across brands and adds up to 25 per run. They arrive as <b>new</b> and stay hidden, without pictures, until you publish them. It also runs once a day.</p>' +
++    app.innerHTML = '<h2>Device finder</h2><section><h3>Run the finder</h3><p class="muted">Looks for devices across brands and adds up to 25 per run. They arrive as <b>new</b> and stay hidden, without pictures, until you publish them. It also runs once a day.</p>' +
+       '<div class="actions"><button class="btn" data-act="run">Find new phones now</button><a class="btn ghost" target="_blank" rel="noopener" href="https://github.com/' + OWNER + '/' + REPO + '/actions/workflows/' + WORKFLOW + '">Open in GitHub</a></div></section>' +
+       '<section><h3>Recent runs</h3><div id="runs" class="muted">Loading…</div><button class="btn ghost" data-act="reload">Refresh</button></section>' +
+       '<section><h3>Your search list</h3><p class="muted">One device per line, for example "Tecno Spark 40". Lines starting with # are ignored.</p><textarea id="watch" rows="14" disabled></textarea><button class="btn" data-act="save-watch" disabled>Save list</button></section>';
+@@ -360,11 +539,8 @@
+       var text = S.files[WATCH] ? await blobText(S.files[WATCH]) : '';
+       if (!$('#watch')) return;
+       $('#watch').value = text; $('#watch').disabled = false; $('[data-act=save-watch]').disabled = false;
+-      var r = await gh('/actions/workflows/' + WORKFLOW + '/runs?per_page=5');
+-      if ($('#runs')) $('#runs').innerHTML = r.workflow_runs.map(function (x) {
+-        return '<a class="log" target="_blank" rel="noopener" href="' + esc(x.html_url) + '">' + esc(x.status === 'completed' ? x.conclusion : x.status) + ' · ' + esc(new Date(x.created_at).toLocaleString()) + '</a>';
+-      }).join('') || 'No runs yet.';
+-    } catch (e) { if ($('#runs')) $('#runs').textContent = 'Could not read this. Open it in GitHub instead. (' + e.message.slice(0, 60) + ')'; }
++      showRuns();
++    } catch (e) { toast(e.message, true); }
+   }
+   async function runFinder() {
+     try { await post('/actions/workflows/' + WORKFLOW + '/dispatches', { ref: BRANCH }); }
+@@ -376,14 +552,15 @@
+     await load(); await commit('Admin: search list', [{ path: WATCH, text: text }]); await load(); toast('Search list saved.');
+   }
+ 
++  var history = [];
+   async function renderHistory() {
+-    app.innerHTML = '<h2>History</h2><section><p class="muted">The latest changes to the site. Tap one to see exactly what changed.</p><div id="log" class="muted">Loading…</div></section>';
+-    try {
+-      var list = await gh('/commits?sha=' + BRANCH + '&per_page=30');
+-      if ($('#log')) $('#log').innerHTML = list.map(function (c) {
+-        return '<a class="log" target="_blank" rel="noopener" href="' + esc(c.html_url) + '"><b>' + esc(c.commit.message.split('\n')[0]) + '</b><br><span class="muted">' + esc(new Date(c.commit.author.date).toLocaleString()) + '</span></a>';
+-      }).join('');
+-    } catch (e) { toast(e.message, true); }
++    app.innerHTML = '<h2>Activity log</h2><section><p class="muted">The latest 100 changes. Tap one to see exactly what changed, including the old and new values.</p><div class="bar"><input id="log-q" type="search" placeholder="Search changes, for example delete or brand"></div><div id="log" class="muted">Loading…</div></section>';
++    try { history = await gh('/commits?sha=' + BRANCH + '&per_page=100'); drawLog(); } catch (e) { toast(e.message, true); }
++  }
++  function drawLog() {
++    if (!$('#log')) return;
++    var q = $('#log-q').value.toLowerCase();
++    $('#log').innerHTML = history.filter(function (c) { return (c.commit.message + ' ' + c.commit.author.name).toLowerCase().indexOf(q) >= 0; }).map(commitLink).join('') || 'No matching changes.';
+   }
+ 
+   function renderSite() {
+@@ -416,13 +593,11 @@
+     await load(); render();
+   }
+   function backup() {
+-    var a = document.createElement('a');
+-    a.href = URL.createObjectURL(new Blob([json({ date: today(), devices: S.devices, admin: S.admin, prices: S.prices })], { type: 'application/json' }));
+-    a.download = 'specgrid-backup-' + today() + '.json'; document.body.appendChild(a); a.click(); a.remove();
++    download('specgrid-backup-' + today() + '.json', json({ date: today(), devices: S.devices, admin: S.admin, prices: S.prices }), 'application/json');
+   }
+ 
+   /* ---------- session ---------- */
+-  function logout() { token = ''; store('', ''); S.admin = null; S.sel = {}; S.view = 'list'; S.dirty = false; blobs = {}; render(); }
++  function logout() { token = ''; store('', ''); S.admin = null; S.sel = {}; S.view = 'home'; S.dirty = false; blobs = {}; render(); }
+   async function login() {
+     token = ($('#tok').value || '').trim();
+     if (!token) return;
+@@ -448,14 +623,25 @@
+     var b = e.target.closest('[data-act]'); if (!b) return;
+     var a = b.dataset.act, v = b.dataset.v, slug = b.dataset.slug, c = S.cur;
+     if (a === 'login') return run(login);
+-    if (a === 'tab') return run(async function () { S.view = b.dataset.tab; await load(); render(); });
++    if (a === 'menu') return setMenu(!document.body.classList.contains('menu-open'));
++    if (a === 'tab' || a === 'goto') {
++      if (S.view === 'edit' && !leave()) return;
++      setMenu(false);
++      if (a === 'goto') S.f = { q: '', status: v, brand: '', cat: '', sort: 'name' };
++      return run(async function () { S.view = a === 'goto' ? 'list' : b.dataset.tab; S.dirty = false; await load(); render(); window.scrollTo(0, 0); });
++    }
++    if (a === 'csv') return exportCsv();
++    if (a === 'brand-devices') { S.f = { q: '', status: 'all', brand: b.closest('.brand').dataset.b, cat: '', sort: 'name' }; S.view = 'list'; return render(); }
++    if (a === 'save-brand') return run(function () { return saveBrand(b.closest('.brand')); });
++    if (a === 'save-announce') return run(saveAnnounce);
++    if (a === 'maint') return run(function () { return saveMaintenance(v === 'on'); });
+     if (a === 'reload') return run(async function () { await load(); render(); });
+     if (a === 'status') { S.f.status = v; S.shown = PAGE; return render(); }
+     if (a === 'more') { S.shown += PAGE; return drawRows(); }
+     if (a === 'clear') { S.sel = {}; return drawRows(); }
+     if (a === 'bulk') return run(function () { return bulk(v, Object.keys(S.sel)); });
+     if (a === 'open') { edit(slug, clone(S.devices[slug]), false); return; }
+-    if (a === 'new') return edit('', blank(), true);
++    if (a === 'new') { if (S.view === 'edit' && !leave()) return; setMenu(false); return edit('', blank(), true); }
+     if (a === 'back') { if (leave()) { S.view = 'list'; S.dirty = false; render(); } return; }
+     if (a === 'save') return run(function () { return save(v === 'publish'); });
+     if (a === 'delete') return run(function () { return bulk('delete', [c.slug]); });
+@@ -488,6 +674,8 @@
+   });
+ 
+   app.addEventListener('input', function (e) {
++    if (e.target.id === 'log-q') return drawLog();
++    if (e.target.id === 'a-text') { $('#a-prev').textContent = e.target.value || 'Your message appears here.'; return; }
+     if (e.target.id === 'q') { S.f.q = e.target.value; S.shown = PAGE; return drawRows(); }
+     if (S.view === 'edit' && e.target.type !== 'file') S.dirty = true;
+   });
+@@ -507,6 +695,12 @@
+       });
+     }
+   });
++  $('#selbar').addEventListener('change', function (e) {
++    var t = e.target; if (t.id !== 'bulk-more' || !t.value) return;
++    var action = t.value, label = t.options[t.selectedIndex].text; t.value = '';
++    run(function () { return bulkSet(action, label, Object.keys(S.sel)); });
++  });
++  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setMenu(false); });
+   $('#logout').addEventListener('click', function () { if (leave()) logout(); });
+   window.addEventListener('beforeunload', function (e) { if (S.dirty) { e.preventDefault(); e.returnValue = ''; } });
+ 
+diff --git a/admin-app/public/index.html b/admin-app/public/index.html
+index 324a03e..dc54fd8 100644
+--- a/admin-app/public/index.html
++++ b/admin-app/public/index.html
+@@ -2,19 +2,20 @@
+ <html lang="en">
+ <head>
+   <meta charset="utf-8">
+-  <meta name="viewport" content="width=device-width, initial-scale=1">
++  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+   <meta name="robots" content="noindex,nofollow">
+-  <title>SpecGrid admin</title>
++  <meta name="theme-color" content="#101113">
++  <title>SpecGrid Control Centre</title>
+   <link rel="stylesheet" href="style.css">
+ </head>
+ <body>
+-  <header class="top"><b>SpecGrid admin</b><a id="site" target="_blank" rel="noopener" hidden>View site</a><button id="logout" hidden>Log out</button></header>
+-  <nav id="tabs" hidden>
+-    <button data-act="tab" data-tab="list">Devices</button>
+-    <button data-act="tab" data-tab="auto">Find phones</button>
+-    <button data-act="tab" data-tab="history">History</button>
+-    <button data-act="tab" data-tab="site">Settings</button>
+-  </nav>
++  <header class="top">
++    <button id="menu-btn" data-act="menu" aria-label="Open menu" aria-expanded="false" aria-controls="side" hidden>&#9776;</button>
++    <b>Spec<i>Grid</i> <small>Control Centre</small></b>
++    <a id="site" target="_blank" rel="noopener" hidden>View site</a><button id="logout" hidden>Log out</button>
++  </header>
++  <div id="scrim" data-act="menu" hidden></div>
++  <nav id="side" aria-label="Admin" hidden></nav>
+   <main id="app"></main>
+   <div id="selbar" hidden></div>
+   <div id="toast" role="status"></div>
+diff --git a/admin-app/public/style.css b/admin-app/public/style.css
+index d4c140b..b8f83b4 100644
+--- a/admin-app/public/style.css
++++ b/admin-app/public/style.css
+@@ -1,32 +1,40 @@
+-:root { --bg:#eceae6; --card:#fbfaf8; --ink:#222; --muted:#666; --line:#d2cfc8; --brand:#c8401a; --bad:#b3261e; --ok:#1d7a46; color-scheme: light; }
+-@media (prefers-color-scheme: dark) { :root { --bg:#121212; --card:#1d1d1d; --ink:#eee; --muted:#a8a8a8; --line:#333; --brand:#ff7a50; --bad:#ff8a80; --ok:#6fd39a; color-scheme: dark; } }
++:root { --bg:#101113; --card:#191b1f; --ink:#eef0f2; --muted:#a4a9b1; --line:#2d3036; --brand:#ff7a3d; --on-brand:#160b05; --bad:#ff8a80; --ok:#6fd39a; --top:54px; color-scheme:dark; }
++header.top { position:sticky; top:0; z-index:12; display:flex; gap:14px; align-items:center; height:var(--top); padding:0 16px; background:#15161a; border-bottom:2px solid var(--brand); }
++header.top b { flex:1; font-size:17px; } header.top i { font-style:normal; color:var(--brand); } header.top small { color:var(--muted); font-weight:400; margin-left:6px; }
++header.top a, header.top button { color:var(--ink); background:none; border:0; font:inherit; cursor:pointer; }
++#menu-btn { font-size:22px; padding:6px 8px; }
++#side { position:fixed; top:var(--top); bottom:0; left:0; width:260px; max-width:85vw; overflow-y:auto; padding:8px 10px 40px; background:#15161a; border-right:1px solid var(--line); z-index:11; transform:translateX(-100%); visibility:hidden; transition:transform .18s, visibility .18s; }
++body.menu-open #side { transform:none; visibility:visible; } body.menu-open { overflow:hidden; }
++#scrim { position:fixed; inset:var(--top) 0 0 0; background:rgba(0,0,0,.6); z-index:10; }
++#side details { margin:6px 0; } #side summary { font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); padding:8px 10px; }
++#side button { display:block; width:100%; text-align:left; background:none; border:0; border-left:3px solid transparent; border-radius:6px; color:var(--ink); font:inherit; padding:11px 12px; cursor:pointer; }
++#side button:hover { background:var(--card); } #side button.on { background:#2a1c14; border-left-color:var(--brand); color:var(--brand); font-weight:700; }
++@media (min-width:900px) { #side { transform:none; visibility:visible; } #menu-btn, #scrim { display:none !important; } body.in main, body.in #selbar { margin-left:260px; } body.menu-open { overflow:auto; } }
++@media (max-width:420px) { header.top small { display:none; } }
++@media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
++:focus-visible { outline:2px solid var(--brand); outline-offset:2px; }
++main { max-width:1040px; margin:0 auto; padding:16px 14px 190px; }
+ * { box-sizing: border-box; }
+ [hidden] { display:none !important; }
+ body { margin:0; font:15px/1.45 Arial, Helvetica, sans-serif; background:var(--bg); color:var(--ink); }
+-header.top { display:flex; gap:14px; align-items:center; padding:12px 16px; background:#2b2b2b; color:#fff; border-bottom:3px solid var(--brand); }
+-header.top b { flex:1; } header.top a, header.top button { color:#fff; background:none; border:0; font:inherit; cursor:pointer; text-decoration:underline; }
+-nav { display:flex; overflow-x:auto; background:var(--card); border-bottom:1px solid var(--line); position:sticky; top:0; z-index:5; }
+-nav button { flex:1; white-space:nowrap; background:none; border:0; border-bottom:3px solid transparent; color:var(--muted); font:inherit; padding:12px 14px; cursor:pointer; }
+-nav button.on { color:var(--ink); border-color:var(--brand); font-weight:700; }
+-main { max-width:820px; margin:0 auto; padding:14px 14px 150px; }
+ h2 { margin:6px 0 12px; } h3 { margin:0 0 8px; font-size:14px; text-transform:uppercase; letter-spacing:.04em; }
+ section { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:14px; margin-bottom:12px; }
+ label { display:block; margin:8px 0; font-size:13px; color:var(--muted); }
+ input, select, textarea { width:100%; margin-top:4px; padding:9px 10px; font:inherit; color:var(--ink); background:var(--bg); border:1px solid var(--line); border-radius:6px; }
+ input[type=checkbox] { width:20px; height:20px; margin:0 8px 0 0; vertical-align:middle; accent-color:var(--brand); }
+ textarea { font-family:ui-monospace, Menlo, monospace; font-size:13px; }
+-.btn { display:inline-block; background:var(--brand); color:#fff; border:1px solid var(--brand); border-radius:6px; padding:9px 14px; font:inherit; font-weight:700; cursor:pointer; text-decoration:none; }
++.btn { display:inline-block; background:var(--brand); color:var(--on-brand); border:1px solid var(--brand); border-radius:6px; padding:9px 14px; font:inherit; font-weight:700; cursor:pointer; text-decoration:none; }
+ .btn.ghost { background:none; color:var(--ink); border-color:var(--line); font-weight:400; }
+-.btn.danger { background:var(--bad); border-color:var(--bad); color:#fff; }
++.btn.danger { background:#c9352b; border-color:#c9352b; color:#fff; }
+ .btn:disabled { opacity:.5; }
+ .link { background:none; border:0; color:var(--brand); font:inherit; cursor:pointer; padding:0; }
+ .x { background:none; border:1px solid var(--line); color:var(--ink); border-radius:6px; cursor:pointer; padding:6px 10px; font:inherit; }
+ .x.bad { color:var(--bad); } .x:disabled { opacity:.35; }
+ .muted { color:var(--muted); font-size:13px; }
+ a { color:var(--brand); }
+-.stats { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:12px; }
+-.stats button { background:var(--card); color:var(--muted); border:1px solid var(--line); border-radius:8px; padding:8px; font:inherit; font-size:12px; cursor:pointer; }
+-.stats button.on { border-color:var(--brand); box-shadow:inset 0 0 0 1px var(--brand); }
++.stats { display:grid; grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); gap:8px; margin-bottom:12px; }
++.stats button, .stats > div { text-align:center; background:var(--card); color:var(--muted); border:1px solid var(--line); border-radius:8px; padding:8px; font:inherit; font-size:12px; cursor:pointer; }
++.stats button:hover, .stats button.on { border-color:var(--brand); box-shadow:inset 0 0 0 1px var(--brand); }
+ .stats b { display:block; font-size:21px; color:var(--ink); }
+ .bar { display:flex; gap:8px; margin-bottom:8px; flex-wrap:wrap; align-items:center; }
+ .bar > input { flex:1; min-width:150px; margin:0; } .bar select { flex:1; min-width:100px; margin:0; }
+@@ -40,6 +48,7 @@ a { color:var(--brand); }
+ .t small.warn { color:var(--brand); }
+ .badge { font-size:11px; border-radius:10px; padding:2px 8px; border:1px solid currentColor; white-space:nowrap; }
+ .badge.live { color:var(--ok); } .badge.hidden-b { color:var(--bad); } .badge.new { color:var(--brand); }
++#selbar select { width:auto; max-width:100%; margin:0; }
+ #selbar { position:fixed; left:0; right:0; bottom:0; background:#2b2b2b; color:#fff; padding:10px 12px calc(10px + env(safe-area-inset-bottom)); display:flex; gap:8px; justify-content:center; align-items:center; flex-wrap:wrap; z-index:8; }
+ #selbar b { width:100%; text-align:center; } #selbar .ghost { color:#fff; border-color:#777; }
+ .photos { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px,1fr)); gap:10px; margin-bottom:10px; }
+@@ -54,8 +63,15 @@ a { color:var(--brand); }
+ .checks { list-style:none; padding:0; margin:0; } .checks li::before { content:"○ "; color:var(--brand); } .checks li.done::before { content:"✓ "; color:var(--ok); }
+ .actions { display:flex; gap:10px; margin:14px 0; flex-wrap:wrap; }
+ details { margin:12px 0; } summary { cursor:pointer; }
++button.log { width:100%; background:none; border:0; border-bottom:1px solid var(--line); font:inherit; text-align:left; cursor:pointer; }
++.log span { display:block; }
+ .log { display:block; padding:9px 0; border-bottom:1px solid var(--line); text-decoration:none; color:var(--ink); }
+ #toast { position:fixed; left:50%; top:60px; transform:translate(-50%,-20px); background:#2b2b2b; color:#fff; padding:12px 16px; border-radius:6px; width:max-content; max-width:92%; opacity:0; pointer-events:none; transition:.2s; z-index:20; }
+ #toast.show { opacity:1; transform:translate(-50%,0); } #toast.bad { background:#b3261e; color:#fff; }
+ body.busy::after { content:"Working…"; position:fixed; inset:0; background:rgba(0,0,0,.45); color:#fff; display:grid; place-items:center; font-weight:700; z-index:19; }
+ @media (max-width:560px) { .srow { grid-template-columns:1fr auto; margin-bottom:12px; } .srow input { grid-column:1 / -1; font-weight:700; } }
++.cols { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:0 12px; }
++progress { display:block; width:100%; height:8px; margin-top:6px; accent-color:var(--brand); }
++.alert { background:#3a2118; border:1px solid var(--brand); border-radius:8px; padding:10px 12px; }
++.preview { background:var(--brand); color:var(--on-brand); border-radius:6px; padding:10px; text-align:center; font-weight:700; margin-bottom:12px; overflow-wrap:anywhere; }
++.danger-zone { border-color:#7a2f29; }
+diff --git a/src/components/DeviceCard.astro b/src/components/DeviceCard.astro
+index 8d7fca1..025f703 100644
+--- a/src/components/DeviceCard.astro
++++ b/src/components/DeviceCard.astro
+@@ -1,6 +1,6 @@
+ ---
+ import { slugOf, urlFor, type Device } from '../lib/devices';
+-import { fmtPrice, hue, keySpecs, releaseLabel, releaseTs } from '../lib/format';
++import { fmtPrice, hue, keySpecs, releaseLabel, releaseTs, STATUS_LABELS } from '../lib/format';
+ 
+ interface Props {
+   device: Device;
+@@ -32,6 +32,7 @@ const priceText =
+   </div>
+   <div class="card-body">
+     <div>
++      {d.status && <span class="tag">{STATUS_LABELS[d.status]}</span>}
+       <h3>{d.name}</h3>
+       <p class="muted" style="font-size:13px">{releaseLabel(d.released)}</p>
+     </div>
+diff --git a/src/content/config.ts b/src/content/config.ts
+index 9ffb135..c433c9d 100644
+--- a/src/content/config.ts
++++ b/src/content/config.ts
+@@ -19,6 +19,9 @@ const devices = defineCollection({
+     /** Where the data came from. "sample" marks demo data, "manual" is never overwritten by ingestion. */
+     source: z.string().default('sample'),
+     updated: z.string().optional(),
++    /** Set in the admin: show on the home page, and an optional availability label. */
++    featured: z.boolean().optional(),
++    status: z.enum(['upcoming', 'new', 'discontinued']).optional(),
+     /** Numeric values used for highlighting winners and scoring. See src/lib/metrics.ts */
+     metrics: z.record(z.number()).default({}),
+     /** Free-form display specs grouped by section: { Display: { Panel: "OLED" } } */
+diff --git a/src/layouts/Base.astro b/src/layouts/Base.astro
+index 1705ab1..ac25b28 100644
+--- a/src/layouts/Base.astro
++++ b/src/layouts/Base.astro
+@@ -8,6 +8,7 @@ import { SITE, siteName } from '../site.config';
+ import { allDevices } from '../lib/devices';
+ import { CATEGORIES, type Category } from '../lib/metrics';
+ import { slugify } from '../lib/format';
++import admin from '../data/admin.json';
+ 
+ interface Props {
+   title?: string;
+@@ -18,6 +19,15 @@ const { title, description = SITE.description } = Astro.props;
+ 
+ const pageTitle = title ? `${title} · ${siteName}` : `${siteName} · ${SITE.tagline}`;
+ const path = Astro.url.pathname;
++
++// Set in the admin dashboard.
++const { announcement, maintenance } = admin as {
++  announcement?: { enabled?: boolean; text?: string; link?: string; start?: string; end?: string };
++  maintenance?: { enabled?: boolean; message?: string };
++};
++const down = Boolean(maintenance?.enabled);
++const notice = !down && announcement?.enabled && announcement.text ? announcement : null;
++const noticeLink = notice?.link && /^(https:\/\/|\/(?![\/\\]))/i.test(notice.link) ? notice.link : null;
+ const nav = [
+   { href: '/smartphones', label: 'Phones' },
+   { href: '/laptops', label: 'Laptops' },
+@@ -59,7 +69,23 @@ const menu = (Object.keys(CATEGORIES) as Category[]).map((key) => {
+   <body>
+     <a class="skip" href="#main">Skip to content</a>
+ 
+-    <header class="site-header">
++    {notice && (
++      <div class="announce" id="announce" data-start={notice.start || ''} data-end={notice.end || ''} hidden={Boolean(notice.start || notice.end)}>
++        {noticeLink ? <a href={noticeLink}>{notice.text}</a> : notice.text}
++      </div>
++    )}
++    <script is:inline>
++      // Start and end dates are checked in the visitor's browser, so no rebuild is needed on the day.
++      (function () {
++        var a = document.getElementById('announce');
++        if (!a) return;
++        var n = new Date(), p = function (x) { return String(x).padStart(2, '0'); };
++        var today = n.getFullYear() + '-' + p(n.getMonth() + 1) + '-' + p(n.getDate());
++        a.hidden = Boolean((a.dataset.start && today < a.dataset.start) || (a.dataset.end && today > a.dataset.end));
++      })();
++    </script>
++
++    <header class="site-header" hidden={down}>
+       <div class="container bar">
+         <button class="menu-btn" id="menu-btn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="menu">
+           <span></span><span></span><span></span>
+@@ -112,11 +138,19 @@ const menu = (Object.keys(CATEGORIES) as Category[]).map((key) => {
+       <a class="menu-link" href="/compare">Compare devices</a>
+     </aside>
+ 
+-    <div class="container"><AdSlot slot="top" /></div>
+-
+-    <main id="main">
+-      <slot />
+-    </main>
++    {down ? (
++      <main id="main" class="container maintenance">
++        <h1>{siteName}</h1>
++        <p>{maintenance?.message || 'We are updating the site. Please check back soon.'}</p>
++      </main>
++    ) : (
++      <>
++        <div class="container"><AdSlot slot="top" /></div>
++        <main id="main">
++          <slot />
++        </main>
++      </>
++    )}
+ 
+     <footer class="site-footer">
+       <div class="container">
+diff --git a/src/lib/format.ts b/src/lib/format.ts
+index d3057af..24cad8b 100644
+--- a/src/lib/format.ts
++++ b/src/lib/format.ts
+@@ -5,6 +5,8 @@ const MONTHS = [
+   'July', 'August', 'September', 'October', 'November', 'December',
+ ];
+ 
++export const STATUS_LABELS = { upcoming: 'Upcoming', new: 'New arrival', discontinued: 'Discontinued' } as const;
++
+ export const slugify = (s: string): string =>
+   s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+ 
+diff --git a/src/pages/[category]/[slug].astro b/src/pages/[category]/[slug].astro
+index ffdd2c6..0c3dddf 100644
+--- a/src/pages/[category]/[slug].astro
++++ b/src/pages/[category]/[slug].astro
+@@ -5,7 +5,7 @@ import '../../styles/specs.css';
+ import admin from '../../data/admin.json';
+ import { allDevices, slugOf, urlFor, type Device } from '../../lib/devices';
+ import { CATEGORIES, GROUPS, METRICS } from '../../lib/metrics';
+-import { fmtMetric, fmtPrice, fmtValue, hue, keySpecs, releaseLabel, releaseTs, slugify } from '../../lib/format';
++import { fmtMetric, fmtPrice, fmtValue, hue, keySpecs, releaseLabel, releaseTs, slugify, STATUS_LABELS } from '../../lib/format';
+ 
+ export async function getStaticPaths() {
+   const list = await allDevices();
+@@ -165,6 +165,7 @@ const jsonLd = [
+       <div class="device-meta">
+         <p class="eyebrow"><a href={`/brands/${slugify(d.brand)}`}>{d.brand}</a> · {info.singular}</p>
+         <h1>{d.name}</h1>
++        {d.status && <span class="tag">{STATUS_LABELS[d.status]}</span>}
+         <p class="muted">{subline}</p>
+         {tiles.length > 0 && (
+           <div class="tiles">
+diff --git a/src/pages/brands/[brand].astro b/src/pages/brands/[brand].astro
+index 0014961..f0381ec 100644
+--- a/src/pages/brands/[brand].astro
++++ b/src/pages/brands/[brand].astro
+@@ -3,6 +3,7 @@ import Base from '../../layouts/Base.astro';
+ import DeviceCard from '../../components/DeviceCard.astro';
+ import { allDevices } from '../../lib/devices';
+ import { slugify } from '../../lib/format';
++import admin from '../../data/admin.json';
+ 
+ export async function getStaticPaths() {
+   const list = await allDevices();
+@@ -12,13 +13,15 @@ export async function getStaticPaths() {
+ 
+ const { brand } = Astro.props as { brand: string };
+ const devices = (await allDevices()).filter((d) => d.data.brand === brand);
++const about = (admin as { brands?: Record<string, { description?: string }> }).brands?.[slugify(brand)]?.description;
+ ---
+ 
+-<Base title={`${brand} devices`} description={`All ${brand} phones, laptops and tablets with full specs and comparisons.`}>
++<Base title={`${brand} devices`} description={about || `All ${brand} phones, laptops and tablets with full specs and comparisons.`}>
+   <section class="page-head container">
+     <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><span>{brand}</span></nav>
+     <h1>{brand}</h1>
+     <p class="lede">{devices.length} device{devices.length === 1 ? '' : 's'} from {brand}.</p>
++    {about && <p>{about}</p>}
+   </section>
+   <section class="container" style="margin-top:20px">
+     <div class="grid">
+diff --git a/src/pages/index.astro b/src/pages/index.astro
+index eec4c52..29c78f5 100644
+--- a/src/pages/index.astro
++++ b/src/pages/index.astro
+@@ -6,6 +6,7 @@ import { SITE } from '../site.config';
+ import { allDevices, slugOf } from '../lib/devices';
+ import { CATEGORIES, type Category } from '../lib/metrics';
+ import { slugify } from '../lib/format';
++import admin from '../data/admin.json';
+ 
+ const devices = await allDevices();
+ const shown = devices.slice(0, 60);
+@@ -20,6 +21,11 @@ const cats = (Object.keys(CATEGORIES) as Category[]).map((key) => ({
+   count: devices.filter((d) => d.data.category === key).length,
+ }));
+ 
++// Chosen in the admin dashboard.
++const featured = devices.filter((d) => d.data.featured);
++const brandMeta = (admin as { brands?: Record<string, { featured?: boolean }> }).brands ?? {};
++const featuredBrands = brands.filter(([name]) => brandMeta[slugify(name)]?.featured);
++
+ // Suggested head-to-heads: the two newest devices in each category.
+ const matchups = cats
+   .map((c) => devices.filter((d) => d.data.category === c.key).slice(0, 2))
+@@ -36,6 +42,22 @@ const matchups = cats
+ 
+   <div class="container home-grid">
+     <div class="home-main">
++      {featured.length > 0 && (
++        <section class="section featured">
++          <div class="section-head"><h2>Featured</h2></div>
++          <div class="grid">
++            {featured.map((d) => (<div><DeviceCard device={d} /></div>))}
++          </div>
++        </section>
++      )}
++      {featuredBrands.length > 0 && (
++        <section class="section">
++          <div class="section-head"><h2>Featured brands</h2></div>
++          <div class="filters">
++            {featuredBrands.map(([name]) => (<a class="btn-ghost" href={`/brands/${slugify(name)}`}>{name}</a>))}
++          </div>
++        </section>
++      )}
+       <section>
+         <div class="section-head"><h2>Latest devices</h2></div>
+ 
+diff --git a/src/styles/theme.css b/src/styles/theme.css
+index cbbb19c..223ff06 100644
+--- a/src/styles/theme.css
++++ b/src/styles/theme.css
+@@ -35,6 +35,13 @@ h2 { font-size: 1rem; }
+ h3 { font-size: 0.9rem; }
+ .container { padding: 0 12px; }
+ 
++/* Announcement bar, maintenance page and device labels (managed in the admin) */
++.announce { background: var(--brand); color: var(--brand-ink); text-align: center; padding: 8px 12px; font-weight: 700; }
++.announce a { color: inherit; text-decoration: underline; }
++.maintenance ~ .tray { display: none; }
++.maintenance { text-align: center; padding-top: 80px; padding-bottom: 80px; }
++.tag { display: inline-block; border: 1px solid var(--brand); color: var(--brand); border-radius: var(--radius); padding: 0 6px; font-size: 11px; font-weight: 700; text-transform: uppercase; }
++
+ /* Header: dark bar with an accent line */
+ .site-header { background: #2b2b2b; backdrop-filter: none; border-bottom: 3px solid var(--brand); color: #fff; }
+ .bar { padding-top: 8px; padding-bottom: 8px; gap: 12px; }
+-- 
+2.43.0
+
