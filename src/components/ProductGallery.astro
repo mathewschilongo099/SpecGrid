@@ -1,0 +1,179 @@
+---
+interface Photo {
+  src: string;
+  label?: string;
+}
+interface Props {
+  name: string;
+  photos: Photo[];
+}
+const { name, photos } = Astro.props;
+---
+
+<section class="product-viewer" data-product-viewer aria-label={name + ' product gallery'}>
+  {photos.length ? (
+    <>
+      <div class="viewer-stage" data-viewer-stage>
+        <img class="viewer-main" data-viewer-main src={photos[0].src} alt={photos[0].label ? name + ' — ' + photos[0].label : name} fetchpriority="high" decoding="async" />
+        {photos.length > 1 && (
+          <>
+            <button class="viewer-arrow viewer-prev" type="button" data-viewer-prev aria-label="Previous product view">‹</button>
+            <button class="viewer-arrow viewer-next" type="button" data-viewer-next aria-label="Next product view">›</button>
+            <span class="viewer-count" data-viewer-count>1 / {photos.length}</span>
+          </>
+        )}
+      </div>
+      {photos.length > 1 && (
+        <>
+          <div class="viewer-thumbs" aria-label="Choose a product view">
+            {photos.map((photo, index) => (
+              <button class="viewer-thumb" type="button" data-gallery-thumb data-index={index} aria-label={photo.label || 'View ' + (index + 1)} aria-pressed={index === 0 ? 'true' : 'false'}>
+                <img src={photo.src} alt="" loading="lazy" decoding="async" />
+              </button>
+            ))}
+          </div>
+          <p class="viewer-hint">Swipe or use the arrows to explore every available angle</p>
+        </>
+      )}
+    </>
+  ) : <div class="viewer-empty">No product photos available</div>}
+</section>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-product-viewer]').forEach((viewer) => {
+    const main = viewer.querySelector<HTMLImageElement>('[data-viewer-main]');
+    const thumbs = Array.from(viewer.querySelectorAll<HTMLButtonElement>('[data-gallery-thumb]'));
+    const count = viewer.querySelector<HTMLElement>('[data-viewer-count]');
+    const stage = viewer.querySelector<HTMLElement>('[data-viewer-stage]');
+    if (!main || thumbs.length < 2) return;
+
+    let active = 0;
+    let pointerStart: number | null = null;
+    const show = (next: number) => {
+      active = (next + thumbs.length) % thumbs.length;
+      const selected = thumbs[active];
+      const image = selected.querySelector('img');
+      if (!image) return;
+      main.src = image.currentSrc || image.src;
+      main.alt = selected.getAttribute('aria-label') || 'Product view';
+      thumbs.forEach((thumb, index) => thumb.setAttribute('aria-pressed', String(index === active)));
+      if (count) count.textContent = (active + 1) + ' / ' + thumbs.length;
+      main.animate([{ opacity: 0.72, transform: 'scale(.985)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 220, easing: 'ease-out' });
+    };
+
+    thumbs.forEach((thumb, index) => thumb.addEventListener('click', () => show(index)));
+    viewer.querySelector('[data-viewer-prev]')?.addEventListener('click', () => show(active - 1));
+    viewer.querySelector('[data-viewer-next]')?.addEventListener('click', () => show(active + 1));
+
+    stage?.addEventListener('pointerdown', (event) => { pointerStart = event.clientX; });
+    stage?.addEventListener('pointerup', (event) => {
+      if (pointerStart === null) return;
+      const distance = event.clientX - pointerStart;
+      if (Math.abs(distance) > 42) show(active + (distance < 0 ? 1 : -1));
+      pointerStart = null;
+    });
+    stage?.addEventListener('pointercancel', () => { pointerStart = null; });
+    stage?.addEventListener('pointermove', (event) => {
+      if (event.pointerType !== 'mouse') return;
+      const rect = stage.getBoundingClientRect();
+      const x = (event.clientX - rect.left) / rect.width - 0.5;
+      const y = (event.clientY - rect.top) / rect.height - 0.5;
+      main.style.setProperty('--tilt-x', (-y * 3) + 'deg');
+      main.style.setProperty('--tilt-y', (x * 4) + 'deg');
+    });
+    stage?.addEventListener('pointerleave', () => {
+      main.style.setProperty('--tilt-x', '0deg');
+      main.style.setProperty('--tilt-y', '0deg');
+    });
+  });
+</script>
+
+<style>
+  .product-viewer { width: 100%; }
+  .viewer-stage {
+    position: relative;
+    width: 100%;
+    min-height: 300px;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    background: transparent;
+    touch-action: pan-y;
+    user-select: none;
+  }
+  .viewer-main {
+    display: block;
+    width: 100%;
+    max-width: 920px;
+    height: min(68vw, 620px);
+    min-height: 340px;
+    object-fit: contain;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    transform: perspective(1100px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+    transition: transform 180ms ease-out;
+    will-change: transform;
+  }
+  .viewer-empty { min-height: 320px; display: grid; place-items: center; color: var(--muted); }
+  .viewer-arrow {
+    position: absolute;
+    top: 50%;
+    z-index: 2;
+    width: 42px;
+    height: 42px;
+    display: grid;
+    place-items: center;
+    transform: translateY(-50%);
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--surface) 88%, transparent);
+    color: var(--ink);
+    font-size: 28px;
+    line-height: 1;
+    cursor: pointer;
+    box-shadow: var(--shadow);
+  }
+  .viewer-prev { left: 10px; }
+  .viewer-next { right: 10px; }
+  .viewer-count {
+    position: absolute;
+    right: 12px;
+    bottom: 12px;
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: rgba(10, 15, 29, .72);
+    color: white;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .viewer-thumbs {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    overflow-x: auto;
+    padding: 8px 2px 4px;
+    scrollbar-width: thin;
+  }
+  .viewer-thumb {
+    flex: 0 0 76px;
+    width: 76px;
+    height: 76px;
+    padding: 3px;
+    border: 2px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface);
+    cursor: pointer;
+  }
+  .viewer-thumb[aria-pressed='true'] { border-color: var(--brand); box-shadow: 0 0 0 2px var(--brand-soft); }
+  .viewer-thumb img { width: 100%; height: 100%; object-fit: contain; border-radius: 7px; }
+  .viewer-hint { margin-top: 7px; color: var(--muted); text-align: center; font-size: 12px; }
+  @media (min-width: 900px) { .viewer-main { height: min(52vw, 660px); } }
+  @media (max-width: 600px) {
+    .viewer-stage { min-height: 280px; }
+    .viewer-main { width: 100%; height: 112vw; min-height: 340px; max-height: 500px; }
+    .viewer-arrow { width: 36px; height: 36px; font-size: 24px; }
+    .viewer-thumb { flex-basis: 66px; width: 66px; height: 66px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .viewer-main { transition: none; } }
+</style>
