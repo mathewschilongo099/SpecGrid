@@ -23,23 +23,21 @@ const priceText =
   <a class="card-link" href={urlFor(device)} aria-label={d.name}></a>
   <div class="thumb" style={`--h:${hue(d.brand)}`}>
     {d.image ? (
-      <>
-        <img class="fill" src={d.image} alt="" aria-hidden="true" loading="lazy" />
-        <img src={d.image} alt="" loading="lazy" />
-      </>
+      <img src={d.image} alt={`${d.name} product view`} loading="lazy" />
     ) : (
       <Placeholder brand={d.brand} category={d.category} />
     )}
+    {d.status && <span class="card-status">{STATUS_LABELS[d.status]}</span>}
   </div>
   <div class="card-body">
-    <div>
-      {d.status && <span class="tag">{STATUS_LABELS[d.status]}</span>}
+    <div class="card-title">
+      <p class="card-brand">{d.brand}</p>
       <h3>{d.name}</h3>
-      <p class="muted" style="font-size:13px">{releaseLabel(d.released)}</p>
+      <p class="card-release">{releaseLabel(d.released)}</p>
     </div>
     <ul class="chips">
       {specs.map((s) => (
-        <li><b>{s.value}</b> {s.label}</li>
+        <li><b>{s.value}</b><span>{s.label}</span></li>
       ))}
     </ul>
     <div class="card-foot">
