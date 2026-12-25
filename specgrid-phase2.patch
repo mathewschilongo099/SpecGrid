@@ -1,0 +1,667 @@
+From 6a4ac9747bb82d0d77619739543987457af0a9ed Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 1 Dec 2026 14:28:37 +0200
+Subject: [PATCH] Control Centre phase 2: categories, brand logos, comparisons,
+ media library, CSV import
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_011NoCN4neRPLna2UxdvbU69
+---
+ README.md                      |   2 +-
+ admin-app/public/app.js        | 278 ++++++++++++++++++++++++++++++---
+ admin-app/public/style.css     |   2 +
+ scripts/lib/schema.mjs         |   6 +-
+ scripts/sync-images.mjs        |   2 +-
+ src/content/config.ts          |   3 +-
+ src/layouts/Base.astro         |   3 +-
+ src/lib/format.ts              |   4 +-
+ src/lib/metrics.ts             |  18 ++-
+ src/pages/brands/[brand].astro |   4 +-
+ src/pages/compare.astro        |   7 +-
+ src/pages/index.astro          |  20 +++
+ src/scripts/store.js           |   3 +-
+ src/styles/theme.css           |   1 +
+ 14 files changed, 322 insertions(+), 31 deletions(-)
+
+diff --git a/README.md b/README.md
+index 5666e19..d8c71a7 100644
+--- a/README.md
++++ b/README.md
+@@ -15,7 +15,7 @@ The admin lives in `admin-app/` and is deployed as its own Cloudflare Worker (`s
+ 
+ New devices found by the pipeline are saved as drafts (`"draft": true`) without photos. Review, add photos and publish them in the admin. Devices deleted there are not added again.
+ 
+-The dashboard has: overview, devices (labels, featured, bulk actions, CSV export), brands, announcement bar, maintenance mode, settings, backup download, activity log and system health. There is one level of access: whoever holds a GitHub token with write access. Separate roles, visitor analytics, messages and user accounts need a server and database, which this static site does not have yet.
++The dashboard has: overview, devices (labels, featured, bulk actions, CSV export), brands, announcement bar, maintenance mode, settings, backup download, activity log and system health. It also manages categories, brand logos, recommended comparisons and the comparison limit, a media library and CSV import. There is one level of access: whoever holds a GitHub token with write access. Separate roles, visitor analytics, messages and user accounts need a server and database, which this static site does not have yet.
+ 
+ ## Live data pipeline
+ 
+diff --git a/admin-app/public/app.js b/admin-app/public/app.js
+index e7cdd09..0bf33c2 100644
+--- a/admin-app/public/app.js
++++ b/admin-app/public/app.js
+@@ -7,7 +7,20 @@
+   var RAW = 'https://raw.githubusercontent.com/' + OWNER + '/' + REPO + '/';
+   var DIR = 'src/content/devices/', ADMIN = 'src/data/admin.json', PRICES = 'scripts/prices.json', WATCH = 'scripts/watchlist.txt';
+   var GROUPS = ['Display', 'Performance', 'Memory', 'Camera', 'Battery', 'Connectivity', 'Software', 'Design'];
+-  var CATS = { smartphones: 'Phones', laptops: 'Laptops', tablets: 'Tablets' };
++  var BUILTIN = { // same defaults as src/lib/metrics.ts
++    smartphones: { label: 'Phones', singular: 'Smartphone', blurb: 'Specs, scores and side-by-side comparisons for the latest smartphones.' },
++    laptops: { label: 'Laptops', singular: 'Laptop', blurb: 'Compare processors, memory, battery and build across notebooks.' },
++    tablets: { label: 'Tablets', singular: 'Tablet', blurb: 'Find the right tablet by display, performance and battery life.' }
++  };
++  var RESERVED = ['compare', 'search', 'brands', 'devices', 'img', '404', 'admin', '_astro'];
++  var CATS = {}, CATINFO = {};
++  function useCategories(saved) {
++    CATINFO = {}; CATS = {};
++    Object.keys(BUILTIN).forEach(function (k) { CATINFO[k] = Object.assign({}, BUILTIN[k]); });
++    (saved || []).forEach(function (c) { CATINFO[c.slug] = { label: c.label, singular: c.singular, blurb: c.blurb }; });
++    Object.keys(CATINFO).forEach(function (k) { CATS[k] = CATINFO[k].label; });
++  }
++  useCategories();
+   var LABELS = ['Front', 'Back', 'Left side', 'Right side', 'Top', 'Bottom', 'Camera', 'Colour', 'In the box'];
+   var PAGE = 50;
+ 
+@@ -75,7 +88,8 @@
+     }
+     S.devices = devices;
+     var a = await readJson(ADMIN, {});
+-    S.admin = Object.assign({}, a, { hidden: a.hidden || [], deleted: a.deleted || [], affiliates: a.affiliates || {}, site: a.site || {}, brands: a.brands || {} });
++    S.admin = Object.assign({}, a, { hidden: a.hidden || [], deleted: a.deleted || [], affiliates: a.affiliates || {}, site: a.site || {}, brands: a.brands || {}, categories: a.categories || [], comparisons: a.comparisons || [], compareLimit: a.compareLimit || 4 });
++    useCategories(S.admin.categories);
+     S.prices = await readJson(PRICES, {});
+     Object.keys(S.sel).forEach(function (s) { if (!S.devices[s]) delete S.sel[s]; });
+   }
+@@ -119,12 +133,12 @@
+     $('#selbar').hidden = true;
+     if (!token) return renderLogin();
+     if (!S.admin) { app.innerHTML = '<section><p>Could not load the site data.</p><button class="btn" data-act="reload">Try again</button></section>'; return; }
+-    ({ home: renderHome, list: renderList, edit: renderEditor, brands: renderBrands, announce: renderAnnounce, auto: renderAuto, history: renderHistory, health: renderHealth, site: renderSite })[S.view]();
++    ({ home: renderHome, list: renderList, edit: renderEditor, brands: renderBrands, announce: renderAnnounce, categories: renderCategories, compare: renderCompare, media: renderMedia, auto: renderAuto, history: renderHistory, health: renderHealth, site: renderSite })[S.view]();
+   }
+ 
+   var NAV = [
+     ['Overview', [['home', 'Dashboard']]],
+-    ['Catalogue', [['list', 'Devices'], ['add', 'Add device'], ['brands', 'Brands'], ['auto', 'Device finder']]],
++    ['Catalogue', [['list', 'Devices'], ['add', 'Add device'], ['brands', 'Brands'], ['categories', 'Categories'], ['compare', 'Comparisons'], ['media', 'Media library'], ['auto', 'Device finder']]],
+     ['Website', [['announce', 'Announcement & maintenance'], ['site', 'Settings & backup']]],
+     ['System', [['history', 'Activity log'], ['health', 'System health']]]
+   ];
+@@ -146,7 +160,11 @@
+   }
+ 
+   /* ---------- overview ---------- */
+-  var brandList = function () { return Object.keys(S.devices).map(function (s) { return S.devices[s].brand; }).filter(function (b, i, a) { return a.indexOf(b) === i; }).sort(); };
++  var brandList = function () {
++    var names = Object.keys(S.devices).map(function (s) { return S.devices[s].brand; }), keys = names.map(siteSlug);
++    Object.keys(S.admin.brands).forEach(function (k) { var n = S.admin.brands[k].name; if (n && keys.indexOf(k) < 0) names.push(n); });
++    return names.filter(function (b, i, a) { return a.indexOf(b) === i; }).sort();
++  };
+   var STATUSES = { '': 'Available (no label)', upcoming: 'Upcoming', 'new': 'New arrival', discontinued: 'Discontinued' };
+ 
+   async function renderHome() {
+@@ -175,33 +193,246 @@
+   /* ---------- brands ---------- */
+   function renderBrands() {
+     var meta = S.admin.brands;
+-    app.innerHTML = '<h2>Brands</h2><p class="muted">Brands come from your devices. To add a brand, add its first device. Renaming a brand updates all of its devices.</p>' +
++    app.innerHTML = '<h2>Brands</h2><section><h3>Add a brand</h3><label>Brand name<input id="new-brand" maxlength="60"></label><button class="btn" data-act="add-brand">+ Add brand</button><p class="muted">A brand appears on the public site once it has a published device. Renaming a brand updates all of its devices.</p></section>' +
++      '<div class="bar"><input id="brand-q" type="search" placeholder="Search brands"></div>' +
+       (brandList().map(function (b) {
+         var key = siteSlug(b), m = meta[key] || {};
+         var count = Object.keys(S.devices).filter(function (s) { return S.devices[s].brand === b; }).length;
+-        return '<section class="brand" data-b="' + esc(b) + '"><h3>' + esc(b) + '</h3><p><button class="link" data-act="brand-devices">View ' + count + ' device(s)</button></p>' +
++        return '<section class="brand" data-b="' + esc(b) + '"><h3>' + esc(b) + '</h3><p><button class="link" data-act="brand-devices">View ' + count + ' device(s)</button> <span class="muted">Page address: /brands/' + esc(key) + '</span></p>' +
++          (m.logo ? '<p><img class="logo-img" src="' + esc(imgUrl(m.logo)) + '" alt="' + esc(b) + ' logo"></p><label><input type="checkbox" class="b-nologo">Remove this logo</label>' : '') +
++          '<label>' + (m.logo ? 'Replace logo' : 'Logo') + '<input class="b-logo" type="file" accept="image/png,image/jpeg,image/webp"></label>' +
+           '<label>Brand name<input class="b-name" maxlength="60" value="' + esc(b) + '"></label>' +
+           '<label>Description (shown on the brand page)<textarea class="b-desc" rows="3" maxlength="600">' + esc(m.description || '') + '</textarea></label>' +
+           '<label><input type="checkbox" class="b-feat"' + (m.featured ? ' checked' : '') + '>Feature on the home page</label>' +
+-          '<button class="btn" data-act="save-brand">Save brand</button></section>';
++          '<div class="actions"><button class="btn" data-act="save-brand">Save brand</button>' + (count ? '' : '<button class="btn danger" data-act="del-brand">Delete brand</button>') + '</div></section>';
+       }).join('') || '<p class="muted">No brands yet.</p>');
+   }
++  async function addBrand() {
++    var name = $('#new-brand').value.trim(), key = siteSlug(name);
++    if (!key) throw new Error('Enter a brand name using letters or numbers.');
++    await load();
++    if (brandList().some(function (b) { return siteSlug(b) === key; })) throw new Error('That brand already exists.');
++    var admin = clone(S.admin); admin.brands[key] = { name: name };
++    await commit('Admin: add brand ' + name, [{ path: ADMIN, text: json(admin) }]);
++    await load(); render(); toast('Brand added.');
++  }
++  async function deleteBrand(box) {
++    var name = box.dataset.b, key = siteSlug(name);
++    await load();
++    if (Object.keys(S.devices).some(function (s) { return siteSlug(S.devices[s].brand) === key; })) throw new Error('This brand still has devices.');
++    if (!confirm('Delete the brand "' + name + '"?')) return;
++    var admin = clone(S.admin), logo = (admin.brands[key] || {}).logo; delete admin.brands[key];
++    await commit('Admin: delete brand ' + name, [{ path: ADMIN, text: json(admin) }], logo ? [repoPath(logo)] : []);
++    await load(); render(); toast('Brand deleted.');
++  }
++  // Logos keep transparency, so they are saved as small PNG files.
++  async function resizeLogo(file) {
++    var bmp = await createImageBitmap(file), k = Math.min(1, 480 / Math.max(bmp.width, bmp.height));
++    var cv = document.createElement('canvas'); cv.width = Math.max(1, Math.round(bmp.width * k)); cv.height = Math.max(1, Math.round(bmp.height * k));
++    cv.getContext('2d').drawImage(bmp, 0, 0, cv.width, cv.height);
++    return cv.toDataURL('image/png').split(',')[1];
++  }
+   async function saveBrand(box) {
+     var old = box.dataset.b, name = $('.b-name', box).value.trim(), desc = $('.b-desc', box).value.trim(), feat = $('.b-feat', box).checked;
+-    if (!siteSlug(name)) throw new Error('Enter a brand name using letters or numbers.');
++    var file = $('.b-logo', box).files[0], drop = $('.b-nologo', box) && $('.b-nologo', box).checked;
++    var key = siteSlug(name), oldKey = siteSlug(old);
++    if (!key) throw new Error('Enter a brand name using letters or numbers.');
++    var logoData = file ? await resizeLogo(file).catch(function () { throw new Error('That picture could not be read. Use PNG or JPG.'); }) : null;
+     await load();
+     var ids = Object.keys(S.devices).filter(function (s) { return S.devices[s].brand === old; });
+-    if (!ids.length) throw new Error('This brand no longer has devices.');
+-    if (name !== old && !confirm('Rename "' + old + '" to "' + name + '" on ' + ids.length + ' device(s)?' + (brandList().indexOf(name) >= 0 ? '\n\nThe two brands will be merged.' : '') + '\n\nThe brand page address may change.')) return;
+-    var admin = clone(S.admin), files = [];
++    var merging = name !== old && brandList().some(function (b) { return b !== old && siteSlug(b) === key; });
++    if (name !== old && !confirm('Rename "' + old + '" to "' + name + '" on ' + ids.length + ' device(s)?' + (merging ? '\n\nThe two brands will be merged.' : '') + '\n\nThe brand page address may change.')) return;
++    var admin = clone(S.admin), files = [], deletes = [];
+     if (name !== old) ids.forEach(function (s) { var d = clone(S.devices[s]); d.brand = name; d.source = 'manual'; d.updated = today(); files.push({ path: DIR + s + '.json', text: json(d) }); });
+-    delete admin.brands[siteSlug(old)];
+-    if (desc || feat) { var m = {}; if (desc) m.description = desc; if (feat) m.featured = true; admin.brands[siteSlug(name)] = m; }
++    var before = admin.brands[oldKey] || {}, target = key !== oldKey ? admin.brands[key] || {} : {};
++    var logo = before.logo || target.logo, stale = [];
++    if (drop || logoData) { if (before.logo) stale.push(before.logo); logo = ''; }
++    if (logoData) {
++      var fileName = 'brand--' + key + '--' + Date.now().toString(36) + '.png';
++      files.push({ path: 'scripts/images/' + fileName, base64: logoData });
++      logo = '/img/devices/' + fileName;
++    }
++    if (target.logo && target.logo !== logo) stale.push(target.logo);
++    stale.forEach(function (x) { deletes.push(repoPath(x)); });
++    delete admin.brands[oldKey];
++    var m = { name: name };
++    if (desc || target.description) m.description = desc || target.description;
++    if (feat || target.featured) m.featured = true;
++    if (logo) m.logo = logo;
++    admin.brands[key] = m;
+     files.push({ path: ADMIN, text: json(admin) });
+-    await commit('Admin: brand ' + name, files);
++    await commit('Admin: brand ' + name, files, deletes);
+     await load(); render(); toast('Brand saved. The site updates in 1–2 minutes.');
+   }
+ 
++  /* ---------- categories ---------- */
++  function renderCategories() {
++    var field = function (cls, label, val, max) { return '<label>' + label + '<input class="' + cls + '" maxlength="' + max + '" value="' + esc(val) + '"></label>'; };
++    var form = function (c) { return field('c-label', 'Name (plural), for example Smartwatches', c.label, 30) + field('c-one', 'Name for one, for example Smartwatch', c.singular, 30) + field('c-blurb', 'Short description', c.blurb, 200); };
++    app.innerHTML = '<h2>Categories</h2><p class="muted">New categories appear in the website menu and home page. The automatic device finder only searches phones, laptops and tablets.</p>' +
++      Object.keys(CATINFO).map(function (k) {
++        var count = Object.keys(S.devices).filter(function (s) { return S.devices[s].category === k; }).length;
++        return '<section class="category" data-c="' + esc(k) + '"><h3>' + esc(CATINFO[k].label) + '</h3><p class="muted">Page address: /' + esc(k) + ' · ' + count + ' device(s)</p>' + form(CATINFO[k]) +
++          '<div class="actions"><button class="btn" data-act="save-cat">Save category</button>' + (!BUILTIN[k] && !count ? '<button class="btn danger" data-act="del-cat">Delete category</button>' : '') + '</div></section>';
++      }).join('') + '<section class="category" data-c=""><h3>Add a category</h3>' + form({ label: '', singular: '', blurb: '' }) + '<button class="btn" data-act="save-cat">+ Add category</button></section>';
++  }
++  async function saveCategory(box) {
++    var v = function (c) { return $('.' + c, box).value.trim(); };
++    var label = v('c-label'), one = v('c-one'), blurb = v('c-blurb'), k = box.dataset.c, isNew = !k;
++    if (!label || !one) throw new Error('Enter both names.');
++    await load();
++    if (isNew) {
++      k = siteSlug(label);
++      if (!k) throw new Error('The name needs letters or numbers.');
++      if (CATINFO[k] || RESERVED.indexOf(k) >= 0) throw new Error('That category name is already used. Choose another.');
++    } else if (!CATINFO[k]) throw new Error('This category no longer exists.');
++    var admin = clone(S.admin), item = { slug: k, label: label, singular: one, blurb: blurb || 'Specifications and comparisons.' };
++    var at = admin.categories.map(function (c) { return c.slug; }).indexOf(k);
++    if (at < 0) admin.categories.push(item); else admin.categories[at] = item;
++    await commit('Admin: category ' + label, [{ path: ADMIN, text: json(admin) }]);
++    await load(); render(); toast('Category saved. The site updates in 1–2 minutes.');
++  }
++  async function deleteCategory(k) {
++    await load();
++    if (BUILTIN[k]) throw new Error('This category cannot be deleted.');
++    if (Object.keys(S.devices).some(function (s) { return S.devices[s].category === k; })) throw new Error('Move or delete its devices first.');
++    if (!confirm('Delete the category "' + (CATS[k] || k) + '"?')) return;
++    var admin = clone(S.admin); admin.categories = admin.categories.filter(function (c) { return c.slug !== k; });
++    await commit('Admin: delete category ' + k, [{ path: ADMIN, text: json(admin) }]);
++    await load(); render(); toast('Category deleted.');
++  }
++
++  /* ---------- comparisons ---------- */
++  function problemWith(c) {
++    var gone = c.devices.filter(function (s) { return !S.devices[s]; });
++    if (gone.length) return 'A device was deleted';
++    if (c.devices.some(function (s) { return statusOf(s) !== 'live'; })) return 'A device is not published';
++    if (c.devices.length > S.admin.compareLimit) return 'More devices than the comparison limit';
++    return '';
++  }
++  function renderCompare() {
++    var list = S.admin.comparisons, limit = S.admin.compareLimit;
++    var live = Object.keys(S.devices).filter(function (s) { return statusOf(s) === 'live'; }).sort(function (a, b) { return S.devices[a].name.localeCompare(S.devices[b].name); });
++    var options = '<option value="">Choose a device…</option>' + Object.keys(CATS).map(function (k) {
++      var group = live.filter(function (s) { return S.devices[s].category === k; });
++      return group.length ? '<optgroup label="' + esc(CATS[k]) + '">' + group.map(function (s) { return '<option value="' + esc(s) + '">' + esc(S.devices[s].name) + '</option>'; }).join('') + '</optgroup>' : '';
++    }).join('');
++    var picks = ''; for (var i = 0; i < limit; i++) picks += '<label>Device ' + (i + 1) + (i > 1 ? ' (optional)' : '') + '<select class="cmp-pick">' + options + '</select></label>';
++    app.innerHTML = '<h2>Comparisons</h2><section><h3>Recommended comparisons</h3><p class="muted">These appear on the home page, in this order. Ones with a problem are not shown to visitors.</p>' +
++      (list.map(function (c, i) {
++        var names = c.devices.map(function (s) { return S.devices[s] ? S.devices[s].name : s; }).join(' vs '), bad = problemWith(c);
++        return '<div class="row" data-i="' + i + '"><span class="t"><b>' + esc(c.title || names) + '</b><small>' + esc(names) + '</small>' + (bad ? '<small class="warn">' + bad + '</small>' : '') + '</span>' +
++          '<button class="x" data-act="cmp-up" aria-label="Move up"' + (i ? '' : ' disabled') + '>↑</button><button class="x bad" data-act="cmp-del" aria-label="Remove comparison">✕</button></div>';
++      }).join('') || '<p class="muted">None yet.</p>') + (list.some(problemWith) ? '<button class="btn ghost" data-act="cmp-clean">Remove all with problems</button>' : '') + '</section>' +
++      '<section><h3>Add a comparison</h3><label>Title (optional)<input id="cmp-title" maxlength="80" placeholder="Tecno versus Infinix"></label>' + picks + '<button class="btn" data-act="cmp-add">+ Add comparison</button></section>' +
++      '<section><h3>Comparison limit</h3><label>Most devices a visitor can compare at once<select id="cmp-limit">' + [2, 3, 4, 5, 6].map(function (n) { return '<option' + (n === limit ? ' selected' : '') + '>' + n + '</option>'; }).join('') + '</select></label><button class="btn" data-act="cmp-limit">Save limit</button></section>' +
++      '<section><h3>Comparison statistics</h3><p class="muted">Not available. Counting visits needs an analytics service, which is not connected yet.</p></section>';
++  }
++  async function changeCompare(message, change) {
++    await load();
++    var admin = clone(S.admin);
++    if (change(admin) === false) return render();
++    await commit('Admin: ' + message, [{ path: ADMIN, text: json(admin) }]);
++    await load(); render(); toast('Saved. The site updates in 1–2 minutes.');
++  }
++  function compareAction(a, b) {
++    if (a === 'cmp-add') {
++      var picked = $$('.cmp-pick').map(function (x) { return x.value; }).filter(Boolean), title = $('#cmp-title').value.trim();
++      return changeCompare('add comparison', function (admin) {
++        if (picked.length < 2) throw new Error('Choose at least two devices.');
++        if (picked.some(function (s, i) { return picked.indexOf(s) !== i; })) throw new Error('Each device can only appear once.');
++        if (picked.some(function (s) { return !S.devices[s]; })) throw new Error('A chosen device no longer exists.');
++        if (picked.some(function (s) { return S.devices[s].category !== S.devices[picked[0]].category; })) throw new Error('Choose devices from the same category.');
++        var key = picked.slice().sort().join(',');
++        if (admin.comparisons.some(function (c) { return c.devices.slice().sort().join(',') === key; })) throw new Error('This comparison already exists.');
++        admin.comparisons.push(title ? { title: title, devices: picked } : { devices: picked });
++      });
++    }
++    if (a === 'cmp-limit') { var n = +$('#cmp-limit').value; return changeCompare('comparison limit ' + n, function (admin) { admin.compareLimit = n; }); }
++    if (a === 'cmp-clean') return changeCompare('remove invalid comparisons', function (admin) { if (!confirm('Remove every comparison that has a problem?')) return false; admin.comparisons = admin.comparisons.filter(function (c) { return !problemWith(c); }); });
++    var i = +b.closest('[data-i]').dataset.i, seen = JSON.stringify(S.admin.comparisons[i]);
++    return changeCompare(a === 'cmp-up' ? 'reorder comparisons' : 'remove comparison', function (admin) {
++      if (JSON.stringify(admin.comparisons[i]) !== seen) throw new Error('The list changed. Please try again.');
++      if (a === 'cmp-del') { if (!confirm('Remove this comparison?')) return false; admin.comparisons.splice(i, 1); }
++      else admin.comparisons.splice(i - 1, 0, admin.comparisons.splice(i, 1)[0]);
++    });
++  }
++
++  /* ---------- media library ---------- */
++  function mediaList() {
++    var users = {};
++    var use = function (src, who) { var p = repoPath(src); if (p) (users[p] = users[p] || []).push(who); };
++    Object.keys(S.devices).forEach(function (s) { var d = S.devices[s]; photosOf(d).forEach(function (p) { use(p.src, d.name); }); if (d.image && d.images) use(d.image, d.name); });
++    Object.keys(S.admin.brands).forEach(function (k) { var m = S.admin.brands[k]; if (m.logo) use(m.logo, (m.name || k) + ' logo'); });
++    return Object.keys(S.files).filter(function (p) { return /^scripts\/images\/[^/]+\.(png|jpe?g|webp|gif)$/i.test(p); }).sort().map(function (p) {
++      return { path: p, users: (users[p] || []).filter(function (u, i, a) { return a.indexOf(u) === i; }) };
++    });
++  }
++  function renderMedia() {
++    var all = mediaList(), unused = all.filter(function (m) { return !m.users.length; });
++    var shown = S.mediaUnused ? unused : all;
++    app.innerHTML = '<h2>Media library</h2><section><p class="muted">' + all.length + ' picture(s), ' + unused.length + ' not used. Add device photos in the device editor and logos on the Brands page. Pictures in use cannot be deleted here.</p>' +
++      '<label><input id="media-unused" type="checkbox"' + (S.mediaUnused ? ' checked' : '') + '>Show only unused pictures</label>' +
++      (unused.length ? '<button class="btn danger" data-act="media-clean">Delete all unused (' + unused.length + ')</button>' : '') + '</section><div class="photos">' +
++      (shown.slice(0, S.shown).map(function (m) {
++        var name = m.path.split('/').pop();
++        return '<div class="photo"><div class="pic"><img loading="lazy" src="' + esc(RAW + S.head + '/' + m.path) + '" alt=""></div><p class="muted wrap">' + esc(name) + '<br>' + (m.users.length ? 'Used by ' + esc(m.users.join(', ')) : '<b>Not used</b>') + '</p>' +
++          (m.users.length ? '' : '<button class="x bad" data-act="media-del" data-v="' + esc(m.path) + '">Delete</button>') + '</div>';
++      }).join('') || '<p class="muted">No pictures.</p>') + '</div>' + (shown.length > S.shown ? '<button class="btn ghost" data-act="media-more">Show more</button>' : '');
++  }
++  async function deleteMedia(path) {
++    await load();
++    if (Object.keys(S.files).filter(function (p) { return p.indexOf(DIR) === 0 && /\.json$/.test(p); }).length !== Object.keys(S.devices).length) throw new Error('A device file is broken, so it is not safe to delete pictures. Fix it first.');
++    var paths = mediaList().filter(function (m) { return !m.users.length && (!path || m.path === path); }).map(function (m) { return m.path; });
++    if (!paths.length) { render(); throw new Error('Nothing to delete. The picture may now be in use.'); }
++    if (!confirm('Delete ' + paths.length + ' unused picture(s)?')) return;
++    await commit('Admin: delete ' + paths.length + ' unused picture(s)', [], paths);
++    await load(); render(); toast('Deleted.');
++  }
++
++  /* ---------- CSV import ---------- */
++  function parseCsv(text) {
++    var rows = [], row = [], cell = '', quoted = false;
++    text = text.replace(/^﻿/, '');
++    for (var i = 0; i < text.length; i++) {
++      var ch = text[i];
++      if (quoted) { if (ch !== '"') cell += ch; else if (text[i + 1] === '"') { cell += '"'; i++; } else quoted = false; }
++      else if (ch === '"') quoted = true;
++      else if (ch === ',') { row.push(cell); cell = ''; }
++      else if (ch === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; }
++      else if (ch !== '\r') cell += ch;
++    }
++    if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
++    return rows.filter(function (r) { return r.some(function (c) { return c.trim(); }); });
++  }
++  async function importCsv(file) {
++    var rows = parseCsv(await file.text());
++    var head = (rows.shift() || []).map(function (h) { return h.trim().toLowerCase(); });
++    var col = function (r, n) { var at = head.indexOf(n); return at < 0 ? '' : String(r[at] || '').trim().replace(/^'(?=[=+\-@])/, ''); };
++    var need = ['name', 'brand', 'category', 'released'].filter(function (n) { return head.indexOf(n) < 0; });
++    if (need.length) throw new Error('The file needs these columns: ' + need.join(', '));
++    if (rows.length > 200) throw new Error('Import at most 200 devices at a time.');
++    await load();
++    var files = [], skipped = [], prices = clone(S.prices), admin = clone(S.admin), added = {};
++    rows.forEach(function (r, i) {
++      var name = col(r, 'name'), brand = col(r, 'brand'), cat = col(r, 'category').toLowerCase(), rel = col(r, 'released'), price = col(r, 'priceusd'), slug = slugify(name);
++      var why = !slug || !brand ? 'name or brand missing' : !CATS[cat] ? 'unknown category' : !/^\d{4}(-(0[1-9]|1[0-2])(-(0[1-9]|[12]\d|3[01]))?)?$/.test(rel) ? 'released must be like 2025-09' :
++        price && !(Number(price) >= 0) ? 'bad price' : S.devices[slug] || added[slug] ? 'already exists' : '';
++      if (why) return skipped.push('Row ' + (i + 2) + ': ' + why);
++      var d = { name: name, brand: brand, category: cat, released: rel, draft: true, source: 'manual', updated: today(), metrics: {}, specs: {} };
++      if (price) { d.metrics.priceUSD = Number(price); prices[slug] = { usd: Number(price), note: 'Imported', source: 'admin' }; }
++      added[slug] = true; admin.deleted = without(admin.deleted, slug); admin.hidden = without(admin.hidden, slug);
++      files.push({ path: DIR + slug + '.json', text: json(d) });
++    });
++    var report = skipped.slice(0, 8).join('\n') + (skipped.length > 8 ? '\n…and ' + (skipped.length - 8) + ' more' : '');
++    if (!files.length) throw new Error('Nothing to import. ' + report);
++    var n = files.length;
++    if (!confirm('Import ' + n + ' device(s) as hidden drafts?' + (skipped.length ? '\n\nSkipped ' + skipped.length + ':\n' + report : ''))) return;
++    files.push({ path: PRICES, text: json(prices) }, { path: ADMIN, text: json(admin) });
++    await commit('Admin: import ' + n + ' devices', files);
++    await load(); render(); toast('Imported ' + n + ' device(s). Find them under "new, to review".');
++  }
++
+   /* ---------- announcement and maintenance ---------- */
+   function renderAnnounce() {
+     var a = S.admin.announcement || {}, m = S.admin.maintenance || {};
+@@ -294,7 +525,7 @@
+       '<div class="bar"><select id="brand">' + opt('', 'All brands', f.brand) + brands.map(function (b) { return opt(b, b, f.brand); }).join('') + '</select>' +
+       '<select id="cat">' + opt('', 'All types', f.cat) + Object.keys(CATS).map(function (k) { return opt(k, CATS[k], f.cat); }).join('') + '</select>' +
+       '<select id="sort">' + opt('name', 'Name A–Z', f.sort) + opt('released', 'Newest release', f.sort) + opt('updated', 'Recently updated', f.sort) + '</select></div>' +
+-      '<div class="bar"><label><input id="all" type="checkbox">Select all shown</label><span class="muted" id="found"></span><button class="btn ghost" data-act="csv">Export CSV</button></div><div id="rows"></div>';
++      '<div class="bar"><label><input id="all" type="checkbox">Select all shown</label><span class="muted" id="found"></span><button class="btn ghost" data-act="csv">Export CSV</button></div><details><summary>Import devices from CSV</summary><p class="muted">Columns: name, brand, category (' + esc(Object.keys(CATS).join(', ')) + '), released, priceUSD (optional). Existing devices are skipped. New ones stay hidden until you publish them.</p><input id="csv-file" type="file" accept=".csv,text/csv"></details><div id="rows"></div>';
+     drawRows();
+   }
+   function matches(s, status) {
+@@ -423,7 +654,7 @@
+           LABELS.concat(p.label && LABELS.indexOf(p.label) < 0 ? [p.label] : []).map(function (l) { return '<option' + (p.label === l ? ' selected' : '') + '>' + esc(l) + '</option>'; }).join('') + '</select>' +
+           '<div class="btns"><button class="x" data-act="ph-left" aria-label="Move earlier"' + (i ? '' : ' disabled') + '>←</button><button class="x" data-act="ph-right" aria-label="Move later"' + (i < c.photos.length - 1 ? '' : ' disabled') + '>→</button><button class="x" data-act="ph-main" aria-label="Make main photo"' + (i ? '' : ' disabled') + '>★</button><button class="x bad" data-act="ph-del" aria-label="Remove photo">✕</button></div></div>';
+       }).join('') + '</div><label>Add photos (you can choose several)<input id="f-files" type="file" accept="image/*" multiple></label></section>' +
+-      '<section><h3>Basics</h3>' + input('f-name', 'Name (include the brand)', d.name) + input('f-brand', 'Brand', d.brand) +
++      '<section><h3>Basics</h3>' + input('f-name', 'Name (include the brand)', d.name) + input('f-brand', 'Brand', d.brand, ' list="brands-list"') + '<datalist id="brands-list">' + brandList().map(function (b) { return '<option value="' + esc(b) + '"></option>'; }).join('') + '</datalist>' +
+       '<label>Category<select id="f-cat">' + Object.keys(CATS).map(function (k) { return '<option value="' + k + '"' + (d.category === k ? ' selected' : '') + '>' + CATS[k] + '</option>'; }).join('') + '</select></label>' +
+       input('f-rel', 'Released (2025 or 2025-09)', d.released) +
+       '<label>Label shown on the site<select id="f-status">' + Object.keys(STATUSES).map(function (k) { return '<option value="' + k + '"' + ((d.status || '') === k ? ' selected' : '') + '>' + STATUSES[k] + '</option>'; }).join('') + '</select></label>' +
+@@ -628,11 +859,19 @@
+       if (S.view === 'edit' && !leave()) return;
+       setMenu(false);
+       if (a === 'goto') S.f = { q: '', status: v, brand: '', cat: '', sort: 'name' };
+-      return run(async function () { S.view = a === 'goto' ? 'list' : b.dataset.tab; S.dirty = false; await load(); render(); window.scrollTo(0, 0); });
++      return run(async function () { S.view = a === 'goto' ? 'list' : b.dataset.tab; S.shown = PAGE; S.dirty = false; await load(); render(); window.scrollTo(0, 0); });
+     }
+     if (a === 'csv') return exportCsv();
+     if (a === 'brand-devices') { S.f = { q: '', status: 'all', brand: b.closest('.brand').dataset.b, cat: '', sort: 'name' }; S.view = 'list'; return render(); }
+     if (a === 'save-brand') return run(function () { return saveBrand(b.closest('.brand')); });
++    if (a === 'add-brand') return run(addBrand);
++    if (a === 'del-brand') return run(function () { return deleteBrand(b.closest('.brand')); });
++    if (a === 'save-cat') return run(function () { return saveCategory(b.closest('.category')); });
++    if (a === 'del-cat') return run(function () { return deleteCategory(b.closest('.category').dataset.c); });
++    if (/^cmp-/.test(a)) return run(function () { return compareAction(a, b); });
++    if (a === 'media-del') return run(function () { return deleteMedia(v); });
++    if (a === 'media-clean') return run(function () { return deleteMedia(''); });
++    if (a === 'media-more') { S.shown += PAGE; return renderMedia(); }
+     if (a === 'save-announce') return run(saveAnnounce);
+     if (a === 'maint') return run(function () { return saveMaintenance(v === 'on'); });
+     if (a === 'reload') return run(async function () { await load(); render(); });
+@@ -675,6 +914,7 @@
+ 
+   app.addEventListener('input', function (e) {
+     if (e.target.id === 'log-q') return drawLog();
++    if (e.target.id === 'brand-q') { var q = e.target.value.toLowerCase(); $$('.brand').forEach(function (x) { x.hidden = x.dataset.b.toLowerCase().indexOf(q) < 0; }); return; }
+     if (e.target.id === 'a-text') { $('#a-prev').textContent = e.target.value || 'Your message appears here.'; return; }
+     if (e.target.id === 'q') { S.f.q = e.target.value; S.shown = PAGE; return drawRows(); }
+     if (S.view === 'edit' && e.target.type !== 'file') S.dirty = true;
+@@ -682,6 +922,8 @@
+   app.addEventListener('change', function (e) {
+     var t = e.target;
+     if (t.id === 'brand' || t.id === 'cat' || t.id === 'sort') { S.f[t.id] = t.value; S.shown = PAGE; return drawRows(); }
++    if (t.id === 'media-unused') { S.mediaUnused = t.checked; S.shown = PAGE; return renderMedia(); }
++    if (t.id === 'csv-file' && t.files.length) { var csv = t.files[0]; t.value = ''; return run(function () { return importCsv(csv); }); }
+     if (t.id === 'all') { filtered().forEach(function (s) { if (t.checked) S.sel[s] = true; else delete S.sel[s]; }); return drawRows(); }
+     if (t.classList.contains('pick')) { if (t.checked) S.sel[t.dataset.slug] = true; else delete S.sel[t.dataset.slug]; return drawRows(); }
+     if (t.id === 'f-files' && t.files.length) {
+diff --git a/admin-app/public/style.css b/admin-app/public/style.css
+index b8f83b4..02d3dbb 100644
+--- a/admin-app/public/style.css
++++ b/admin-app/public/style.css
+@@ -74,4 +74,6 @@ body.busy::after { content:"Working…"; position:fixed; inset:0; background:rgb
+ progress { display:block; width:100%; height:8px; margin-top:6px; accent-color:var(--brand); }
+ .alert { background:#3a2118; border:1px solid var(--brand); border-radius:8px; padding:10px 12px; }
+ .preview { background:var(--brand); color:var(--on-brand); border-radius:6px; padding:10px; text-align:center; font-weight:700; margin-bottom:12px; overflow-wrap:anywhere; }
++.logo-img { max-width:160px; max-height:80px; background:#fff; border-radius:6px; padding:6px; }
++.wrap { overflow-wrap:anywhere; }
+ .danger-zone { border-color:#7a2f29; }
+diff --git a/scripts/lib/schema.mjs b/scripts/lib/schema.mjs
+index 1f7e764..914bbe7 100644
+--- a/scripts/lib/schema.mjs
++++ b/scripts/lib/schema.mjs
+@@ -1,6 +1,10 @@
+ // Shared helpers for ingestion scripts. Keep in sync with src/content/config.ts and src/lib/metrics.ts.
+ 
+-export const CATEGORIES = ['smartphones', 'laptops', 'tablets'];
++import { readFileSync } from 'node:fs';
++
++// Categories added in the admin dashboard are valid too.
++const admin = JSON.parse(readFileSync(new URL('../../src/data/admin.json', import.meta.url), 'utf8'));
++export const CATEGORIES = ['smartphones', 'laptops', 'tablets', ...(admin.categories ?? []).map((c) => c.slug)];
+ 
+ export const GROUPS = [
+   'Display', 'Performance', 'Memory', 'Camera', 'Battery', 'Connectivity', 'Software', 'Design', 'Price',
+diff --git a/scripts/sync-images.mjs b/scripts/sync-images.mjs
+index ea90b78..c76ec62 100644
+--- a/scripts/sync-images.mjs
++++ b/scripts/sync-images.mjs
+@@ -26,7 +26,7 @@ let enlarged = 0;
+ for (const f of files) {
+   const from = new URL(f, SRC);
+   const to = new URL(f, DEST);
+-  if (sharp) {
++  if (sharp && !f.startsWith('brand--')) {
+     try {
+       const input = await readFile(from);
+       const meta = await sharp(input).metadata();
+diff --git a/src/content/config.ts b/src/content/config.ts
+index c433c9d..1d3986d 100644
+--- a/src/content/config.ts
++++ b/src/content/config.ts
+@@ -1,4 +1,5 @@
+ import { defineCollection, z } from 'astro:content';
++import { CATEGORIES } from '../lib/metrics';
+ 
+ const specValue = z.union([z.string(), z.number(), z.boolean()]);
+ 
+@@ -8,7 +9,7 @@ const devices = defineCollection({
+     /** Full marketing name, brand included. Also used to derive the URL slug. */
+     name: z.string(),
+     brand: z.string(),
+-    category: z.enum(['smartphones', 'laptops', 'tablets']),
++    category: z.string().refine((c) => Object.keys(CATEGORIES).includes(c), 'Unknown category'),
+     /** YYYY, YYYY-MM or YYYY-MM-DD */
+     released: z.string().regex(/^\d{4}(-\d{2}(-\d{2})?)?$/),
+     image: z.string().optional(),
+diff --git a/src/layouts/Base.astro b/src/layouts/Base.astro
+index ac25b28..18e13ff 100644
+--- a/src/layouts/Base.astro
++++ b/src/layouts/Base.astro
+@@ -26,6 +26,7 @@ const { announcement, maintenance } = admin as {
+   maintenance?: { enabled?: boolean; message?: string };
+ };
+ const down = Boolean(maintenance?.enabled);
++const compareMax = Math.min(6, Math.max(2, Number((admin as { compareLimit?: number }).compareLimit) || 4));
+ const notice = !down && announcement?.enabled && announcement.text ? announcement : null;
+ const noticeLink = notice?.link && /^(https:\/\/|\/(?![\/\\]))/i.test(notice.link) ? notice.link : null;
+ const nav = [
+@@ -51,7 +52,7 @@ const menu = (Object.keys(CATEGORIES) as Category[]).map((key) => {
+ ---
+ 
+ <!doctype html>
+-<html lang="en">
++<html lang="en" data-compare-max={compareMax}>
+   <head>
+     <meta charset="utf-8" />
+     <meta name="viewport" content="width=device-width, initial-scale=1" />
+diff --git a/src/lib/format.ts b/src/lib/format.ts
+index 24cad8b..d61db6c 100644
+--- a/src/lib/format.ts
++++ b/src/lib/format.ts
+@@ -38,6 +38,8 @@ export const fmtPrice = (v?: number): string =>
+ export const fmtValue = (v: string | number | boolean): string =>
+   v === true ? 'Yes' : v === false ? 'No' : String(v);
+ 
++const OTHER_SPECS: [string, string][] = [['displayInches', 'Screen'], ['ramGB', 'RAM'], ['storageGB', 'Storage'], ['batteryMAh', 'Battery']];
++
+ const KEY_SPECS: Record<Category, [string, string][]> = {
+   smartphones: [['displayInches', 'Screen'], ['ramGB', 'RAM'], ['batteryMAh', 'Battery'], ['mainCameraMP', 'Camera']],
+   laptops: [['displayInches', 'Screen'], ['ramGB', 'RAM'], ['storageGB', 'Storage'], ['batteryWh', 'Battery']],
+@@ -47,7 +49,7 @@ const KEY_SPECS: Record<Category, [string, string][]> = {
+ /** The 4 headline specs shown on cards and device headers. */
+ export function keySpecs(d: { category: Category; metrics: Record<string, number> }) {
+   const out: { label: string; value: string }[] = [];
+-  for (const [key, label] of KEY_SPECS[d.category]) {
++  for (const [key, label] of KEY_SPECS[d.category] ?? OTHER_SPECS) {
+     const def = METRICS.find((m) => m.key === key);
+     const v = d.metrics[key];
+     if (def && typeof v === 'number') out.push({ label, value: fmtMetric(def, v) });
+diff --git a/src/lib/metrics.ts b/src/lib/metrics.ts
+index 5fef980..462254f 100644
+--- a/src/lib/metrics.ts
++++ b/src/lib/metrics.ts
+@@ -1,6 +1,11 @@
+-export type Category = 'smartphones' | 'laptops' | 'tablets';
++import admin from '../data/admin.json';
+ 
+-export const CATEGORIES: Record<Category, { label: string; singular: string; blurb: string }> = {
++/** A category slug. Built-in ones are below; more can be added in the admin dashboard. */
++export type Category = string;
++
++type CategoryInfo = { label: string; singular: string; blurb: string };
++
++const BUILTIN: Record<string, CategoryInfo> = {
+   smartphones: {
+     label: 'Phones',
+     singular: 'Smartphone',
+@@ -18,6 +23,13 @@ export const CATEGORIES: Record<Category, { label: string; singular: string; blu
+   },
+ };
+ 
++const saved = (admin as { categories?: ({ slug: string } & CategoryInfo)[] }).categories ?? [];
++
++export const CATEGORIES: Record<Category, CategoryInfo> = {
++  ...BUILTIN,
++  ...Object.fromEntries(saved.map(({ slug, ...info }) => [slug, info])),
++};
++
+ /** Order in which spec sections appear on device and compare pages. */
+ export const GROUPS = [
+   'Display',
+@@ -42,7 +54,7 @@ export interface MetricDef {
+   suffix?: string;
+ }
+ 
+-const ALL: Category[] = ['smartphones', 'laptops', 'tablets'];
++const ALL: Category[] = Object.keys(CATEGORIES);
+ 
+ export const METRICS: MetricDef[] = [
+   { key: 'displayInches', label: 'Screen size', group: 'Display', better: null, categories: ALL, suffix: '"' },
+diff --git a/src/pages/brands/[brand].astro b/src/pages/brands/[brand].astro
+index f0381ec..4f497e0 100644
+--- a/src/pages/brands/[brand].astro
++++ b/src/pages/brands/[brand].astro
+@@ -13,12 +13,14 @@ export async function getStaticPaths() {
+ 
+ const { brand } = Astro.props as { brand: string };
+ const devices = (await allDevices()).filter((d) => d.data.brand === brand);
+-const about = (admin as { brands?: Record<string, { description?: string }> }).brands?.[slugify(brand)]?.description;
++const meta = (admin as { brands?: Record<string, { description?: string; logo?: string }> }).brands?.[slugify(brand)];
++const about = meta?.description;
+ ---
+ 
+ <Base title={`${brand} devices`} description={about || `All ${brand} phones, laptops and tablets with full specs and comparisons.`}>
+   <section class="page-head container">
+     <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><span>{brand}</span></nav>
++    {meta?.logo && <img class="brand-logo" src={meta.logo} alt={`${brand} logo`} />}
+     <h1>{brand}</h1>
+     <p class="lede">{devices.length} device{devices.length === 1 ? '' : 's'} from {brand}.</p>
+     {about && <p>{about}</p>}
+diff --git a/src/pages/compare.astro b/src/pages/compare.astro
+index 14cf100..ee92641 100644
+--- a/src/pages/compare.astro
++++ b/src/pages/compare.astro
+@@ -1,14 +1,17 @@
+ ---
+ import Base from '../layouts/Base.astro';
++import admin from '../data/admin.json';
++
++const max = Math.min(6, Math.max(2, Number((admin as { compareLimit?: number }).compareLimit) || 4));
+ ---
+ 
+ <Base
+   title="Compare devices"
+-  description="Compare up to four phones, laptops or tablets side by side with highlighted winners and weighted scores."
++  description={`Compare up to ${max} devices side by side with highlighted winners and weighted scores.`}
+ >
+   <section class="page-head container">
+     <h1>Compare devices</h1>
+-    <p class="lede">Pick up to four devices. Winners are highlighted per spec, and a weighted score ranks them for gaming, camera, battery or value.</p>
++    <p class="lede">Pick up to {max} devices. Winners are highlighted per spec, and a weighted score ranks them for gaming, camera, battery or value.</p>
+   </section>
+ 
+   <section class="container">
+diff --git a/src/pages/index.astro b/src/pages/index.astro
+index 29c78f5..99d23c9 100644
+--- a/src/pages/index.astro
++++ b/src/pages/index.astro
+@@ -26,6 +26,15 @@ const featured = devices.filter((d) => d.data.featured);
+ const brandMeta = (admin as { brands?: Record<string, { featured?: boolean }> }).brands ?? {};
+ const featuredBrands = brands.filter(([name]) => brandMeta[slugify(name)]?.featured);
+ 
++const bySlug = new Map(devices.map((d) => [slugOf(d), d]));
++const maxCompare = Number((admin as { compareLimit?: number }).compareLimit) || 4;
++const recommended = ((admin as { comparisons?: { title?: string; devices: string[] }[] }).comparisons ?? [])
++  .filter((c) => c.devices.length >= 2 && c.devices.length <= maxCompare && c.devices.every((s) => bySlug.has(s)))
++  .map((c) => ({
++    label: c.title || c.devices.map((s) => bySlug.get(s)!.data.name).join(' vs '),
++    href: `/compare?d=${c.devices.join(',')}`,
++  }));
++
+ // Suggested head-to-heads: the two newest devices in each category.
+ const matchups = cats
+   .map((c) => devices.filter((d) => d.data.category === c.key).slice(0, 2))
+@@ -89,6 +98,17 @@ const matchups = cats
+ 
+       <AdSlot slot="home-mid" />
+ 
++      {recommended.length > 0 && (
++        <section class="section">
++          <div class="section-head"><h2>Recommended comparisons</h2></div>
++          <div class="vs-list">
++            {recommended.map((m) => (
++              <a class="vs" href={m.href}><span>{m.label}</span><small>Compare →</small></a>
++            ))}
++          </div>
++        </section>
++      )}
++
+       {matchups.length > 0 && (
+         <section class="section">
+           <div class="section-head"><h2>Popular comparisons</h2></div>
+diff --git a/src/scripts/store.js b/src/scripts/store.js
+index cf6a44d..fc1f3e8 100644
+--- a/src/scripts/store.js
++++ b/src/scripts/store.js
+@@ -1,5 +1,6 @@
+ const KEY = 'specgrid:compare';
+-export const MAX_ITEMS = 4;
++// Set in the admin dashboard and written onto the page by src/layouts/Base.astro.
++export const MAX_ITEMS = Number(document.documentElement.dataset.compareMax) || 4;
+ 
+ export function getList() {
+   try {
+diff --git a/src/styles/theme.css b/src/styles/theme.css
+index 223ff06..90353c7 100644
+--- a/src/styles/theme.css
++++ b/src/styles/theme.css
+@@ -38,6 +38,7 @@ h3 { font-size: 0.9rem; }
+ /* Announcement bar, maintenance page and device labels (managed in the admin) */
+ .announce { background: var(--brand); color: var(--brand-ink); text-align: center; padding: 8px 12px; font-weight: 700; }
+ .announce a { color: inherit; text-decoration: underline; }
++.brand-logo { max-width: 160px; max-height: 80px; background: #fff; border-radius: var(--radius); padding: 6px; }
+ .maintenance ~ .tray { display: none; }
+ .maintenance { text-align: center; padding-top: 80px; padding-bottom: 80px; }
+ .tag { display: inline-block; border: 1px solid var(--brand); color: var(--brand); border-radius: var(--radius); padding: 0 6px; font-size: 11px; font-weight: 700; text-transform: uppercase; }
+-- 
+2.43.0
+
