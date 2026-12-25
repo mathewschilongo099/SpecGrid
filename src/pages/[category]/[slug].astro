@@ -7,7 +7,7 @@ import admin from '../../data/admin.json';
 import { allDevices, slugOf, type Device } from '../../lib/devices';
 import { CATEGORIES } from '../../lib/metrics';
 import { compactSpecs } from '../../lib/compact';
-import { fmtPrice, hue, keySpecs, releaseLabel, releaseTs, slugify, STATUS_LABELS } from '../../lib/format';
+import { fmtPrice, keySpecs, releaseLabel, releaseTs, slugify, STATUS_LABELS } from '../../lib/format';
 
 export async function getStaticPaths() {
   const list = await allDevices();
@@ -109,7 +109,7 @@ const jsonLd = [
     <section class="device-showcase">
       <ProductGallery name={d.name} photos={galleryPhotos} />
       <div class="device-meta">
-        <p class="eyebrow"><a href={\`/brands/\${slugify(d.brand)}\`}>{d.brand}</a> · {info.singular}</p>
+        <p class="eyebrow"><a href={'/brands/' + slugify(d.brand)}>{d.brand}</a> · {info.singular}</p>
         <h1>{d.name}</h1>
         {d.status && <span class="tag">{STATUS_LABELS[d.status]}</span>}
         <div class="meta-line">
@@ -127,7 +127,7 @@ const jsonLd = [
         <div class="actions">
           <button class="btn" type="button" data-compare-toggle={slug} aria-pressed="false">+ Compare</button>
           {similar[0] && (
-            <a class="btn-ghost" href={\`/compare?d=\${slug},\${slugOf(similar[0])}\`}>vs {similar[0].data.name}</a>
+            <a class="btn-ghost" href={'/compare?d=' + slug + ',' + slugOf(similar[0])}>vs {similar[0].data.name}</a>
           )}
         </div>
         {buy.length > 0 && (
