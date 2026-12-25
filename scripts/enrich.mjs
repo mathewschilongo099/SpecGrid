@@ -20,18 +20,25 @@ if (!providers.length) {
 }
 
 const SYSTEM =
-  'You write short, neutral buying notes for a gadget specification website. ' +
-  'Use ONLY the facts in the data you are given. Never add a number, feature, price or release detail that is not in the data. ' +
-  'If the data is thin, say less. No marketing language. Reply with a single JSON object and nothing else.';
+  'You are an experienced consumer-tech editor writing clear, natural product notes for readers comparing devices. ' +
+  'Sound like a thoughtful human editor, not a catalogue, press release or chatbot. Use varied sentence lengths and ordinary language. ' +
+  'Do not begin with phrases like "features", "offers", "is equipped with", "it includes", or "overall". ' +
+  'Do not repeat the same specifications in a list after already stating them in the summary. ' +
+  'Explain what the combination of specifications means to a buyer, but do not claim hands-on testing, personal use, measured performance or opinions unsupported by the data. ' +
+  'Use ONLY facts in the supplied data. Never invent features, benchmarks, prices, camera results, battery life or comparisons. ' +
+  'Mention drawbacks plainly where supported. Avoid hype, filler, generic praise and repetitive AI-style wording. ' +
+  'If the data is thin, say less. Reply with one valid JSON object and nothing else.';
 
-const hashOf = (d) => createHash('sha1').update(JSON.stringify({ n: d.name, m: d.metrics, s: d.specs })).digest('hex').slice(0, 12);
+const EDITORIAL_VERSION = 2; // Rewrites older formulaic summaries on the next refresh.
+const hashOf = (d) => createHash('sha1').update(JSON.stringify({ v: EDITORIAL_VERSION, n: d.name, m: d.metrics, s: d.specs })).digest('hex').slice(0, 12);
 
 function buildPrompt(d) {
   const facts = JSON.stringify({ name: d.name, category: d.category, released: d.released, metrics: d.metrics, specs: d.specs });
   return (
     `Device data:\n${facts.slice(0, 7000)}\n\n` +
+    'Write a useful, natural 2-3 sentence summary (max 65 words). Lead with the device\'s most relevant buyer-facing distinction, not a copied spec list. ' +
     'Return JSON with exactly these keys:\n' +
-    '{"summary": string (max 45 words),\n "pros": string[] (3 to 4 short items),\n "cons": string[] (2 to 3 short items),\n "bestFor": string[] (2 to 3 short phrases, e.g. "mobile gaming")}'
+    '{"summary": string (max 65 words),\n "pros": string[] (2 to 4 specific, plain-English points),\n "cons": string[] (1 to 3 genuine limitations supported by the data),\n "bestFor": string[] (2 to 3 specific buyer types or uses)}'
   );
 }
 

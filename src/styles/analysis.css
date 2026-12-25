@@ -1,22 +1,7 @@
-.analysis {
-  padding: 18px;
-  display: grid;
-  gap: 16px;
-}
-.analysis p { margin: 0; }
-.analysis-cols {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 16px;
-}
-.analysis h3 {
-  margin: 0 0 6px;
-  font-size: 0.78rem;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--muted);
-}
-.analysis ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
-.analysis .pros li::marker { color: var(--good); }
-.analysis .cons li::marker { color: #c0392b; }
+.analysis { padding: 12px 14px 16px; display: grid; gap: 14px; }
+.analysis-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 18px 28px; }
+.analysis h3 { margin: 0 0 8px; font-size: 0.82rem; font-weight: 700; letter-spacing: 0; text-transform: none; color: var(--ink); }
+.analysis ul { margin: 0; padding-left: 18px; display: grid; gap: 7px; }
+.analysis li { color: var(--ink); font-size: 0.92rem; line-height: 1.55; }
+.analysis .pros li::marker, .analysis .cons li::marker { color: var(--brand); }
 .ai-note { font-size: 12px; color: var(--muted); }

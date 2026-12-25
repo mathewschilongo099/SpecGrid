@@ -151,19 +151,18 @@ const jsonLd = [
 
     {analysis && (
       <section class="spec-block">
-        <h2>Our take</h2>
+        <h2>The details that matter</h2>
         <div class="analysis">
-          <p>{analysis.summary}</p>
           <div class="analysis-cols">
             {analysis.pros.length > 0 && (
               <div>
-                <h3>Strengths</h3>
+                <h3>What stands out</h3>
                 <ul class="pros">{analysis.pros.slice(0, 3).map((p) => <li>{p}</li>)}</ul>
               </div>
             )}
             {analysis.cons.length > 0 && (
               <div>
-                <h3>Trade-offs</h3>
+                <h3>Worth knowing</h3>
                 <ul class="cons">{analysis.cons.slice(0, 2).map((c) => <li>{c}</li>)}</ul>
               </div>
             )}
@@ -204,7 +203,7 @@ const jsonLd = [
 <style>
   .device-showcase { margin-top: 12px; }
   .device-meta { display: flex; flex-direction: column; gap: 12px; margin-top: 24px; }
-  .product-intro { max-width: 78ch; color: var(--muted); font-size: 1.02rem; line-height: 1.75; }
+  .product-intro { max-width: 78ch; color: var(--ink); font-size: 1rem; line-height: 1.7; }
   @media (min-width: 900px) {
     .device-showcase { max-width: 980px; margin: 18px auto 0; }
   }
