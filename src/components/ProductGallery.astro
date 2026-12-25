@@ -32,7 +32,7 @@ const { name, photos } = Astro.props;
               </button>
             ))}
           </div>
-          <p class="viewer-hint">Swipe or use the arrows to explore every available angle</p>
+          <p class="viewer-hint">Swipe left or right, tap the arrows, or choose a thumbnail to see every photo</p>
         </>
       )}
     </>
@@ -45,10 +45,10 @@ const { name, photos } = Astro.props;
     const thumbs = Array.from(viewer.querySelectorAll<HTMLButtonElement>('[data-gallery-thumb]'));
     const count = viewer.querySelector<HTMLElement>('[data-viewer-count]');
     const stage = viewer.querySelector<HTMLElement>('[data-viewer-stage]');
-    if (!main || thumbs.length < 2) return;
+    if (!main || thumbs.length < 2 || !stage) return;
 
     let active = 0;
-    let pointerStart: number | null = null;
+    let pointerStart: { x: number; y: number; id: number } | null = null;
     const show = (next: number) => {
       active = (next + thumbs.length) % thumbs.length;
       const selected = thumbs[active];
@@ -65,15 +65,24 @@ const { name, photos } = Astro.props;
     viewer.querySelector('[data-viewer-prev]')?.addEventListener('click', () => show(active - 1));
     viewer.querySelector('[data-viewer-next]')?.addEventListener('click', () => show(active + 1));
 
-    stage?.addEventListener('pointerdown', (event) => { pointerStart = event.clientX; });
-    stage?.addEventListener('pointerup', (event) => {
-      if (pointerStart === null) return;
-      const distance = event.clientX - pointerStart;
-      if (Math.abs(distance) > 42) show(active + (distance < 0 ? 1 : -1));
+    // Capture the pointer so a swipe still completes if the finger leaves the image area.
+    stage.addEventListener('pointerdown', (event) => {
+      if (event.pointerType === 'mouse' && event.button !== 0) return;
+      pointerStart = { x: event.clientX, y: event.clientY, id: event.pointerId };
+      try { stage.setPointerCapture(event.pointerId); } catch { /* Browser may already own the pointer. */ }
+    });
+    stage.addEventListener('pointerup', (event) => {
+      if (!pointerStart || pointerStart.id !== event.pointerId) return;
+      const dx = event.clientX - pointerStart.x;
+      const dy = event.clientY - pointerStart.y;
+      // Only change photos for a clear horizontal gesture; normal vertical page scrolling remains natural.
+      if (Math.abs(dx) > 36 && Math.abs(dx) > Math.abs(dy) * 1.15) show(active + (dx < 0 ? 1 : -1));
       pointerStart = null;
     });
-    stage?.addEventListener('pointercancel', () => { pointerStart = null; });
-    stage?.addEventListener('pointermove', (event) => {
+    stage.addEventListener('pointercancel', () => { pointerStart = null; });
+    stage.addEventListener('lostpointercapture', () => { pointerStart = null; });
+
+    stage.addEventListener('pointermove', (event) => {
       if (event.pointerType !== 'mouse') return;
       const rect = stage.getBoundingClientRect();
       const x = (event.clientX - rect.left) / rect.width - 0.5;
@@ -81,7 +90,7 @@ const { name, photos } = Astro.props;
       main.style.setProperty('--tilt-x', (-y * 3) + 'deg');
       main.style.setProperty('--tilt-y', (x * 4) + 'deg');
     });
-    stage?.addEventListener('pointerleave', () => {
+    stage.addEventListener('pointerleave', () => {
       main.style.setProperty('--tilt-x', '0deg');
       main.style.setProperty('--tilt-y', '0deg');
     });
@@ -98,7 +107,7 @@ const { name, photos } = Astro.props;
     place-items: center;
     overflow: hidden;
     background: transparent;
-    touch-action: pan-y;
+    touch-action: pan-y pinch-zoom;
     user-select: none;
   }
   .viewer-main {
