@@ -113,3 +113,81 @@ h3 { font-size: 0.9rem; }
   .grid { grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); }
   .thumb.xl { height: 200px; }
 }
+
+
+/* Large, image-led homepage gallery: no miniature card frames */
+.home-main .home-gallery {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 34px 24px;
+}
+.home-main .home-gallery .card {
+  display: flex;
+  flex-direction: column;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  overflow: visible;
+}
+.home-main .home-gallery .card:hover {
+  transform: none;
+  border-color: transparent;
+  box-shadow: none;
+}
+.home-main .home-gallery .thumb {
+  height: clamp(300px, 34vw, 460px);
+  padding: 0;
+  background: transparent;
+  overflow: hidden;
+}
+.home-main .home-gallery .thumb img {
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  object-fit: contain;
+  background: transparent;
+}
+.home-main .home-gallery .card-status {
+  top: 12px;
+  left: 12px;
+}
+.home-main .home-gallery .card-body {
+  padding: 12px 0 8px;
+  gap: 5px;
+}
+.home-main .home-gallery .card-title {
+  min-height: 0;
+}
+.home-main .home-gallery .card-brand {
+  margin-bottom: 3px;
+  font-size: 11px;
+}
+.home-main .home-gallery .card-body h3 {
+  min-height: 0;
+  font-size: clamp(16px, 1.6vw, 20px);
+  line-height: 1.3;
+}
+.home-main .home-gallery .card-release {
+  margin-top: 4px;
+  font-size: 13px;
+}
+.home-main .home-gallery .chips,
+.home-main .home-gallery .card-foot {
+  display: none;
+}
+
+@media (max-width: 720px) {
+  .home-main .home-gallery {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+  .home-main .home-gallery .thumb {
+    height: min(112vw, 430px);
+  }
+  .home-main .home-gallery .card-body {
+    padding: 9px 0 4px;
+  }
+  .home-main .home-gallery .card-body h3 {
+    font-size: 18px;
+  }
+}
