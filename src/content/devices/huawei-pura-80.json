@@ -73,25 +73,23 @@
   },
   "updated": "2026-12-01",
   "analysis": {
-    "summary": "The Huawei Pura 80 is an octa-core smartphone featuring a 6.6-inch 120Hz LTPO OLED display with 2800 nits peak brightness. It includes a 50 MP main camera with 5x optical zoom, IP68/IP69 water resistance, and supports 66W wired and 50W wireless charging.",
+    "summary": "Huawei's Pura 80 puts advanced photography front and center with a variable-aperture main sensor and a 5x periscope telephoto lens. It pairs this versatile camera setup with high-end durability, fast wireless charging, and a bright LTPO OLED screen, though global buyers face significant connectivity compromises.",
     "pros": [
-      "Versatile camera setup with 5x optical zoom and variable aperture",
-      "IP68 and IP69 dust and high-pressure water resistance",
-      "High peak brightness at 2800 nits with Kunlun Glass 2 protection",
-      "Fast 66W wired and 50W wireless charging"
+      "Versatile rear camera system featuring variable physical aperture and 5x optical periscope zoom",
+      "Heavy-duty water resistance with both IP68 and IP69 ratings",
+      "Fast 50W wireless and 66W wired charging support"
     ],
     "cons": [
-      "5G network connectivity is limited to China only",
-      "No memory card slot for expandable storage",
-      "No 3.5mm headphone jack"
+      "5G data and satellite messaging are restricted to the China model",
+      "Uses an older USB 2.0 transfer interface",
+      "No expandable storage via microSD card"
     ],
     "bestFor": [
-      "Outdoor display viewing",
-      "Telephoto photography",
-      "Users needing fast wireless charging"
+      "Mobile photographers wanting optical reach and variable aperture control",
+      "Users who frequently shoot outdoors in wet or harsh conditions"
     ],
     "model": "gemini/gemini-3.8-flash",
-    "hash": "2d7558aca451",
-    "generated": "2026-12-10"
+    "hash": "ce3c97267d69",
+    "generated": "2026-12-26"
   }
 }

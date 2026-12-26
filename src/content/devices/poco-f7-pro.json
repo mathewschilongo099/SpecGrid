@@ -44,24 +44,23 @@
   },
   "updated": "2026-12-07",
   "analysis": {
-    "summary": "The POCO F7 Pro is an Android 15 smartphone powered by a Snapdragon 8 Gen 3 chipset and 12 GB of RAM. It features a 6.67-inch 1440p 120 Hz AMOLED screen, an IP68 rating, and a 6000 mAh battery.",
+    "summary": "Built around top-tier processing power and endurance, the POCO F7 Pro pairs flagship-level speed with a remarkably dense display. A generous battery supports power-heavy routines without resulting in an overly thick chassis. It also arrives with modern software out of the box alongside certified dust and water protection.",
     "pros": [
-      "Snapdragon 8 Gen 3 chipset with 12 GB RAM",
-      "High-resolution 1440 x 3200 AMOLED display with 120 Hz refresh rate",
-      "Large 6000 mAh battery",
-      "IP68 dust and water resistance rating"
+      "Qualcomm Snapdragon 8 Gen 3 chip paired with 12 GB of RAM",
+      "Sharp 1440 x 3200 AMOLED display reaching 3,200 nits peak brightness",
+      "Large 6,000 mAh battery packed into an 8.12 mm profile",
+      "Certified IP68 water and dust resistance"
     ],
     "cons": [
-      "Relatively heavy at 206 g",
-      "Device thickness measures 8.12 mm"
+      "Noticeable heft in hand at 206 grams"
     ],
     "bestFor": [
-      "High-performance tasks",
-      "High-resolution media viewing",
-      "Extended battery use"
+      "Mobile gamers wanting top-tier processor performance",
+      "Users who prioritize high display resolution and outdoor visibility",
+      "Buyers seeking maximum battery capacity in a standard form factor"
     ],
     "model": "gemini/gemini-3.8-flash",
-    "hash": "a420c7e0a85f",
-    "generated": "2026-12-13"
+    "hash": "2e0eb8767e50",
+    "generated": "2026-12-26"
   }
 }
