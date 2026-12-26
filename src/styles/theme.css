@@ -135,16 +135,24 @@ h3 { font-size: 0.9rem; }
   box-shadow: none;
 }
 .home-main .home-gallery .thumb {
-  height: clamp(300px, 34vw, 460px);
+  height: clamp(420px, 48vw, 600px);
   padding: 0;
   background: transparent;
   overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 .home-main .home-gallery .thumb img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   padding: 0;
   object-fit: contain;
+  object-position: center;
+  transform: scale(1.22);
+  transform-origin: center;
   background: transparent;
 }
 .home-main .home-gallery .card-status {
@@ -182,7 +190,11 @@ h3 { font-size: 0.9rem; }
     gap: 24px;
   }
   .home-main .home-gallery .thumb {
-    height: min(112vw, 430px);
+    height: min(145vw, 560px);
+    min-height: 460px;
+  }
+  .home-main .home-gallery .thumb img {
+    transform: scale(1.28);
   }
   .home-main .home-gallery .card-body {
     padding: 9px 0 4px;
