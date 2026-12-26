@@ -71,7 +71,7 @@ const matchups = cats
       {featured.length > 0 && (
         <section class="section featured" hidden={!on('featured')} style={`order:${rank('featured')}`}>
           <div class="section-head"><h2>Featured</h2></div>
-          <div class="grid">
+          <div class="grid home-gallery">
             {featured.map((d) => (<div><DeviceCard device={d} /></div>))}
           </div>
         </section>
@@ -97,7 +97,7 @@ const matchups = cats
           <button class="fpill" type="button" data-f="ram12">12GB+ RAM</button>
         </div>
 
-        <div class="grid">
+        <div class="grid home-gallery">
           {shown.map((d) => (
             <div
               class="card-wrap"
