@@ -72,24 +72,23 @@
   },
   "updated": "2026-12-07",
   "analysis": {
-    "summary": "The Nothing CMF Phone 1 features a 6.67-inch 120Hz AMOLED display with 2000 nits peak brightness, a MediaTek Dimensity 7300 processor, and a 5000 mAh battery with 33W charging. It also offers a user-replaceable back cover and expandable storage.",
+    "summary": "The CMF Phone 1 stands out immediately thanks to its user-replaceable back cover, bringing rare physical customization to an affordable handset. Powered by an efficient Dimensity 7300 processor, it handles daily tasks and 5G connectivity with ease. Everyday trade-offs do exist, however, particularly the omission of mobile payment support.",
     "pros": [
-      "120Hz AMOLED display with 2000 nits peak brightness",
-      "5000 mAh battery with 33W charging",
-      "Expandable storage via microSDXC",
-      "User-replaceable back cover"
+      "Vibrant 120Hz AMOLED screen reaching up to 2,000 nits peak brightness",
+      "MicroSD card slot allows for easy storage expansion",
+      "Substantial 5,000 mAh battery with 33W wired and reverse wired charging"
     ],
     "cons": [
-      "No NFC support",
-      "No 3.5mm headphone jack"
+      "Lacks NFC for contactless payments",
+      "Secondary rear camera is limited to a low-resolution 2MP depth sensor",
+      "Missing a 3.5mm headphone jack"
     ],
     "bestFor": [
-      "Budget-conscious buyers wanting 5G",
-      "Media viewing on a bright 120Hz display",
-      "Users needing expandable storage"
+      "Shoppers wanting distinctive hardware customization on a strict budget",
+      "Outdoor users who need a remarkably bright display without paying flagship prices"
     ],
     "model": "gemini/gemini-3.8-flash",
-    "hash": "62ead2c3896f",
-    "generated": "2026-12-13"
+    "hash": "864e689ee6f4",
+    "generated": "2026-12-29"
   }
 }

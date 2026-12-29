@@ -73,25 +73,24 @@
   },
   "updated": "2026-12-01",
   "analysis": {
-    "summary": "The Vivo V50 is an Android 15 smartphone featuring a Snapdragon 7 Gen 3 processor, a 6.77-inch 120Hz AMOLED display, and IP68/IP69 water resistance. It includes dual 50 MP rear cameras, a 50 MP front camera, and a 6000 mAh battery with 90W charging.",
+    "summary": "Combining heavy-duty IP68 and IP69 water resistance with a bright 120Hz AMOLED display, this phone stands out for practical durability in everyday use. The mid-range Snapdragon 7 Gen 3 platform keeps tasks fluid, backed by promised support for up to three major Android version upgrades.",
     "pros": [
-      "Large 6000 mAh battery with 90W wired charging",
-      "IP68 and IP69 dust and water resistance ratings",
-      "Bright 120Hz AMOLED display reaching up to 4500 nits peak",
-      "50 MP sensors across main, ultrawide, and selfie cameras"
+      "Generous 6,000 mAh battery fitted inside a slim 7.4mm profile",
+      "Rapid 90W wired charging with reverse wired support",
+      "High-resolution 50 MP front and ultrawide cameras featuring autofocus"
     ],
     "cons": [
-      "No microSD card slot for expandable storage",
-      "Lacks a 3.5mm headphone jack",
-      "Limited to USB 2.0 data transfer speeds"
+      "No microSD card slot for expanding onboard storage",
+      "Type-C port transfers data at slower USB 2.0 speeds",
+      "Lacks a 3.5mm headphone connection"
     ],
     "bestFor": [
-      "High-resolution mobile photography",
-      "Users needing extended battery endurance",
-      "Outdoor use requiring high water resistance"
+      "Shoppers wanting an unusually slender phone with high battery capacity",
+      "Outdoor environments requiring resistance against high-pressure water jets and submersion",
+      "Content creators seeking 4K recording and autofocus on the selfie camera"
     ],
     "model": "gemini/gemini-3.8-flash",
-    "hash": "0894a5fbef5b",
-    "generated": "2026-12-13"
+    "hash": "42d5fb0c1aab",
+    "generated": "2026-12-29"
   }
 }

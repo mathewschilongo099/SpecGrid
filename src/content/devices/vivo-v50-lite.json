@@ -74,23 +74,24 @@
   },
   "updated": "2026-12-01",
   "analysis": {
-    "summary": "The Vivo V50 Lite features a 6.77-inch 120Hz AMOLED display, a 6500 mAh battery with 90W fast charging, and a Dimensity 6300 processor. It includes a 50 MP main camera, IP65 dust and water resistance, and stereo speakers.",
+    "summary": "A massive 6,500 mAh battery packed into a slender 7.8 mm frame makes the Vivo V50 Lite stand out immediately. Paired with 90W fast charging and a smooth 120Hz AMOLED panel, it focuses squarely on long-lasting uptime. The modest Dimensity 6300 processor keeps everyday performance steady, though it is not built for demanding gaming.",
     "pros": [
-      "Large 6500 mAh battery with 90W wired charging",
-      "6.77-inch 120Hz AMOLED screen with 1800 nits peak brightness",
-      "IP65 dust and water resistance"
+      "Large 6,500 mAh battery with rapid 90W wired charging",
+      "Bright 120Hz AMOLED display peaking at 1,800 nits",
+      "Slim 7.8 mm chassis and IP65 dust and water resistance"
     ],
     "cons": [
-      "No expandable storage card slot",
-      "No 3.5mm headphone jack"
+      "No microSD card slot for expanding internal storage",
+      "Lacks a 3.5mm headphone jack",
+      "Entry-tier Dimensity 6300 chipset restricts heavy multitasking"
     ],
     "bestFor": [
-      "Extended battery use",
-      "Fast charging needs",
-      "Media consumption"
+      "Buyers prioritizing high battery capacity and quick recharges",
+      "Outdoor media streaming on a bright, smooth screen",
+      "Everyday app use and basic photography"
     ],
     "model": "gemini/gemini-3.8-flash",
-    "hash": "614d5ef08940",
-    "generated": "2026-12-13"
+    "hash": "5cc6d99a4b17",
+    "generated": "2026-12-29"
   }
 }
