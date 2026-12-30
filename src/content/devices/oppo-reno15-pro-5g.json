@@ -66,25 +66,23 @@
   },
   "updated": "2026-12-13",
   "analysis": {
-    "summary": "The Reno15 Pro 5G is fairly compact for a phone with a 6,200mAh battery. Its camera setup is ambitious on paper: a 200MP main camera backed by two 50MP lenses. You also get 80W charging and IP66, IP68 and IP69 protection.",
+    "summary": "Oppo's Reno15 Pro 5G fits an unusually large 6,200 mAh silicon-carbon battery into a pocket-friendly 6.32-inch frame weighing under 190 grams. High-end ingress ratings up to IP69 make it remarkably resilient against water and dust. Coupled with an optically stabilized 200 MP main camera and 80W wired charging, it pairs flagship-tier stamina with everyday portability.",
     "pros": [
-      "Big 6,200mAh battery, with 80W wired charging",
-      "Three rear cameras, including a 200MP main sensor and two 50MP lenses",
-      "IP66, IP68 and IP69 ratings for dust and water resistance",
-      "120Hz AMOLED display with a stated peak brightness of 1,800 nits"
+      "Comprehensive IP66, IP68, and IP69 water- and dust-resistance ratings",
+      "Substantial 6,200 mAh battery capacity in a relatively light 187 g chassis",
+      "Versatile rear setup with optical stabilization on both the 200 MP wide and 50 MP telephoto lenses"
     ],
     "cons": [
-      "No memory-card slot, so storage cannot be expanded",
-      "No 3.5mm headphone socket"
+      "No expandable storage via microSD",
+      "Missing 3.5 mm headphone jack"
     ],
     "bestFor": [
-      "People who take lots of photos",
-      "Buyers who prefer a large battery",
-      "Anyone who needs extra protection from dust and water"
+      "Users who want exceptional battery capacity without carrying a bulky, oversized phone",
+      "Outdoor workers and travelers needing rigorous water and dust protection"
     ],
     "model": "gemini/gemini-3.8-flash",
-    "hash": "editorial-v2-oppo-reno15-pro-5g",
-    "generated": "2026-12-25"
+    "hash": "1681dff23dbc",
+    "generated": "2026-12-30"
   },
   "images": [
     {
