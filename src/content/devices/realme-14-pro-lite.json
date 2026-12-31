@@ -46,24 +46,22 @@
   },
   "updated": "2026-12-01",
   "analysis": {
-    "summary": "The Realme 14 Pro Lite is an Android 14 smartphone featuring a 6.7-inch 120Hz OLED display with 2000 nits peak brightness. It is powered by a Snapdragon 7s Gen 2 chipset, 8 GB of RAM, and a 5200 mAh battery.",
+    "summary": "Aimed at everyday reliability, the Realme 14 Pro Lite combines an IP65 weather-sealed design with Corning Gorilla Glass 7i. Powered by the Snapdragon 7s Gen 2 chip, it delivers dependable day-to-day handling on Android 14.",
     "pros": [
-      "120Hz OLED display with 2000 nits peak brightness",
-      "5200 mAh battery capacity",
-      "Corning Gorilla Glass 7i protection",
-      "IP65-rated dust and water resistance"
+      "6.7-inch OLED panel reaches a bright 2,000 nits with a smooth 120 Hz refresh rate",
+      "Generous 5,200 mAh battery capacity backed by 45W charging",
+      "Relatively trim 8.23 mm body weighing just 188 grams"
     ],
     "cons": [
-      "Charging limited to 45W",
-      "Base internal storage starts at 128 GB"
+      "Entry-level configuration settles for 128 GB of internal storage",
+      "Mid-range Adreno 710 GPU provides modest gaming headroom"
     ],
     "bestFor": [
-      "Outdoor screen visibility",
-      "Streaming and media consumption",
-      "Everyday multitasking"
+      "Outdoor users who regularly need high screen visibility in direct sunlight",
+      "Buyers wanting solid everyday splash and dust protection without added bulk"
     ],
     "model": "gemini/gemini-3.8-flash",
-    "hash": "bbb606eb9cd5",
-    "generated": "2026-12-13"
+    "hash": "ee5393cb2d34",
+    "generated": "2026-12-31"
   }
 }

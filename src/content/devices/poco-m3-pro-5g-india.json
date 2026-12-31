@@ -45,23 +45,24 @@
   },
   "updated": "2026-12-08",
   "analysis": {
-    "summary": "The POCO M3 Pro 5G India features a 6.5-inch 90 Hz display, a MediaTek Dimensity 700 octa-core processor, and a 5000 mAh battery. It includes microSD expansion up to 1 TB and has an IP53 rating.",
+    "summary": "POCO targets cost-conscious buyers wanting 5G network access paired with MediaTek's Dimensity 700 processor. The hardware includes Corning Gorilla Glass 3 screen protection alongside IP53 dust and splash resistance, giving this everyday handset sensible durability for regular use.",
     "pros": [
-      "90 Hz refresh rate display",
-      "Large 5000 mAh battery",
-      "MicroSD card support up to 1 TB",
-      "IP53 protection rating"
+      "Smooth 90Hz Full HD+ screen gives fluid visuals",
+      "Substantial 5,000 mAh battery supported by Quick Charge 3.0",
+      "MicroSD card slot supports up to 1TB of extra storage"
     ],
     "cons": [
-      "Base model starts at 64 GB storage and 4 GB RAM",
-      "Body thickness is 8.92 mm"
+      "Base model comes with a restrictive 64GB storage and 4GB RAM",
+      "Relatively chunky build measuring 8.92mm thick",
+      "Out-of-the-box software is older Android 11"
     ],
     "bestFor": [
-      "Everyday smartphone use",
-      "Users needing expandable storage"
+      "Budget shoppers looking for an affordable 5G handset",
+      "Users who store lots of local media via microSD",
+      "Everyday browsing and streaming on a higher refresh rate screen"
     ],
     "model": "gemini/gemini-3.8-flash",
-    "hash": "1b6d26d663af",
-    "generated": "2026-12-14"
+    "hash": "0ece1552bde1",
+    "generated": "2026-12-31"
   }
 }

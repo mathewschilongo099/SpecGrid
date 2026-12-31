@@ -46,24 +46,22 @@
   },
   "updated": "2026-12-03",
   "analysis": {
-    "summary": "Released in 2024, the Redmi Note 14 Pro features a 6.67-inch 120 Hz AMOLED display reaching 3000 nits peak brightness. It runs Android 14 on a MediaTek Dimensity 7300 processor, backed by a 5500 mAh battery and IP68-rated protection.",
+    "summary": "Durability takes center stage here, pairing top-tier glass protection and certified water resistance with a sharp, vibrant 120 Hz AMOLED panel. MediaTek's Dimensity 7300 processor is tailored for dependable everyday multitasking, backed by a high-capacity power cell designed to comfortably outlast long days.",
     "pros": [
-      "High peak brightness at 3000 nits with Gorilla Glass Victus 2",
-      "Large 5500 mAh battery capacity",
-      "IP68 dust and water resistance rating",
-      "120 Hz AMOLED panel with 1220 x 2712 resolution"
+      "Certified IP68 rating guards against dust and water immersion",
+      "Sharp 1220p display with an intense 3,000-nit peak brightness",
+      "Large 5,500 mAh battery packed into a manageable 190-gram body"
     ],
     "cons": [
-      "Charging speed limited to 45 W",
-      "Base model configuration starts at 128 GB storage"
+      "45W charging speed is relatively modest for a 5,500 mAh cell",
+      "Base model starts at 128 GB of internal storage"
     ],
     "bestFor": [
-      "Outdoor display visibility",
-      "Dust and water resistance",
-      "Extended battery runtime"
+      "Outdoor workers and travelers needing dependable water resistance and high screen brightness",
+      "Buyers prioritizing multi-day battery capacity over top-tier gaming silicon"
     ],
     "model": "gemini/gemini-3.8-flash",
-    "hash": "d7e329bdc601",
-    "generated": "2026-12-13"
+    "hash": "621217d942b0",
+    "generated": "2026-12-31"
   }
 }

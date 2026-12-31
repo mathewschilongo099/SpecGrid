@@ -46,23 +46,22 @@
   },
   "updated": "2026-12-01",
   "analysis": {
-    "summary": "The Realme 14 Pro 5G features a 6.77-inch 120 Hz OLED display reaching up to 4500 nits peak brightness, a MediaTek Dimensity 7300 Energy processor, and a 6000 mAh battery. It offers IP66, IP68, and IP69 protection in a 7.8 mm chassis.",
+    "summary": "Realme managed to fit a 6,000 mAh capacity into a remarkably slender 7.8mm body, avoiding the bulk typical of endurance-first phones. It also carries unusually high multi-tier weather resistance ratings and ships with current Android 15 software. While charging tops out at 45W, the screen reaches up to 4,500 nits peak luminance for harsh lighting.",
     "pros": [
-      "Bright 120 Hz OLED display up to 4500 nits",
-      "Large 6000 mAh battery in a 7.8 mm profile",
-      "Extensive IP66, IP68, and IP69 ingress protection"
+      "High-grade IP66, IP68, and IP69 water and dust protection",
+      "Lightweight 181.5-gram build despite the large battery capacity",
+      "Vibrant 120Hz OLED screen with a high 4,500-nit peak brightness rating"
     ],
     "cons": [
-      "45 W charging for a 6000 mAh battery",
-      "Base storage starts at 128 GB"
+      "45W charging speed is conservative for a 6,000 mAh battery",
+      "Base tier starts at 128 GB of storage"
     ],
     "bestFor": [
-      "Outdoor screen visibility",
-      "Extended battery life",
-      "Harsh or wet environments"
+      "People who work outdoors and need serious dust and water protection",
+      "Commuters wanting long battery endurance in a thin, easy-to-carry frame"
     ],
     "model": "gemini/gemini-3.8-flash",
-    "hash": "3c2d141068c9",
-    "generated": "2026-12-13"
+    "hash": "305d86f391a1",
+    "generated": "2026-12-31"
   }
 }
