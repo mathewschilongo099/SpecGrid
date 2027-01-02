@@ -45,24 +45,22 @@
   },
   "updated": "2026-12-01",
   "analysis": {
-    "summary": "The Honor 400 China features a 6.55-inch 120 Hz AMOLED display reaching 5000 nits peak brightness, powered by a Snapdragon 7 Gen 4 processor. It packs a 7200 mAh battery with 80 W charging into an IP68/IP69-rated, 7.8 mm slim chassis.",
+    "summary": "Packing a massive 7,200 mAh cell into a 7.8mm body makes battery capacity the clear headline here. That longevity is backed by serious IP68 and IP69 water resistance alongside an exceptionally bright 5,000-nit AMOLED display, all powered by Qualcomm's upper-midrange Snapdragon 7 Gen 4 chipset.",
     "pros": [
-      "Large 7200 mAh battery capacity with 80 W wired charging",
-      "120 Hz AMOLED display with 5000 nits peak brightness",
-      "IP68 and IP69 dust and water resistance ratings",
-      "Slim 7.8 mm profile"
+      "Unusually large 7,200 mAh battery housed in a slim 7.8mm profile",
+      "High-grade IP68 and high-pressure IP69 water and dust protection",
+      "Vibrant 120 Hz AMOLED display with up to 5,000 nits peak brightness",
+      "Fast 80W wired SuperCharge support"
     ],
     "cons": [
-      "Mid-range Snapdragon 7 Gen 4 processor",
-      "Weighs nearly 200 g at 196 g"
+      "Runs a mid-range Snapdragon 7 Gen 4 chip rather than top-tier flagship silicon"
     ],
     "bestFor": [
-      "Extended battery life",
-      "Bright outdoor viewing",
-      "Wet and dusty environments"
+      "Users who demand extreme battery longevity without carrying a thick phone",
+      "Outdoor workers needing high water resistance and a screen readable in harsh light"
     ],
     "model": "gemini/gemini-3.8-flash",
-    "hash": "dcc0a5992af5",
-    "generated": "2026-12-13"
+    "hash": "fe9f8c7ca059",
+    "generated": "2027-01-02"
   }
 }

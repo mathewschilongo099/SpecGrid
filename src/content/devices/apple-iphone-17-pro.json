@@ -77,22 +77,25 @@
   "updated": "2026-12-12",
   "draft": true,
   "analysis": {
-    "summary": "The Apple iPhone 17 Pro features a 6.3-inch 120Hz OLED display reaching up to 3000 nits peak brightness, the A19 Pro processor with 12GB of RAM, and a triple 48 MP camera system supporting 4K video recording up to 120fps.",
+    "summary": "Apple upgrades its compact flagship with a unified 48-megapixel triple-lens array and 12GB of RAM driven by the A19 Pro chip. Its 6.3-inch OLED reaches a 3,000-nit peak brightness with an anti-reflective coating, while professional video codecs like Apple Log 2 and ProRes RAW cater to serious content production.",
     "pros": [
-      "Triple 48 MP rear camera array with 4K 120fps ProRes support",
-      "Bright 120Hz LTPO OLED display with 3000 nits peak",
-      "Apple A19 Pro processor paired with 12GB RAM"
+      "Consistent 48 MP resolution across the wide, ultrawide, and 4x periscope telephoto cameras",
+      "Extremely bright 3,000-nit peak display with an anti-reflective finish",
+      "High-speed data transfer and monitor connectivity via USB-C 3.2 Gen 2 with DisplayPort",
+      "Extensive video recording modes including 4K at 120fps and ProRes RAW"
     ],
     "cons": [
-      "No expandable storage via card slot",
-      "Lacks a 3.5mm headphone jack"
+      "Noticeably heavy at 206 grams and thick at 8.8 mm for a smaller display size",
+      "Physical SIM variant receives a smaller 3,998 mAh battery capacity than the eSIM-only build",
+      "No expandable storage option"
     ],
     "bestFor": [
-      "High-frame-rate video production",
-      "Demanding mobile processing"
+      "Mobile filmmakers and creators who rely on professional video codecs",
+      "Photographers wanting high-resolution 48 MP capture at every optical focal length",
+      "Frequent outdoor users requiring maximum screen visibility in direct sunlight"
     ],
     "model": "gemini/gemini-3.8-flash",
-    "hash": "0c5094e58b80",
-    "generated": "2026-12-13"
+    "hash": "0072ed70f0bc",
+    "generated": "2027-01-02"
   }
 }

@@ -74,24 +74,24 @@
   },
   "updated": "2026-12-01",
   "analysis": {
-    "summary": "The Huawei Pura 80 Ultra features a 6.8-inch 120Hz LTPO OLED display, a 1.0-inch 50MP main camera with dual telephoto lenses, and 100W wired with 80W wireless charging, backed by IP68/IP69 water resistance and 16GB of RAM.",
+    "summary": "Built around an ambitious camera setup featuring a 1.0-inch main sensor and dual optical zoom reaches, this flagship targets mobile photography enthusiasts with serious budgets. Rapid 100W wired and 80W wireless charging keeps downtime brief. However, international buyers face notable trade-offs, missing out on 5G connectivity and receiving a smaller battery than the domestic Chinese variant.",
     "pros": [
-      "Versatile camera system with a 1.0-inch main sensor and dual telephoto options",
-      "Fast 100W wired and 80W wireless charging",
-      "High peak brightness up to 3000 nits with IP68/IP69 protection"
+      "Versatile rear camera system with a 1.0-inch variable-aperture sensor and dual optical zoom lengths",
+      "Exceptional protection with Kunlun glass and rare IP69 water resistance",
+      "Very fast 100W wired and 80W wireless charging speeds"
     ],
     "cons": [
-      "5G connectivity is restricted to China models",
-      "Heavier profile at 233.5 grams",
-      "No memory card slot or 3.5mm audio jack"
+      "5G networks and satellite messaging are unavailable outside of China",
+      "Heavy in the hand at 233.5 grams",
+      "Smaller 5170 mAh battery on the international edition compared to the China model"
     ],
     "bestFor": [
-      "Advanced mobile photography",
-      "Rapid wired and wireless charging",
-      "Outdoor screen viewing"
+      "Mobile photography purists prioritizing large sensor optics",
+      "Users demanding tough environmental durability against high-pressure water",
+      "Buyers who utilize fast wireless desktop charging setups"
     ],
     "model": "gemini/gemini-3.8-flash",
-    "hash": "86d57c74be6b",
-    "generated": "2026-12-01"
+    "hash": "b8bf0f306b0f",
+    "generated": "2027-01-02"
   }
 }

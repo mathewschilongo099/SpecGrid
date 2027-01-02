@@ -70,24 +70,24 @@
   },
   "updated": "2026-12-01",
   "analysis": {
-    "summary": "The Itel S25 Ultra is a budget smartphone featuring a 6.78-inch 120Hz AMOLED display, a lightweight 163g build, and a 5000 mAh battery. Powered by a Unisoc T620 processor, it includes an under-display fingerprint reader and runs Android 14.",
+    "summary": "Sub-$200 phones rarely feel this sleek, pairing a surprisingly slender profile with a sizable battery and modern styling. While it skimps on next-gen connectivity and raw compute power, it nails the essentials for everyday browsing, social media, and video playback on a tight budget.",
     "pros": [
-      "6.78-inch 120Hz AMOLED display with Gorilla Glass 7i",
-      "Slim 6.9mm profile and lightweight 163g body",
-      "5000 mAh battery with bypass charging support",
-      "IP64 dust and splash resistance rating"
+      "Smooth 120Hz AMOLED display protected by Gorilla Glass 7i",
+      "Remarkably thin 6.9 mm chassis weighing just 163 grams",
+      "Large 5,000 mAh battery with bypass charging support",
+      "IP64 dust and splash resistance plus an in-display fingerprint reader"
     ],
     "cons": [
-      "Relatively slow 18W charging speed",
-      "No 3.5mm headphone jack",
-      "Limited to LTE network connectivity"
+      "Modest Unisoc T620 processor restricted to 4G connectivity",
+      "18W wired charging takes time to refill a 5,000 mAh cell",
+      "Lacks a 3.5 mm headphone jack"
     ],
     "bestFor": [
-      "Budget media consumption",
-      "Users seeking a thin and lightweight phone"
+      "Shoppers wanting an ultra-slim, lightweight device under $200",
+      "Everyday media viewers who value display quality over gaming performance"
     ],
     "model": "gemini/gemini-3.8-flash",
-    "hash": "24bf639d3814",
-    "generated": "2026-12-13"
+    "hash": "e2349bdeac70",
+    "generated": "2027-01-02"
   }
 }
